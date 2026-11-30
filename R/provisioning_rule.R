@@ -465,17 +465,19 @@ rule_entered <- function(servers, upn) {
 #'   of the mail with the key. An account the rule has just reset is not
 #'   warned.
 #'
-#' A notice whose keys are all in the ledger is not due. Rows of different
-#' owners give one notice each; rows of the same owner, compared without
-#' regard to case, one.
+#' The ledger keeps a key for each referent: a notice is not due to a referent
+#' whose key for that person is in the ledger, and is still due to another
+#' whose mail did not leave. Rows of different owners give one notice each;
+#' rows of the same owner, compared without regard to case, one.
 #'
 #' @param resets What `rule_resets()` answered.
 #' @param register The register, with `owner`, the owner the log names
 #'   today, `""` where none is established.
 #' @param directory A directory frame, as `directory_users()` returns it.
 #' @param servers What `report_server_reads()` answered.
-#' @param sent The keys of the ledger, `reset/<id>/<JobId>` and
-#'   `preavviso/<id>/<createdDateTime>`.
+#' @param sent The keys of the ledger, `reset/<id>/<JobId>/<referent>` and
+#'   `preavviso/<id>/<createdDateTime>/<referent>`, the referent in lower
+#'   case.
 #' @param now When the run reads.
 #'
 #' @return A list of notices, each a list of `tipo`, `referente`, `persone`
@@ -496,14 +498,22 @@ rule_notices <- function(resets, register, directory, servers = list(),
   names_of <- trimws(as.character(register[["username"]] %||%
                                     rep("", nrow(register))))
 
-  # One item per owner of the rows, for one person and one key.
+  # One item per owner of the rows, for one person and one key. The key
+  # carries the referent, so that a referent whose mail failed is tried
+  # again without the other one, whose mail left, being told twice.
   items <- list()
   each_owner <- function(tipo, rows, username, limit, off, key) {
     owners <- unique(owner_of[rows][nzchar(owner_of[rows])])
-    lapply(owners, function(owner) {
+    owners <- owners[!duplicated(tolower(owners))]
+    if (length(owners) == 0L) {
+      return(list())
+    }
+    keys <- paste0(key, "/", tolower(owners))
+    due <- !(keys %in% sent)
+    lapply(which(due), function(o) {
       data.frame(
-        tipo = tipo, referente = owner, username = username,
-        data_limite = limit, disattivato = off, chiave = key,
+        tipo = tipo, referente = owners[[o]], username = username,
+        data_limite = limit, disattivato = off, chiave = keys[[o]],
         stringsAsFactors = FALSE
       )
     })
@@ -512,9 +522,6 @@ rule_notices <- function(resets, register, directory, servers = list(),
   for (i in seq_len(nrow(resets))) {
     id <- resets[["id"]][[i]]
     key <- paste0("reset/", id, "/", resets[["job"]][[i]])
-    if (key %in% sent) {
-      next
-    }
     rows <- rule_rows_of(register, directory, id)
     if (length(rows) == 0L) {
       next
@@ -555,7 +562,7 @@ rule_notices <- function(resets, register, directory, servers = list(),
     key <- paste0("preavviso/", id, "/", stamp)
     upn <- trimws(as.character(directory[["userPrincipalName"]][[k]]))
     limit <- mail_first_signin_deadline(stamp)
-    if (key %in% sent || is.na(limit) || rule_entered(servers, upn)) {
+    if (is.na(limit) || rule_entered(servers, upn)) {
       next
     }
     rows <- rule_rows_of(register, directory, id)
@@ -704,8 +711,9 @@ rule_ledger_path <- function(dir, collaudo = FALSE) {
 
 #' Read the ledger of the rule's notices
 #'
-#' The keys of the notices sent, each with when it left: `reset/<id>/<JobId>`
-#' and `preavviso/<id>/<createdDateTime>`. Like the report's ledger, a file
+#' The keys of the notices sent, each with when it left:
+#' `reset/<id>/<JobId>/<referent>` and
+#' `preavviso/<id>/<createdDateTime>/<referent>`. Like the report's ledger, a file
 #' that does not read is not read as empty: read as empty, it would send
 #' every notice of the window again.
 #'

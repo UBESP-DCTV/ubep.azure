@@ -2776,8 +2776,10 @@ della posta, come quelle alla mail della chiave).
 
 Il registro degli avvisi è `avvisi-regola.json` nella `StateDirectory`
 (`avvisi-regola.collaudo.json` per un'esecuzione dirottata): una chiave per
-avviso mandato, `reset/<id>/<job>` e `preavviso/<id>/<creazione>`, scritta
-dopo l'invio e potata dopo 180 giorni. La finestra di sette giorni si
+avviso mandato a un referente, `reset/<id>/<job>/<referente>` e
+`preavviso/<id>/<creazione>/<referente>`, scritta dopo l'invio e potata dopo
+180 giorni: se la mail di un referente non parte, quella dell'altro resta
+mandata e si ritenta solo la sua. La finestra di sette giorni si
 sovrappone apposta: un giorno perso si recupera al giro dopo, e il registro
 ferma il doppio. Un'esecuzione col mese forzato non manda avvisi.
 

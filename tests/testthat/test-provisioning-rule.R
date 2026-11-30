@@ -415,6 +415,31 @@ test_that("una mail fallita non scrive la chiave e si ritenta il giorno dopo", {
 })
 
 
+test_that("la mail fallita a un referente non toglie l'avviso all'altro", {
+  # eval
+  cartella <- withr::local_tempdir()
+  # Carla e' legata a due righe con due proprietari diversi.
+  registro <- registro_reg(riga_reg(), riga_reg(record_id = "42", owner = bruno))
+  righe <- log_di(reset_di(id_carla))
+  prima <- posta_regola(rifiuta = bruno)
+  dopo <- posta_regola()
+
+  primo <- giro(righe, cartella, prima, registro = registro)
+  giro(righe, cartella, dopo, registro = registro, ora = adesso + 86400)
+
+  # test
+  expect_setequal(vapply(mail_di(prima), `[[`, "", "to"), c(anna, bruno))
+  expect_setequal(primo[["avvisi"]][["esito"]], c("mandato", "fallito"))
+  # Il giorno dopo la posta di Bruno funziona: ha il suo avviso, e Anna, che
+  # l'aveva avuto, non lo riceve di nuovo.
+  expect_equal(vapply(mail_di(dopo), `[[`, "", "to"), bruno)
+  expect_setequal(
+    names(rule_ledger_read(cartella)[["chiavi"]]),
+    paste0("reset/", id_carla, "/", job_uno, "/", c(anna, bruno))
+  )
+})
+
+
 test_that("senza posta, o senza mandare, il giro calcola e non scrive", {
   # eval
   cartella <- withr::local_tempdir()
@@ -499,10 +524,10 @@ test_that("le chiavi piu' vecchie di 180 giorni si potano", {
   expect_true(scritto[["ok"]])
   expect_setequal(
     names(letto[["chiavi"]]),
-    c("reset/recente/job", paste0("reset/", id_carla, "/", job_uno))
+    c("reset/recente/job", paste0("reset/", id_carla, "/", job_uno, "/", anna))
   )
   expect_equal(
-    letto[["chiavi"]][[paste0("reset/", id_carla, "/", job_uno)]],
+    letto[["chiavi"]][[paste0("reset/", id_carla, "/", job_uno, "/", anna)]],
     "2026-11-30 07:30"
   )
 })
@@ -636,8 +661,10 @@ test_that("il preavviso parte una volta sola", {
   # test
   expect_length(primo, 1L)
   expect_length(secondo, 0L)
-  expect_true(paste0("preavviso/", id_carla, "/2026-10-16T08:00:00Z") %in%
-                names(rule_ledger_read(cartella)[["chiavi"]]))
+  expect_true(
+    paste0("preavviso/", id_carla, "/2026-10-16T08:00:00Z/", anna) %in%
+      names(rule_ledger_read(cartella)[["chiavi"]])
+  )
 })
 
 
