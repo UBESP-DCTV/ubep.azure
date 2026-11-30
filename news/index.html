@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.29.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,13 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.30.0" id="ubepazure-0300">ubep.azure 0.30.0<a class="anchor" aria-label="anchor" href="#ubepazure-0300"></a></h2>
+<p>The report’s job warns the referents about the first sign-in of their people: before the deadline, and when the external rule on accounts never used has replaced the key. The mail to IT says what the rule did in the month.</p>
+<ul><li><p><strong>A warning before the deadline of the first sign-in.</strong> Every day, for an account tied to a row of the register, enabled, between 45 and 58 days old on the calendar of Rome, with its key still the one of the creation and no first visit on a server that was read, the owner of the row is told the date of the mail with the key (<code><a href="../reference/mail_first_signin_deadline.html">mail_first_signin_deadline()</a></code>), once. One mail per referent, listing the people, with no copy to IT. It needs no configuration.</p></li>
+<li><p><strong>A notice when the rule replaced the key.</strong> With <code>UBEP_REGOLA_RISORSA</code> and <code>UBEP_REGOLA_RUNBOOK</code> in the environment of the report’s service, the job reads the lines of the rule’s runbook from the log, in the context of the Automation resource, over the last seven days (<code><a href="../reference/rule_log_read.html">rule_log_read()</a></code>). An action <code>fatto</code> on the <code>password</code>, in a run that is not in plan mode, sends the owner of the rows tied to the account a notice that the key no longer works, saying when the same run deactivated the account (<code><a href="../reference/rule_resets.html">rule_resets()</a></code>, <code><a href="../reference/rule_notices.html">rule_notices()</a></code>). A key reset by IT leaves no line and no notice. A ledger in the state directory, <code>avvisi-regola.json</code>, keeps a key for each notice and each referent, so that a mail that failed to one referent is tried again without telling the other twice, and keeps every notice from leaving twice across the overlapping windows; a ledger with a value that is not a date is <code>REGOLA_AVVISI_ILLEGGIBILI</code> and nothing is sent. A forced month sends none. The notices, the warning included, go only to a referent the directory says is active, as the monthly report does. An error the notices did not foresee is <code>REGOLA_AVVISI_IMPREVISTO</code>, and the report goes on to leave its record. Without the two variables the reading is off; a reading that fails is <code>REGOLA_NON_LEGGIBILE</code>, and the rest of the report goes on. The guard of the report admits the new reading and nothing else: a body sent by any other reader is now a write.</p></li>
+<li><p><strong>The mail to IT counts the rule’s actions of the month.</strong> When it leaves and the source is configured, a line says how many keys the rule replaced, accounts it deactivated and licenses it removed in the month, and how many of the first two are accounts requested through the channel, or that the log did not read. It is information, and does not make the mail due on its own.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.29.1" id="ubepazure-0291">ubep.azure 0.29.1<a class="anchor" aria-label="anchor" href="#ubepazure-0291"></a></h2>
 <p>Three texts of the outcome message, on a name given again and on a row closed on a person gone from Entra and set back to active, now say what the documents 00.07 say.</p>

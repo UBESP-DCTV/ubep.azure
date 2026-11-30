@@ -1,5 +1,55 @@
 # Changelog
 
+## ubep.azure 0.30.0
+
+The report’s job warns the referents about the first sign-in of their
+people: before the deadline, and when the external rule on accounts
+never used has replaced the key. The mail to IT says what the rule did
+in the month.
+
+- **A warning before the deadline of the first sign-in.** Every day, for
+  an account tied to a row of the register, enabled, between 45 and 58
+  days old on the calendar of Rome, with its key still the one of the
+  creation and no first visit on a server that was read, the owner of
+  the row is told the date of the mail with the key
+  ([`mail_first_signin_deadline()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_first_signin_deadline.md)),
+  once. One mail per referent, listing the people, with no copy to IT.
+  It needs no configuration.
+
+- **A notice when the rule replaced the key.** With
+  `UBEP_REGOLA_RISORSA` and `UBEP_REGOLA_RUNBOOK` in the environment of
+  the report’s service, the job reads the lines of the rule’s runbook
+  from the log, in the context of the Automation resource, over the last
+  seven days
+  ([`rule_log_read()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_log_read.md)).
+  An action `fatto` on the `password`, in a run that is not in plan
+  mode, sends the owner of the rows tied to the account a notice that
+  the key no longer works, saying when the same run deactivated the
+  account
+  ([`rule_resets()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_resets.md),
+  [`rule_notices()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_notices.md)).
+  A key reset by IT leaves no line and no notice. A ledger in the state
+  directory, `avvisi-regola.json`, keeps a key for each notice and each
+  referent, so that a mail that failed to one referent is tried again
+  without telling the other twice, and keeps every notice from leaving
+  twice across the overlapping windows; a ledger with a value that is
+  not a date is `REGOLA_AVVISI_ILLEGGIBILI` and nothing is sent. A
+  forced month sends none. The notices, the warning included, go only to
+  a referent the directory says is active, as the monthly report does.
+  An error the notices did not foresee is `REGOLA_AVVISI_IMPREVISTO`,
+  and the report goes on to leave its record. Without the two variables
+  the reading is off; a reading that fails is `REGOLA_NON_LEGGIBILE`,
+  and the rest of the report goes on. The guard of the report admits the
+  new reading and nothing else: a body sent by any other reader is now a
+  write.
+
+- **The mail to IT counts the rule’s actions of the month.** When it
+  leaves and the source is configured, a line says how many keys the
+  rule replaced, accounts it deactivated and licenses it removed in the
+  month, and how many of the first two are accounts requested through
+  the channel, or that the log did not read. It is information, and does
+  not make the mail due on its own.
+
 ## ubep.azure 0.29.1
 
 Three texts of the outcome message, on a name given again and on a row

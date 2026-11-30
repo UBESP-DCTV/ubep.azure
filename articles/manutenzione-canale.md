@@ -3063,6 +3063,77 @@ ed esce come prima: lo dice solo `soppressioni_lette` falso. Con la
 chiave e una lettura fallita il codice entra in `errori`, e la
 lavorazione esce con 1 come per ogni altro codice.
 
+### Gli avvisi della regola sugli account mai usati
+
+Dalla 0.30.0 la lavorazione del rapporto manda ai referenti due avvisi
+su ciascuna persona per cui hanno chiesto l’accesso, oltre al rapporto
+del mese. Sono notizie del giorno, e vanno al proprietario che il log
+nomina oggi, non a quello di fine mese; una mail per referente e per
+tipo di avviso, con l’elenco delle persone, senza IT in copia (le
+risposte arrivano a IT per il `reply_to` della posta, come quelle alla
+mail della chiave). Come il rapporto del mese, non scrivono a un
+referente che la directory non dice attivo (disabilitato o non trovato):
+un account che ha solo referenti così non ha chi avvisare, e nella riga
+per IT resta fra quelli del canale.
+
+- **Il preavviso**, `Primo accesso in scadenza`, per un account legato a
+  una riga del registro (`applied_entra_id`, o il nome per le righe che
+  non ce l’hanno), abilitato, che ha fra 45 e 58 giorni sul calendario
+  di Roma, con la chiave ancora quella della creazione (le due date di
+  Entra entro
+  [`report_tolerance()`](https://ubesp-dctv.github.io/ubep.azure/reference/report_tolerance.md))
+  e nessun primo accesso su un server letto. La data è quella della mail
+  della chiave,
+  [`mail_first_signin_deadline()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_first_signin_deadline.md):
+  la chiave vale almeno 60 giorni dalla creazione o dall’ultimo reset.
+  Un account che IT ha reimpostato ha la sua data, e non riceve il
+  preavviso. Non ha bisogno di nessuna configurazione.
+- **L’avviso al reset**, `Chiave d'ingresso non più valida`, quando la
+  regola esterna sugli account mai usati ha sostituito la chiave. La
+  fonte sono le righe `D31-AZIONE` del runbook della regola, lette dal
+  log con una query nel contesto della risorsa Automation
+  ([`rule_log_read()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_log_read.md),
+  gli ultimi sette giorni ogni giorno). Conta solo un’azione `fatto`
+  sulla `password`, in un giro che non è in modo piano
+  ([`rule_done()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_done.md));
+  un reset fatto da IT non lascia righe e non dà avvisi. Se nello stesso
+  giro la regola ha anche disattivato l’account, la voce lo dice.
+
+Il registro degli avvisi è `avvisi-regola.json` nella `StateDirectory`
+(`avvisi-regola.collaudo.json` per un’esecuzione dirottata): una chiave
+per avviso mandato a un referente, `reset/<id>/<job>/<referente>` e
+`preavviso/<id>/<creazione>/<referente>`, scritta dopo l’invio e potata
+dopo 180 giorni: se la mail di un referente non parte, quella dell’altro
+resta mandata e si ritenta solo la sua. La finestra di sette giorni si
+sovrappone apposta: un giorno perso si recupera al giro dopo, e il
+registro ferma il doppio. Un’esecuzione col mese forzato non manda
+avvisi.
+
+Nel rapporto a IT, quando c’è e la fonte è configurata, una riga dice
+che cosa ha fatto la regola nel mese: chiavi sostituite, account
+disattivati, licenze tolte, e quanti dei primi due sono account chiesti
+col canale. Con la fonte non leggibile la riga lo dice al posto dei
+numeri; la riga non fa partire da sola la mail a IT.
+
+La lettura vuole un ruolo personalizzato con la sola azione di lettura
+della tabella `AzureDiagnostics`, assegnato all’identità della macchina
+sulla sola risorsa Automation. Senza le due variabili qui sotto la
+lettura è spenta e la 0.30.0 si comporta come la 0.29.1 più il
+preavviso. Con le variabili, una lettura che non riesce (il permesso che
+manca, la rete, una risposta che non si legge o che il servizio dice
+parziale) è `REGOLA_NON_LEGGIBILE` in `errori`, il resto del rapporto
+procede e la lavorazione esce con 1 come per ogni altro codice: le
+variabili si scrivono dopo aver assegnato il permesso. Gli altri tre
+codici sono degli avvisi: `REGOLA_AVVISI_ILLEGGIBILI` (il registro non
+si legge, o ha un valore che non è la data di un invio, e nessun avviso
+parte), `REGOLA_AVVISI_NON_SCRITTI` (il registro non si scrive dopo un
+invio: quell’avviso può partire due volte) e `REGOLA_AVVISI_IMPREVISTO`
+(un errore che il codice non prevedeva: il rapporto prosegue e lascia il
+suo record, senza gli avvisi del giorno, e quelli già partiti sono nel
+registro). Gli avvisi del giorno, con tipo, referente, quante persone ed
+esito, vanno nel journal dopo la riga `avvisi della regola:`, mai nel
+record.
+
 ### Le variabili, e il mese forzato
 
 | Variabile | Che cosa porta | Se manca |
@@ -3071,6 +3142,8 @@ lavorazione esce con 1 come per ogni altro codice.
 | `UBEP_RAPPORTO_POSTA_A` | un indirizzo al posto di ogni destinatario | nessun dirottamento |
 | `UBEP_DCR_RAPPORTO` | la regola di raccolta del rapporto | il record non si emette |
 | `UBEP_STREAM_RAPPORTO` | il flusso della sua tabella | idem |
+| `UBEP_REGOLA_RISORSA` | il resource id dell’account Automation della regola, `/subscriptions/<sottoscrizione>/resourceGroups/<gruppo>/providers/Microsoft.Automation/automationAccounts/<account>` | nessun avviso al reset, nessuna riga a IT |
+| `UBEP_REGOLA_RUNBOOK` | il nome del runbook della regola, `<runbook>` | idem |
 
 Le due della posta non sono quelle del giro: un dirottamento acceso per
 collaudare il rapporto dirotterebbe anche gli esiti del canale.

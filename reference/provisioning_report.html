@@ -15,7 +15,7 @@ outside the channel's path, as a job of its own."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.29.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,7 +69,8 @@ outside the channel's path, as a job of its own.</p>
 <span>  hosts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  secrets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  approvers <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  suppressions <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  suppressions <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rule <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -155,6 +156,21 @@ throws, is <code>TRASPORTO_SOPPRESSIONI_NON_LEGGIBILI</code> and null columns.
 argument: <code>soppressioni_lette</code> is false and no code is added, so the
 record shows it without passing for a clean reading.</p></dd>
 
+
+<dt id="arg-rule">rule<a class="anchor" aria-label="anchor" href="#arg-rule"></a></dt>
+<dd><p>A function of one argument, the span of time
+(<code><a href="rule_timespan.html">rule_timespan()</a></code>), that reads the lines of the rule on accounts never
+used from the log and answers as <code><a href="rule_log_read.html">rule_log_read()</a></code>, built by the runner
+from <code>UBEP_REGOLA_RISORSA</code> and <code>UBEP_REGOLA_RUNBOOK</code> (0.30.0). Asked
+once, before the register. Its lines give the notices of a key the rule
+replaced (<code><a href="rule_round.html">rule_round()</a></code>) and the line of the mail to IT
+(<code><a href="rule_month_counts.html">rule_month_counts()</a></code>); a failure, or an error it throws, is
+<code>REGOLA_NON_LEGGIBILE</code>, and the rest goes on. <code>NULL</code>, the default, is
+the source off: no notice of a reset, no line, no code. The warnings
+before the deadline of the first sign-in need no source, and leave
+either way, after the reports, when the register and the directory read
+whole; a forced month sends none.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -166,7 +182,8 @@ the late reports tried (a data frame of <code>mese</code>, <code>destinatario</c
 <code>esito</code>, <code>mandato</code> or <code>fallito</code>); and <code>mesi_persi</code>, the months still
 missing a report after the round; the six counts of
 <code><a href="suppression_match.html">suppression_match()</a></code>, and <code>soppressioni</code>, its detail with the
-addresses, for the journal and never for the record.</p>
+addresses, for the journal and never for the record; <code>avvisi</code>, the
+notices of the rule (<code><a href="rule_round.html">rule_round()</a></code>), for the journal as well.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

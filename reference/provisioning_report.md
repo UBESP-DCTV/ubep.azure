@@ -24,7 +24,8 @@ provisioning_report(
   hosts = character(),
   secrets = character(),
   approvers = NULL,
-  suppressions = NULL
+  suppressions = NULL,
+  rule = NULL
 )
 ```
 
@@ -111,6 +112,25 @@ provisioning_report(
   `soppressioni_lette` is false and no code is added, so the record
   shows it without passing for a clean reading.
 
+- rule:
+
+  A function of one argument, the span of time
+  ([`rule_timespan()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_timespan.md)),
+  that reads the lines of the rule on accounts never used from the log
+  and answers as
+  [`rule_log_read()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_log_read.md),
+  built by the runner from `UBEP_REGOLA_RISORSA` and
+  `UBEP_REGOLA_RUNBOOK` (0.30.0). Asked once, before the register. Its
+  lines give the notices of a key the rule replaced
+  ([`rule_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_round.md))
+  and the line of the mail to IT
+  ([`rule_month_counts()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_month_counts.md));
+  a failure, or an error it throws, is `REGOLA_NON_LEGGIBILE`, and the
+  rest goes on. `NULL`, the default, is the source off: no notice of a
+  reset, no line, no code. The warnings before the deadline of the first
+  sign-in need no source, and leave either way, after the reports, when
+  the register and the directory read whole; a forced month sends none.
+
 ## Value
 
 A list that
@@ -125,7 +145,9 @@ data frame of `mese`, `destinatario` and `esito`, `mandato` or
 the round; the six counts of
 [`suppression_match()`](https://ubesp-dctv.github.io/ubep.azure/reference/suppression_match.md),
 and `soppressioni`, its detail with the addresses, for the journal and
-never for the record.
+never for the record; `avvisi`, the notices of the rule
+([`rule_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_round.md)),
+for the journal as well.
 
 ## Details
 
