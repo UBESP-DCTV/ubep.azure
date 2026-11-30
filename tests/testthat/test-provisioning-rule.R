@@ -76,9 +76,32 @@ rubrica_di <- function(...) {
   directory_frame(list(...))
 }
 
+# I referenti dei test, attivi e con un account vecchio: un avviso va solo a
+# un referente che la directory dice attivo. Si aggiungono a una rubrica che
+# non li ha gia', cosi' un test puo' darne uno spento.
+aggiungi_referenti <- function(rubrica) {
+  referenti <- rubrica_di(
+    conto_di(
+      id = "00000000-0000-0000-0000-0000000000a1", userPrincipalName = anna,
+      givenName = "Anna", surname = "Esempio",
+      createdDateTime = "2020-01-01T08:00:00Z",
+      lastPasswordChangeDateTime = "2020-02-01T08:00:00Z"
+    ),
+    conto_di(
+      id = "00000000-0000-0000-0000-0000000000b1", userPrincipalName = bruno,
+      givenName = "Bruno", surname = "Fittizio",
+      createdDateTime = "2020-01-01T08:00:00Z",
+      lastPasswordChangeDateTime = "2020-02-01T08:00:00Z"
+    )
+  )
+  nuovi <- !(tolower(referenti[["userPrincipalName"]]) %in%
+               tolower(rubrica[["userPrincipalName"]]))
+  rbind(rubrica, referenti[nuovi, , drop = FALSE])
+}
+
 # Carla creata 45 giorni fa a Roma e mai entrata; Dario entrato.
 rubrica_base <- function(...) {
-  rubrica_di(
+  aggiungi_referenti(rubrica_di(
     conto_di(),
     conto_di(
       id = id_dario, userPrincipalName = dario,
@@ -86,7 +109,7 @@ rubrica_base <- function(...) {
       lastPasswordChangeDateTime = "2026-10-20T08:00:00Z"
     ),
     ...
-  )
+  ))
 }
 
 # Le righe del registro come il rapporto le passa: col proprietario di oggi.
@@ -132,7 +155,7 @@ giro <- function(righe, cartella, posta, registro = registro_reg(riga_reg()),
                  )),
                  server = list(), ora = adesso, ...) {
   rule_round(
-    righe, registro, rubrica, server, cartella, ora,
+    righe, registro, aggiungi_referenti(rubrica), server, cartella, ora,
     mailer = posta[["mailer"]], ...
   )
 }
@@ -440,6 +463,41 @@ test_that("la mail fallita a un referente non toglie l'avviso all'altro", {
 })
 
 
+test_that("niente avviso a un referente non attivo, e gli altri lo ricevono", {
+  # eval
+  cartella <- withr::local_tempdir()
+  registro <- registro_reg(
+    riga_reg(),
+    riga_reg(record_id = "42", owner = bruno),
+    riga_reg(record_id = "43", owner = "assente.inventato@ubep.unipd.it")
+  )
+  rubrica <- rubrica_di(
+    conto_di(createdDateTime = "2026-09-01T08:00:00Z",
+             lastPasswordChangeDateTime = "2026-09-01T08:00:00Z"),
+    conto_di(id = "00000000-0000-0000-0000-0000000000a9",
+             userPrincipalName = anna, accountEnabled = FALSE,
+             createdDateTime = "2020-01-01T08:00:00Z",
+             lastPasswordChangeDateTime = "2020-02-01T08:00:00Z")
+  )
+  posta <- posta_regola()
+
+  esito <- giro(
+    log_di(reset_di(id_carla)), cartella, posta, registro = registro,
+    rubrica = rubrica
+  )
+
+  # test
+  # Anna e' disabilitata, l'altro non c'e' in directory: resta Bruno.
+  expect_equal(vapply(mail_di(posta), `[[`, "", "to"), bruno)
+  expect_equal(esito[["avvisi"]][["destinatario"]], bruno)
+  # Nessuna chiave per chi non e' stato avvisato.
+  expect_equal(
+    names(rule_ledger_read(cartella)[["chiavi"]]),
+    paste0("reset/", id_carla, "/", job_uno, "/", bruno)
+  )
+})
+
+
 test_that("senza posta, o senza mandare, il giro calcola e non scrive", {
   # eval
   cartella <- withr::local_tempdir()
@@ -665,6 +723,22 @@ test_that("il preavviso parte una volta sola", {
     paste0("preavviso/", id_carla, "/2026-10-16T08:00:00Z/", anna) %in%
       names(rule_ledger_read(cartella)[["chiavi"]])
   )
+})
+
+
+test_that("niente preavviso a un referente non attivo", {
+  # eval
+  rubrica <- rubrica_di(
+    conto_di(createdDateTime = "2026-10-16T08:00:00Z",
+             lastPasswordChangeDateTime = "2026-10-16T08:00:00Z"),
+    conto_di(id = "00000000-0000-0000-0000-0000000000a9",
+             userPrincipalName = anna, accountEnabled = FALSE,
+             createdDateTime = "2020-01-01T08:00:00Z",
+             lastPasswordChangeDateTime = "2020-02-01T08:00:00Z")
+  )
+
+  # test
+  expect_length(preavvisi(rubrica), 0L)
 })
 
 

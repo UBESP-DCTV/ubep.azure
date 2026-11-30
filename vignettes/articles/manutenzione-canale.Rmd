@@ -2754,7 +2754,10 @@ ciascuna persona per cui hanno chiesto l'accesso, oltre al rapporto del mese.
 Sono notizie del giorno, e vanno al proprietario che il log nomina oggi, non a
 quello di fine mese; una mail per referente e per tipo di avviso, con l'elenco
 delle persone, senza IT in copia (le risposte arrivano a IT per il `reply_to`
-della posta, come quelle alla mail della chiave).
+della posta, come quelle alla mail della chiave). Come il rapporto del mese,
+non scrivono a un referente che la directory non dice attivo (disabilitato o
+non trovato): un account che ha solo referenti così non ha chi avvisare, e
+nella riga per IT resta fra quelli del canale.
 
 - **Il preavviso**, `Primo accesso in scadenza`, per un account legato a una
   riga del registro (`applied_entra_id`, o il nome per le righe che non ce

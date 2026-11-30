@@ -465,6 +465,13 @@ rule_entered <- function(servers, upn) {
 #'   of the mail with the key. An account the rule has just reset is not
 #'   warned.
 #'
+#' A notice goes only to a referent the directory says is active (enabled),
+#' as the monthly report does: a referent disabled, or not in the directory,
+#' is not written to, and an account with no other referent is told to
+#' nobody. The mail to IT still counts it among the channel's accounts: its
+#' line tells the accounts tied to a row from the others, and not who their
+#' referent is.
+#'
 #' The ledger keeps a key for each referent: a notice is not due to a referent
 #' whose key for that person is in the ledger, and is still due to another
 #' whose mail did not leave. Rows of different owners give one notice each;
@@ -473,7 +480,8 @@ rule_entered <- function(servers, upn) {
 #' @param resets What `rule_resets()` answered.
 #' @param register The register, with `owner`, the owner the log names
 #'   today, `""` where none is established.
-#' @param directory A directory frame, as `directory_users()` returns it.
+#' @param directory A directory frame, as `directory_users()` returns it; it
+#'   also says which referents are active.
 #' @param servers What `report_server_reads()` answered.
 #' @param sent The keys of the ledger, `reset/<id>/<JobId>/<referent>` and
 #'   `preavviso/<id>/<createdDateTime>/<referent>`, the referent in lower
@@ -505,6 +513,11 @@ rule_notices <- function(resets, register, directory, servers = list(),
   each_owner <- function(tipo, rows, username, limit, off, key) {
     owners <- unique(owner_of[rows][nzchar(owner_of[rows])])
     owners <- owners[!duplicated(tolower(owners))]
+    # As in the monthly report, nobody writes to a referent the directory
+    # does not say is active: disabled, not found, or not judgeable.
+    owners <- owners[vapply(owners, function(owner) {
+      identical(report_account(directory, owner)[["stato"]], "attivo")
+    }, logical(1), USE.NAMES = FALSE)]
     if (length(owners) == 0L) {
       return(list())
     }
