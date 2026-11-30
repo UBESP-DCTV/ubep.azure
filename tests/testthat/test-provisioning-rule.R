@@ -565,6 +565,44 @@ test_that("un registro degli avvisi illeggibile ferma gli invii e lo dice", {
 })
 
 
+test_that("un registro con un valore che non e' una data e' illeggibile", {
+  # eval
+  cartella <- withr::local_tempdir()
+  writeLines('{"chiavi": {"preavviso/x/y": "a mano"}}',
+             rule_ledger_path(cartella))
+  posta <- posta_regola()
+
+  esito <- NULL
+  expect_no_error(
+    esito <- giro(log_di(reset_di(id_carla)), cartella, posta)
+  )
+
+  # test
+  expect_false(rule_ledger_read(cartella)[["ok"]])
+  expect_length(mail_di(posta), 0L)
+  expect_true("REGOLA_AVVISI_ILLEGGIBILI" %in% esito[["errors"]])
+})
+
+
+test_that("un errore imprevisto negli avvisi e' un codice, non una morte", {
+  # eval
+  testthat::local_mocked_bindings(
+    rule_notices = function(...) stop("guasto")
+  )
+  posta <- posta_regola()
+
+  esito <- NULL
+  expect_no_error(
+    esito <- giro(log_di(reset_di(id_carla)), withr::local_tempdir(), posta)
+  )
+
+  # test
+  expect_equal(esito[["errors"]], "REGOLA_AVVISI_IMPREVISTO")
+  expect_equal(nrow(esito[["avvisi"]]), 0L)
+  expect_length(mail_di(posta), 0L)
+})
+
+
 test_that("le chiavi piu' vecchie di 180 giorni si potano", {
   # eval
   cartella <- withr::local_tempdir()

@@ -750,9 +750,16 @@ rule_ledger_read <- function(dir, collaudo = FALSE) {
     warning = function(w) NULL
   )
   keys <- if (is.list(parsed)) parsed[["chiavi"]] else NULL
+  # A value is the minute a notice left, as the ledger writes it: any other
+  # text would make the pruning of the next write throw after the sending.
+  stamped <- function(v) {
+    is.character(v) && length(v) == 1L && !is.na(v) &&
+      grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$", v) &&
+      !is.na(as.Date(substr(v, 1L, 10L), format = "%Y-%m-%d"))
+  }
   readable <- is.list(keys) && (length(keys) == 0L || (
     !is.null(names(keys)) && all(nzchar(names(keys))) &&
-      all(vapply(keys, function(v) is.character(v) && length(v) == 1L, NA))
+      all(vapply(keys, stamped, NA))
   ))
   if (!readable) {
     return(list(ok = FALSE, errors = "REGOLA_AVVISI_ILLEGGIBILI",
@@ -781,7 +788,7 @@ rule_ledger_write <- function(dir, chiavi, collaudo = FALSE,
                               now = Sys.time()) {
   stopifnot(is.character(chiavi))
 
-  when <- as.Date(substr(chiavi, 1L, 10L))
+  when <- as.Date(substr(chiavi, 1L, 10L), format = "%Y-%m-%d")
   today <- as.Date(format(now, "%Y-%m-%d", tz = "Europe/Rome"))
   kept <- chiavi[is.na(when) | today - when <= rule_ledger_days()]
 
@@ -823,6 +830,11 @@ rule_ledger_write <- function(dir, chiavi, collaudo = FALSE,
 #'   own.
 #' @param send Whether the run may send at all.
 #'
+#' An error the run did not foresee is not allowed to end the report's job
+#' without its record: it comes back as `REGOLA_AVVISI_IMPREVISTO` in
+#' `errors`, with no notice listed. What left before it is in the ledger,
+#' written after each send, so nothing leaves twice the day after.
+#'
 #' @return A list with `errors` and `avvisi`, a data frame of `tipo`,
 #'   `destinatario`, `persone` (how many) and `esito`, `mandato`, `fallito`
 #'   or `non_mandato`.
@@ -831,6 +843,32 @@ rule_ledger_write <- function(dir, chiavi, collaudo = FALSE,
 rule_round <- function(lines, register, directory, servers, ledger_dir, now,
                        mailer = NULL, redirect_to = NULL, collaudo = FALSE,
                        send = TRUE) {
+  tryCatch(
+    rule_round_run(
+      lines, register, directory, servers, ledger_dir, now, mailer,
+      redirect_to, collaudo, send
+    ),
+    error = function(e) {
+      list(
+        errors = "REGOLA_AVVISI_IMPREVISTO",
+        avvisi = data.frame(
+          tipo = character(), destinatario = character(),
+          persone = integer(), esito = character(), stringsAsFactors = FALSE
+        )
+      )
+    }
+  )
+}
+
+
+#' The run of `rule_round()`, with its errors left to throw
+#'
+#' @inheritParams rule_round
+#'
+#' @noRd
+rule_round_run <- function(lines, register, directory, servers, ledger_dir,
+                           now, mailer = NULL, redirect_to = NULL,
+                           collaudo = FALSE, send = TRUE) {
   stopifnot(
     is.null(lines) || is.data.frame(lines),
     is.null(mailer) || is.function(mailer)

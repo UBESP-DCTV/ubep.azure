@@ -2800,10 +2800,13 @@ lettura che non riesce (il permesso che manca, la rete, una risposta che non
 si legge o che il servizio dice parziale) è `REGOLA_NON_LEGGIBILE` in
 `errori`, il resto del rapporto procede e la lavorazione esce con 1 come per
 ogni altro codice: le variabili si scrivono dopo aver assegnato il permesso.
-Gli altri due codici sono del registro degli avvisi:
-`REGOLA_AVVISI_ILLEGGIBILI` (non si legge, e nessun avviso parte) e
-`REGOLA_AVVISI_NON_SCRITTI` (non si scrive dopo un invio: quell'avviso può
-partire due volte). Gli avvisi del giorno, con tipo, referente, quante
+Gli altri tre codici sono degli avvisi:
+`REGOLA_AVVISI_ILLEGGIBILI` (il registro non si legge, o ha un valore che non
+è la data di un invio, e nessun avviso parte),
+`REGOLA_AVVISI_NON_SCRITTI` (il registro non si scrive dopo un invio: quell'avviso può
+partire due volte) e `REGOLA_AVVISI_IMPREVISTO` (un errore che il codice non
+prevedeva: il rapporto prosegue e lascia il suo record, senza gli avvisi del
+giorno, e quelli già partiti sono nel registro). Gli avvisi del giorno, con tipo, referente, quante
 persone ed esito, vanno nel journal dopo la riga `avvisi della regola:`, mai
 nel record.
 

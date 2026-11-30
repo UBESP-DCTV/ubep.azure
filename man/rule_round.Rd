@@ -25,7 +25,8 @@ before the deadline are due.}
 \item{register}{The register, with \code{owner}, the owner the log names
 today, \code{""} where none is established.}
 
-\item{directory}{A directory frame, as \code{directory_users()} returns it.}
+\item{directory}{A directory frame, as \code{directory_users()} returns it; it
+also says which referents are active.}
 
 \item{servers}{What \code{report_server_reads()} answered.}
 
@@ -40,7 +41,12 @@ today, \code{""} where none is established.}
 \item{collaudo}{Whether the run is a redirected one, with a ledger of its
 own.}
 
-\item{send}{Whether the run may send at all.}
+\item{send}{Whether the run may send at all.
+
+An error the run did not foresee is not allowed to end the report's job
+without its record: it comes back as \code{REGOLA_AVVISI_IMPREVISTO} in
+\code{errors}, with no notice listed. What left before it is in the ledger,
+written after each send, so nothing leaves twice the day after.}
 }
 \value{
 A list with \code{errors} and \code{avvisi}, a data frame of \code{tipo},
