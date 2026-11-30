@@ -803,3 +803,93 @@ test_that("la finestra copre i sette giorni e il mese del rapporto", {
     "2026-11-23T06:30:00Z/2026-11-30T06:30:00Z"
   )
 })
+
+
+# --- la riga del mensile per IT ----------------------------------------------
+
+test_that("il mensile conta le azioni del mese per tipo e per provenienza", {
+  # eval
+  righe <- log_di(
+    list("2026-10-05 04:33", job_uno, azione_d31(id_carla)),
+    list("2026-10-05 04:33", job_uno, azione_d31(id_carla, "disabilita")),
+    list("2026-10-05 04:33", job_uno, azione_d31(id_carla, "licenze")),
+    list("2026-10-05 04:33", job_uno, azione_d31(id_elsa)),
+    list("2026-10-05 04:33", job_uno, azione_d31(id_elsa, "disabilita")),
+    list("2026-10-05 04:40", job_uno, esito_d31("scrivi")),
+    # In piano: non conta.
+    list("2026-10-06 04:33", job_due, azione_d31(id_dario)),
+    list("2026-10-06 04:40", job_due, esito_d31("piano")),
+    # Fuori dal mese, a Roma: il primo novembre alle 00:30.
+    list("2026-10-31 23:30", "00000000-0000-0000-0000-00000000a003",
+         azione_d31(id_dario))
+  )
+  registro <- registro_reg(riga_reg())
+
+  conti <- rule_month_counts(righe, registro, rubrica_base(), "2026-10")
+
+  # test
+  expect_equal(conti[["password"]], 2L)
+  expect_equal(conti[["password_canale"]], 1L)
+  expect_equal(conti[["disabilita"]], 2L)
+  expect_equal(conti[["disabilita_canale"]], 1L)
+  expect_equal(conti[["licenze"]], 1L)
+})
+
+
+test_that("la riga del mensile dice i numeri, o che la fonte non si legge", {
+  # eval
+  letta <- rule_month_line(
+    list(letta = TRUE, password = 3L, password_canale = 1L, disabilita = 2L,
+         disabilita_canale = 0L, licenze = 4L),
+    "2026-10"
+  )
+  non_letta <- rule_month_line(list(letta = FALSE), "2026-10")
+
+  # test
+  expect_equal(
+    letta[["it"]],
+    paste0(
+      "Regola sugli account mai usati, ottobre 2026: 3 chiavi sostituite ",
+      "(1 di account chiesti col canale), 2 account disattivati (0), ",
+      "4 licenze tolte."
+    )
+  )
+  expect_match(letta[["en"]], "October 2026", fixed = TRUE)
+  expect_match(non_letta[["it"]], "non si leggono", fixed = TRUE)
+  expect_false(grepl("[0-9] chiavi", non_letta[["it"]]))
+})
+
+
+test_that("la mail a IT porta la riga della regola quando c'e'", {
+  # eval
+  periodo <- report_month(adesso)
+  base <- list(
+    senza_referente = data.frame(
+      record_id = "41", first_name = "Carla", last_name = "Inventata",
+      username = carla, server = "edc10", project_id = "9301",
+      creator = "", motivo = "non_stabilito", outcome = "applied",
+      stringsAsFactors = FALSE
+    )
+  )
+  con_regola <- base
+  con_regola[["regola"]] <- list(
+    letta = TRUE, password = 3L, password_canale = 1L, disabilita = 2L,
+    disabilita_canale = 0L, licenze = 4L
+  )
+
+  senza <- report_it_message(base, periodo)
+  con <- report_it_message(con_regola, periodo)
+
+  # test
+  expect_false(grepl("Regola sugli account", senza[["body"]], fixed = TRUE))
+  expect_match(
+    con[["body"]], "Regola sugli account mai usati, ottobre 2026: 3 chiavi",
+    fixed = TRUE
+  )
+  expect_match(
+    con[["body"]], "Rule on never-used accounts, October 2026: 3 keys",
+    fixed = TRUE
+  )
+  # Un'informazione, non una cosa da guardare.
+  expect_equal(con[["n"]], senza[["n"]])
+})

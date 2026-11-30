@@ -30,7 +30,10 @@ the day of the run (\code{report_suppressed_for_it()}): the active rows with a
 recipient on a list that suppresses, with the request, the server, the
 project, the address, the list and the date of the entry; and the
 referents on one. A row of the first or of the third section that is
-stopped says its outcome. It
+stopped says its outcome. From 0.30.0, when the runner reads the rule on
+accounts never used, a line after the sections says what the rule did in
+the month (\code{rule_month_line()}), or that its log did not read: for
+information, unnumbered and not counted. It
 has the referents' form to review, and its number counts the rows, people
 and servers listed, a row once even when it is in two sections, by its
 \code{record_id}. A section with nothing in it is not announced.

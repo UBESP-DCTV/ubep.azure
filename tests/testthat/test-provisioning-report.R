@@ -5984,6 +5984,10 @@ test_that("without the rule configured the report reads no log of it", {
     vapply(posta[["inviate"]][["mail"]], `[[`, "", "to"),
     c(referente, it_prova)
   )
+  expect_false(grepl(
+    "Regola sugli account", posta[["inviate"]][["mail"]][[2L]][["body"]],
+    fixed = TRUE
+  ))
   expect_equal(nrow(esito[["avvisi"]]), 0L)
 })
 
@@ -6009,6 +6013,11 @@ test_that("a rule that does not read is REGOLA_NON_LEGGIBILE, and goes on", {
   expect_equal(rifiutata[["errori"]], "REGOLA_NON_LEGGIBILE")
   mail <- posta[["inviate"]][["mail"]]
   expect_equal(vapply(mail, `[[`, "", "to"), c(referente, it_prova))
+  expect_match(
+    mail[[2L]][["body"]],
+    "Regola sugli account mai usati, ottobre 2026: le azioni",
+    fixed = TRUE
+  )
   # The column of the record does not change: the code is in `errori`.
   expect_equal(
     report_record(esito, posta = TRUE)[["errori"]], "REGOLA_NON_LEGGIBILE"
@@ -6041,6 +6050,14 @@ test_that("the rule's reset reaches the referent after the reports", {
   expect_match(mail[[3L]][["subject"]], "^Chiave d'ingresso non piu' valida")
   expect_match(
     mail[[3L]][["body"]], "- carla.inventata@ubep.unipd.it\n", fixed = TRUE
+  )
+  expect_match(
+    mail[[2L]][["body"]],
+    paste0(
+      "Regola sugli account mai usati, ottobre 2026: 1 chiavi sostituite ",
+      "(1 di account chiesti col canale)"
+    ),
+    fixed = TRUE
   )
   expect_equal(
     chiesto[["timespan"]], "2026-09-30T22:00:00Z/2026-11-01T06:30:00Z"

@@ -868,3 +868,104 @@ rule_round <- function(lines, register, directory, servers, ledger_dir, now,
     )
   )
 }
+
+
+#' What the rule did in a month, for the mail to IT
+#'
+#' The actions done in the month (`rule_done()`), from its first day at
+#' midnight in Rome to the next month's, by kind: keys replaced, accounts
+#' deactivated, licenses removed. The first two are also counted on the
+#' accounts of the channel, those tied to a row of the register
+#' (`rule_rows_of()`).
+#'
+#' @inheritParams rule_done
+#' @param register The register as read, or `NULL`.
+#' @param directory A directory frame, or `NULL`.
+#' @param month The month, `"AAAA-MM"`.
+#'
+#' @return A list with `password`, `password_canale`, `disabilita`,
+#'   `disabilita_canale` and `licenze`; the counts on the channel are `NA`
+#'   without the register.
+#'
+#' @keywords internal
+rule_month_counts <- function(lines, register, directory, month) {
+  done <- rule_done(lines)
+  start <- as.POSIXct(paste0(month, "-01 00:00:00"), tz = "Europe/Rome")
+  end <- as.POSIXct(
+    paste0(report_shift_month(month, 1L), "-01 00:00:00"), tz = "Europe/Rome"
+  )
+  # Compared as numbers: the times are in UTC, the bounds in Rome.
+  moment <- as.numeric(done[["tempo"]])
+  done <- done[moment >= as.numeric(start) & moment < as.numeric(end), ,
+               drop = FALSE]
+
+  channel <- if (is.null(register)) {
+    rep(NA, nrow(done))
+  } else {
+    vapply(done[["id"]], function(id) {
+      length(rule_rows_of(register, directory, id)) > 0L
+    }, logical(1), USE.NAMES = FALSE)
+  }
+  of <- function(kind) done[["azione"]] == kind
+
+  list(
+    password = sum(of("password")),
+    password_canale = sum(channel[of("password")]),
+    disabilita = sum(of("disabilita")),
+    disabilita_canale = sum(channel[of("disabilita")]),
+    licenze = sum(of("licenze"))
+  )
+}
+
+
+#' The line of the rule in the mail to IT
+#'
+#' @param counts What `rule_month_counts()` answered, with `letta` true; or
+#'   `list(letta = FALSE)` when the source did not read.
+#' @param month The month covered, `"AAAA-MM"`.
+#'
+#' @return A character vector named `it` and `en`.
+#'
+#' @keywords internal
+rule_month_line <- function(counts, month) {
+  words <- report_month_words(month)
+
+  if (!isTRUE(counts[["letta"]])) {
+    return(c(
+      it = paste0(
+        "Regola sugli account mai usati, ", words[["it"]], ": le azioni non ",
+        "si leggono dal log del runbook."
+      ),
+      en = paste0(
+        "Rule on never-used accounts, ", words[["en"]], ": the actions ",
+        "cannot be read from the runbook's log."
+      )
+    ))
+  }
+
+  of_channel <- function(n, it, en) {
+    if (is.na(n)) {
+      return(c(it = "", en = ""))
+    }
+    c(it = paste0(" (", n, it, ")"), en = paste0(" (", n, en, ")"))
+  }
+  keys <- of_channel(counts[["password_canale"]],
+                     " di account chiesti col canale",
+                     " of accounts requested through the channel")
+  off <- of_channel(counts[["disabilita_canale"]], "", "")
+
+  c(
+    it = paste0(
+      "Regola sugli account mai usati, ", words[["it"]], ": ",
+      counts[["password"]], " chiavi sostituite", keys[["it"]], ", ",
+      counts[["disabilita"]], " account disattivati", off[["it"]], ", ",
+      counts[["licenze"]], " licenze tolte."
+    ),
+    en = paste0(
+      "Rule on never-used accounts, ", words[["en"]], ": ",
+      counts[["password"]], " keys replaced", keys[["en"]], ", ",
+      counts[["disabilita"]], " accounts deactivated", off[["en"]], ", ",
+      counts[["licenze"]], " licenses removed."
+    )
+  )
+}

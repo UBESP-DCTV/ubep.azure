@@ -2271,7 +2271,10 @@ report_message <- function(report, period) {
 #' recipient on a list that suppresses, with the request, the server, the
 #' project, the address, the list and the date of the entry; and the
 #' referents on one. A row of the first or of the third section that is
-#' stopped says its outcome. It
+#' stopped says its outcome. From 0.30.0, when the runner reads the rule on
+#' accounts never used, a line after the sections says what the rule did in
+#' the month (`rule_month_line()`), or that its log did not read: for
+#' information, unnumbered and not counted. It
 #' has the referents' form to review, and its number counts the rows, people
 #' and servers listed, a row once even when it is in two sections, by its
 #' `record_id`. A section with nothing in it is not announced.
@@ -2789,6 +2792,15 @@ report_it_message <- function(it, period) {
     }))
   }
 
+  # The line of the rule on accounts never used (0.30.0), for information:
+  # it is not numbered and does not count among the things to look at.
+  rule_line <- if (!is.null(it[["regola"]])) {
+    rule_month_line(it[["regola"]], period[["mese"]])
+  }
+  rule_part <- function(lang) {
+    if (is.null(rule_line)) character() else c(rule_line[[lang]], "")
+  }
+
   it_body <- c(
     paste0("DA GUARDARE: ", count),
     "",
@@ -2798,6 +2810,7 @@ report_it_message <- function(it, period) {
     ),
     "",
     numbered("it"),
+    rule_part("it"),
     read[["it"]]
   )
   en_body <- c(
@@ -2809,6 +2822,7 @@ report_it_message <- function(it, period) {
     ),
     "",
     numbered("en"),
+    rule_part("en"),
     read[["en"]]
   )
 
@@ -3939,6 +3953,21 @@ provisioning_report <- function(register_url,
     assembled[["it"]] <- c(assembled[["it"]] %||% list(), for_it)
   }
 
+  # The line of the rule joins the mail to IT when there is one, and never
+  # makes one due: it is information, and the source that does not read is
+  # already a code in `errori`.
+  if (!is.null(rule) && !is.null(assembled[["it"]])) {
+    assembled[["it"]][["regola"]] <- if (is.null(rule_lines)) {
+      list(letta = FALSE)
+    } else {
+      c(
+        list(letta = TRUE),
+        rule_month_counts(
+          rule_lines, reading[["records"]], sweep[["users"]], period[["mese"]]
+        )
+      )
+    }
+  }
 
   reports <- lapply(assembled[["referenti"]], report_message, period = period)
   if (!is.null(assembled[["it"]])) {
