@@ -22,9 +22,16 @@ month.
   works, saying when the same run deactivated the account
   (`rule_resets()`, `rule_notices()`). A key reset by IT leaves no line and
   no notice. A ledger in the state directory, `avvisi-regola.json`, keeps
-  every notice from leaving twice across the overlapping windows; a forced
-  month sends none. Without the two variables the reading is off; a reading
-  that fails is `REGOLA_NON_LEGGIBILE`, and the rest of the report goes on.
+  a key for each notice and each referent, so that a mail that failed to one
+  referent is tried again without telling the other twice, and keeps every
+  notice from leaving twice across the overlapping windows; a ledger with a
+  value that is not a date is `REGOLA_AVVISI_ILLEGGIBILI` and nothing is
+  sent. A forced month sends none. The notices, the warning included, go
+  only to a referent the directory says is active, as the monthly report
+  does. An error the notices did not foresee is `REGOLA_AVVISI_IMPREVISTO`,
+  and the report goes on to leave its record. Without the two variables
+  the reading is off; a reading that fails is `REGOLA_NON_LEGGIBILE`, and
+  the rest of the report goes on.
   The guard of the report admits the new reading and nothing else: a body
   sent by any other reader is now a write.
 
