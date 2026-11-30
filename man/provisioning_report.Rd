@@ -19,7 +19,8 @@ provisioning_report(
   hosts = character(),
   secrets = character(),
   approvers = NULL,
-  suppressions = NULL
+  suppressions = NULL,
+  rule = NULL
 )
 }
 \arguments{
@@ -77,6 +78,19 @@ throws, is \code{TRASPORTO_SOPPRESSIONI_NON_LEGGIBILI} and null columns.
 \code{NULL}, the default, is a runner without the key or older than the
 argument: \code{soppressioni_lette} is false and no code is added, so the
 record shows it without passing for a clean reading.}
+
+\item{rule}{A function of one argument, the span of time
+(\code{rule_timespan()}), that reads the lines of the rule on accounts never
+used from the log and answers as \code{rule_log_read()}, built by the runner
+from \code{UBEP_REGOLA_RISORSA} and \code{UBEP_REGOLA_RUNBOOK} (0.30.0). Asked
+once, before the register. Its lines give the notices of a key the rule
+replaced (\code{rule_round()}) and the line of the mail to IT
+(\code{rule_month_counts()}); a failure, or an error it throws, is
+\code{REGOLA_NON_LEGGIBILE}, and the rest goes on. \code{NULL}, the default, is
+the source off: no notice of a reset, no line, no code. The warnings
+before the deadline of the first sign-in need no source, and leave
+either way, after the reports, when the register and the directory read
+whole; a forced month sends none.}
 }
 \value{
 A list that \code{report_record()} turns into the record, plus
@@ -87,7 +101,8 @@ the late reports tried (a data frame of \code{mese}, \code{destinatario} and
 \code{esito}, \code{mandato} or \code{fallito}); and \code{mesi_persi}, the months still
 missing a report after the round; the six counts of
 \code{suppression_match()}, and \code{soppressioni}, its detail with the
-addresses, for the journal and never for the record.
+addresses, for the journal and never for the record; \code{avvisi}, the
+notices of the rule (\code{rule_round()}), for the journal as well.
 }
 \description{
 \strong{It reads and sends mail, and nothing else.} It does not write in the

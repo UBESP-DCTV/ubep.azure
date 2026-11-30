@@ -5940,3 +5940,136 @@ test_that("una riga ferma sul nome riassegnato e' fra le ferme senza il nome ese
   expect_false(grepl(elena, riga, fixed = TRUE))
   expect_false(grepl("entrata", riga, fixed = TRUE))
 })
+
+
+# --- the rule on accounts never used (0.30.0) --------------------------------
+
+id_regola_carla <- "00000000-0000-0000-0000-0000000000c1"
+
+# The scenario with Carla's row tied to her account by its id.
+scenario_regola <- function() {
+  dati <- scenario()
+  dati[["registro"]][["applied_entra_id"]] <- c(id_regola_carla, "", "")
+  dati
+}
+
+righe_regola <- function(...) {
+  testi <- c(...)
+  data.frame(
+    TimeGenerated = as.POSIXct(
+      rep("2026-10-31 04:34", length(testi)), tz = "UTC"
+    ),
+    JobId = rep("00000000-0000-0000-0000-00000000a001", length(testi)),
+    testo = testi, stringsAsFactors = FALSE
+  )
+}
+
+reset_carla <- paste0(
+  'D31-AZIONE {"tipo":"fatto","id":"', id_regola_carla,
+  '","azione":"password","esito":"fatto"}'
+)
+
+
+test_that("without the rule configured the report reads no log of it", {
+  # eval
+  doppie(scenario_regola())
+  cartella <- withr::local_tempdir()
+  posta <- posta_finta()
+
+  esito <- esegui(cartella, posta)
+
+  # test
+  expect_equal(esito[["errori"]], character())
+  expect_equal(
+    vapply(posta[["inviate"]][["mail"]], `[[`, "", "to"),
+    c(referente, it_prova)
+  )
+  expect_equal(nrow(esito[["avvisi"]]), 0L)
+})
+
+
+test_that("a rule that does not read is REGOLA_NON_LEGGIBILE, and goes on", {
+  # eval
+  doppie(scenario_regola())
+  cartella <- withr::local_tempdir()
+  posta <- posta_finta()
+
+  esito <- suppressMessages(esegui(
+    cartella, posta, rule = function(timespan) stop("HTTP 403")
+  ))
+  rifiutata <- esegui(
+    withr::local_tempdir(), posta_finta(),
+    rule = function(timespan) {
+      list(ok = FALSE, errors = "REGOLA_NON_LEGGIBILE", righe = NULL)
+    }
+  )
+
+  # test
+  expect_equal(esito[["errori"]], "REGOLA_NON_LEGGIBILE")
+  expect_equal(rifiutata[["errori"]], "REGOLA_NON_LEGGIBILE")
+  mail <- posta[["inviate"]][["mail"]]
+  expect_equal(vapply(mail, `[[`, "", "to"), c(referente, it_prova))
+  # The column of the record does not change: the code is in `errori`.
+  expect_equal(
+    report_record(esito, posta = TRUE)[["errori"]], "REGOLA_NON_LEGGIBILE"
+  )
+})
+
+
+test_that("the rule's reset reaches the referent after the reports", {
+  # eval
+  doppie(scenario_regola())
+  cartella <- withr::local_tempdir()
+  posta <- posta_finta()
+  chiesto <- new.env()
+
+  esito <- esegui(cartella, posta, rule = function(timespan) {
+    chiesto[["timespan"]] <- timespan
+    list(ok = TRUE, errors = character(), righe = righe_regola(reset_carla))
+  })
+  domani <- esegui(
+    cartella, posta, ora = "2026-11-02 06:30",
+    rule = function(timespan) {
+      list(ok = TRUE, errors = character(), righe = righe_regola(reset_carla))
+    }
+  )
+
+  # test
+  mail <- posta[["inviate"]][["mail"]]
+  expect_equal(vapply(mail, `[[`, "", "to"), c(referente, it_prova, referente))
+  expect_null(mail[[3L]][["cc"]])
+  expect_match(mail[[3L]][["subject"]], "^Chiave d'ingresso non piu' valida")
+  expect_match(
+    mail[[3L]][["body"]], "- carla.inventata@ubep.unipd.it\n", fixed = TRUE
+  )
+  expect_equal(
+    chiesto[["timespan"]], "2026-09-30T22:00:00Z/2026-11-01T06:30:00Z"
+  )
+  expect_equal(esito[["avvisi"]][["tipo"]], "reset")
+  expect_equal(esito[["avvisi"]][["esito"]], "mandato")
+  expect_equal(esito[["errori"]], character())
+  # The next day nothing leaves again.
+  expect_equal(nrow(domani[["avvisi"]]), 0L)
+})
+
+
+test_that("a forced month sends no notice", {
+  # eval
+  doppie(scenario_regola())
+  posta <- posta_finta()
+
+  esito <- esegui(
+    withr::local_tempdir(), posta, month = "2026-10",
+    redirect_to = "prova@example.org",
+    rule = function(timespan) {
+      list(ok = TRUE, errors = character(), righe = righe_regola(reset_carla))
+    }
+  )
+
+  # test
+  expect_equal(esito[["avvisi"]][["esito"]], "non_mandato")
+  expect_false(any(grepl(
+    "^Chiave d'ingresso",
+    vapply(posta[["inviate"]][["mail"]], `[[`, "", "subject")
+  )))
+})

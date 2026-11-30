@@ -612,19 +612,33 @@ raggiunte <- function(start, env = asNamespace("ubep.azure"),
 }
 
 
-# The five doors through which the monthly report reaches the outside. The
+# The six doors through which the monthly report reaches the outside. The
 # guard does not follow them: it checks them on their own, and forbids every
 # other way out. The fourth, `module_accounts()`, is the only way the report
 # speaks to an instance's module, and only to read. The fifth,
 # `suppression_read()`, reads the suppression lists of the mail service
 # (0.26.0); the report does not reach it by name, the runner hands it over
 # inside a closure as it hands over the `mailer`, and it is checked all the
-# same.
+# same. The sixth, `rule_log_read()`, reads the lines of the rule on
+# accounts never used from the log (0.30.0), handed over the same way.
 lettori_del_rapporto <- function() {
   c(
     "register_records", "register_log", "directory_users", "module_accounts",
-    "suppression_read"
+    "suppression_read", "rule_log_read"
   )
+}
+
+
+# The one reader that sends a body: the KQL query of the rule's log, a POST
+# because the Log Analytics API takes the query there. It may do so with one
+# request, to the query endpoint of that API, and nowhere else.
+lettore_con_query <- function(name, body) {
+  identical(name, "rule_log_read") &&
+    grepl('"https://api.loganalytics.io/v1"', body, fixed = TRUE) &&
+    grepl('"/query"', body, fixed = TRUE) &&
+    lengths(regmatches(
+      body, gregexpr("httr2::request(", body, fixed = TRUE)
+    )) == 1L
 }
 
 
@@ -651,14 +665,20 @@ violazioni_rapporto <- function(env = asNamespace("ubep.azure")) {
   writing_readers <- lettori[vapply(
     lettori,
     function(name) {
-      grepl('"(import|delete|rename|apply|revoke)"', body_of(name)) ||
-        grepl("dry_run = FALSE", body_of(name), fixed = TRUE) ||
+      body <- body_of(name)
+      grepl('"(import|delete|rename|apply|revoke)"', body) ||
+        grepl("dry_run = FALSE", body, fixed = TRUE) ||
         # A method that is not a reading, written as a string (a deparsed
         # body has no pipes left to search for), and the door that sends
         # mail: the post goes through the `mailer` the runner builds, never
         # through a reader.
-        grepl('"(POST|PUT|PATCH|DELETE)"', body_of(name), ignore.case = TRUE) ||
-        grepl("mail/send", body_of(name), fixed = TRUE)
+        grepl('"(PUT|PATCH|DELETE)"', body, ignore.case = TRUE) ||
+        grepl("mail/send", body, fixed = TRUE) ||
+        # A POST, written or implied by a body, is a write except for the
+        # query of the rule's log (0.30.0).
+        ((grepl('"POST"', body, ignore.case = TRUE) ||
+            grepl("req_body_", body, fixed = TRUE)) &&
+           !lettore_con_query(name, body))
     },
     logical(1)
   )]
@@ -700,7 +720,8 @@ test_that("the monthly report reads and sends mail, and nothing else", {
   # the post have to be in what it reached.
   expect_true(all(
     c("register_records", "register_log", "directory_users",
-      "report_deliver", "report_ledger_add", "module_accounts") %in% reached
+      "report_deliver", "report_ledger_add", "module_accounts",
+      "rule_round") %in% reached
   ))
   expect_equal(
     violazioni_rapporto(), character(),
@@ -903,6 +924,87 @@ test_that("il rapporto legge le soppressioni con la chiave dell'inventario", {
   lettura <- Filter(function(e) {
     is.call(e) && identical(e[[1L]], as.name("<-")) &&
       identical(e[[2L]], as.name("soppressioni"))
+  }, codice)
+  expect_length(lettura, 1L)
+  expect_false("stop" %in% all.names(lettura[[1L]]))
+})
+
+
+test_that("la lettura della regola e' una porta, e solo in lettura", {
+  # eval
+  # Decided with the design on 2026-11-30: the report reads the actions of
+  # the rule from the log, with a KQL query in the context of the resource,
+  # and writes nothing there.
+  corpo <- paste(deparse(body(rule_log_read)), collapse = " ")
+
+  # test
+  expect_true("rule_log_read" %in% lettori_del_rapporto())
+  expect_match(corpo, '"https://api.loganalytics.io/v1"', fixed = TRUE)
+  expect_match(corpo, '"/query"', fixed = TRUE)
+  expect_match(corpo, "req_body_json", fixed = TRUE)
+  expect_true(lettore_con_query("rule_log_read", corpo))
+  expect_false("rule_log_read" %in% violazioni_rapporto())
+  # The query reads: no KQL command, which would start with a dot.
+  expect_false(grepl("^[.]", rule_query("runbook-finto")))
+})
+
+
+test_that("la guardia vede una scrittura dalla porta della regola", {
+  # eval
+  altrove <- namespace_con(
+    "rule_log_read",
+    quote(httr2::req_perform(httr2::req_body_json(
+      httr2::request("https://altrove.example.org/v1/scrivi"), list()
+    )))
+  )
+  metodo <- namespace_con(
+    "rule_log_read",
+    quote(httr2::req_method(
+      httr2::request("https://api.loganalytics.io/v1"), "PUT"
+    ))
+  )
+  posta <- namespace_con(
+    "rule_log_read",
+    quote(httr2::request("https://api.sendgrid.com/v3/mail/send"))
+  )
+  # A body sent by another reader is a write, and was not seen before the
+  # 0.30.0: a POST through `req_body_json()` never writes the method.
+  corpo_altrui <- namespace_con(
+    "suppression_read",
+    quote(httr2::req_body_json(
+      httr2::request("https://api.sendgrid.com/v3/suppression/bounces"),
+      list(emails = list())
+    ))
+  )
+
+  # test
+  expect_true("rule_log_read" %in% violazioni_rapporto(altrove))
+  expect_true("rule_log_read" %in% violazioni_rapporto(metodo))
+  expect_true("rule_log_read" %in% violazioni_rapporto(posta))
+  expect_true("suppression_read" %in% violazioni_rapporto(corpo_altrui))
+})
+
+
+test_that("il rapporto legge la regola dal file d'ambiente, senza fermarsi", {
+  # Same limit as the guards above: `dev/` is not in the built package. The
+  # resource and the runbook stay on the machine; the token is asked inside
+  # the closure, so an identity that does not answer is a reading missed.
+  script <- testthat::test_path("..", "..", "dev", "runner-rapporto.R")
+  skip_if_not(file.exists(script), "dev/ is not in the built package")
+  testo <- paste(readLines(script, warn = FALSE), collapse = "\n")
+
+  expect_match(testo, 'Sys.getenv("UBEP_REGOLA_RISORSA")', fixed = TRUE)
+  expect_match(testo, 'Sys.getenv("UBEP_REGOLA_RUNBOOK")', fixed = TRUE)
+  expect_match(testo, "ubep.azure:::rule_log_read(", fixed = TRUE)
+  expect_match(
+    testo, 'token_imds("https://api.loganalytics.io")', fixed = TRUE
+  )
+  expect_match(testo, "rule = regola", fixed = TRUE)
+  expect_match(testo, 'esito[["avvisi"]]', fixed = TRUE)
+  codice <- as.list(parse(script, keep.source = FALSE))
+  lettura <- Filter(function(e) {
+    is.call(e) && identical(e[[1L]], as.name("<-")) &&
+      identical(e[[2L]], as.name("regola"))
   }, codice)
   expect_length(lettura, 1L)
   expect_false("stop" %in% all.names(lettura[[1L]]))

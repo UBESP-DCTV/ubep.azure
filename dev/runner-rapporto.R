@@ -13,7 +13,9 @@
 # Alle istanze col modulo chiede solo `accounts`, con i segreti che il giro
 # usa; un'istanza non letta non ferma niente. Al servizio di posta, oltre a
 # mandare, chiede le liste di soppressione con una chiave di sola lettura
-# (dalla 0.26.0): una lettura mancata non ferma niente.
+# (dalla 0.26.0): una lettura mancata non ferma niente. Al log della regola
+# sugli account mai usati chiede, con una query, le azioni che ha fatto
+# (dalla 0.30.0): anche qui una lettura mancata non ferma niente.
 # Una guardia in tests/testthat/test-runner-guardie.R lo tiene tale, su
 # questo file e su tutto cio' che il pacchetto raggiunge da
 # provisioning_report().
@@ -290,10 +292,35 @@ soppressioni <- local({
   }
 })
 
-# `approvers` c'e' dalla 0.25.0 e `suppressions` dalla 0.26.0: un pacchetto
-# piu' vecchio rifiuta l'argomento e la lavorazione esce con un errore,
-# senza record. Per questo si installa prima il pacchetto e poi questo file,
-# e al ritorno il contrario.
+# Le azioni della regola sugli account mai usati, lette dal log nel contesto
+# della risorsa Automation che la esegue (dalla 0.30.0): per avvisare il
+# referente quando la regola ha sostituito una chiave, e per la riga del
+# rapporto mensile di IT. La risorsa e il runbook stanno sulla macchina, nel
+# file d'ambiente del servizio, e non qui: il repository e' pubblico. Senza
+# le due variabili la lettura e' spenta, senza errori, e si puo' installare
+# prima che l'identita' abbia il permesso di leggere. Con le variabili, una
+# lettura che non riesce (il permesso che manca, la rete) e'
+# REGOLA_NON_LEGGIBILE e il resto del rapporto procede. Il token si chiede
+# dentro la chiusura, quando il pacchetto legge: un IMDS che non risponde e'
+# una lettura mancata, non un rapporto fermo.
+REGOLA_RISORSA <- Sys.getenv("UBEP_REGOLA_RISORSA")
+REGOLA_RUNBOOK <- Sys.getenv("UBEP_REGOLA_RUNBOOK")
+regola <- if (nzchar(REGOLA_RISORSA) && nzchar(REGOLA_RUNBOOK)) {
+  function(timespan) {
+    ubep.azure:::rule_log_read(
+      token = token_imds("https://api.loganalytics.io"),
+      resource = REGOLA_RISORSA, runbook = REGOLA_RUNBOOK,
+      timespan = timespan
+    )
+  }
+} else {
+  NULL
+}
+
+# `approvers` c'e' dalla 0.25.0, `suppressions` dalla 0.26.0 e `rule` dalla
+# 0.30.0: un pacchetto piu' vecchio rifiuta l'argomento e la lavorazione esce
+# con un errore, senza record. Per questo si installa prima il pacchetto e
+# poi questo file, e al ritorno il contrario.
 esito <- ubep.azure:::provisioning_report(
   register_url = as.character(registro[["host"]]),
   register_token = registro_token,
@@ -309,7 +336,8 @@ esito <- ubep.azure:::provisioning_report(
   hosts = host,
   secrets = segreti,
   approvers = APPROVATORI_IT,
-  suppressions = soppressioni
+  suppressions = soppressioni,
+  rule = regola
 )
 
 # Il record e' anche il riassunto sullo standard output: cio' che si stampa e
@@ -339,6 +367,16 @@ if (nrow(esito[["soppressioni"]]) > 0L) {
   message("soppressioni:")
   utils::write.table(
     esito[["soppressioni"]],
+    file = stderr(), sep = "\t", quote = FALSE, row.names = FALSE
+  )
+}
+
+# Gli avvisi della regola, con il tipo, il referente, quante persone e
+# l'esito: nel journal e mai nel record, come le due tabelle qui sopra.
+if (nrow(esito[["avvisi"]]) > 0L) {
+  message("avvisi della regola:")
+  utils::write.table(
+    esito[["avvisi"]],
     file = stderr(), sep = "\t", quote = FALSE, row.names = FALSE
   )
 }

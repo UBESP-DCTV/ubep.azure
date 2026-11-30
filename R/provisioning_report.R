@@ -3636,6 +3636,18 @@ report_owners <- function(logs, ids, creators, month, channel_account = NULL) {
 #'   `NULL`, the default, is a runner without the key or older than the
 #'   argument: `soppressioni_lette` is false and no code is added, so the
 #'   record shows it without passing for a clean reading.
+#' @param rule A function of one argument, the span of time
+#'   (`rule_timespan()`), that reads the lines of the rule on accounts never
+#'   used from the log and answers as `rule_log_read()`, built by the runner
+#'   from `UBEP_REGOLA_RISORSA` and `UBEP_REGOLA_RUNBOOK` (0.30.0). Asked
+#'   once, before the register. Its lines give the notices of a key the rule
+#'   replaced (`rule_round()`) and the line of the mail to IT
+#'   (`rule_month_counts()`); a failure, or an error it throws, is
+#'   `REGOLA_NON_LEGGIBILE`, and the rest goes on. `NULL`, the default, is
+#'   the source off: no notice of a reset, no line, no code. The warnings
+#'   before the deadline of the first sign-in need no source, and leave
+#'   either way, after the reports, when the register and the directory read
+#'   whole; a forced month sends none.
 #'
 #' @return A list that `report_record()` turns into the record, plus
 #'   `rapporti`, one row per report due and per late report, with the `mese`
@@ -3645,7 +3657,8 @@ report_owners <- function(logs, ids, creators, month, channel_account = NULL) {
 #'   `esito`, `mandato` or `fallito`); and `mesi_persi`, the months still
 #'   missing a report after the round; the six counts of
 #'   `suppression_match()`, and `soppressioni`, its detail with the
-#'   addresses, for the journal and never for the record.
+#'   addresses, for the journal and never for the record; `avvisi`, the
+#'   notices of the rule (`rule_round()`), for the journal as well.
 #'
 #' @keywords internal
 provisioning_report <- function(register_url,
@@ -3662,7 +3675,8 @@ provisioning_report <- function(register_url,
                                 hosts = character(),
                                 secrets = character(),
                                 approvers = NULL,
-                                suppressions = NULL) {
+                                suppressions = NULL,
+                                rule = NULL) {
   stopifnot(
     is.character(graph_token), length(graph_token) == 1L,
     is.character(graph_url), length(graph_url) == 1L,
@@ -3671,7 +3685,8 @@ provisioning_report <- function(register_url,
     channel_account_valid(channel_account),
     is.character(hosts), is.character(secrets),
     is.null(approvers) || is.character(approvers),
-    is.null(suppressions) || is.function(suppressions)
+    is.null(suppressions) || is.function(suppressions),
+    is.null(rule) || is.function(rule)
   )
 
   period <- report_month(now, month)
@@ -3696,6 +3711,28 @@ provisioning_report <- function(register_url,
   recipients <- suppression_recipients(
     NULL, character(), character(), NULL, copy_to
   )
+
+  # The lines of the rule on accounts never used, read once for the notices
+  # of the last days and for the month's line to IT (`rule_timespan()`).
+  # Without the reader the source is off and nothing is said; a reading that
+  # fails, or throws, is `REGOLA_NON_LEGGIBILE`, and the rest goes on.
+  rule_lines <- NULL
+  if (!is.null(rule)) {
+    rule_answer <- tryCatch(
+      rule(rule_timespan(now, period[["mese"]])),
+      error = function(e) {
+        message("Il log della regola non si legge: ", conditionMessage(e))
+        NULL
+      }
+    )
+    if (isTRUE(rule_answer[["ok"]]) &&
+          is.data.frame(rule_answer[["righe"]])) {
+      rule_lines <- rule_answer[["righe"]]
+    } else {
+      errors <- c(errors, "REGOLA_NON_LEGGIBILE")
+    }
+  }
+  rule_register <- NULL
 
   # A redirected run on the real month reads and writes a ledger of its own.
   test_run <- !is.null(redirect_to) && !isTRUE(period[["forzato"]])
@@ -3828,6 +3865,11 @@ provisioning_report <- function(register_url,
       register, creators, owners_today, sweep[["users"]], copy_to
     )
 
+    # The register with today's owner, for the notices of the rule: a notice
+    # is news of today, and goes to whom the row belongs to today.
+    rule_register <- register
+    rule_register[["owner"]] <- owners_today
+
     # The reports of the months lost, from the same readings and the owners
     # as each of those months ended. What a late report carries is the month's
     # activations: the rest is today's state, and the report of the month
@@ -3896,6 +3938,7 @@ provisioning_report <- function(register_url,
         (!is.null(assembled[["it"]]) || sending_day)) {
     assembled[["it"]] <- c(assembled[["it"]] %||% list(), for_it)
   }
+
 
   reports <- lapply(assembled[["referenti"]], report_message, period = period)
   if (!is.null(assembled[["it"]])) {
@@ -4035,6 +4078,26 @@ provisioning_report <- function(register_url,
     }
   }
 
+  # The notices of the rule, after the reports, on the same readings: only
+  # when the register and the directory read whole, since a notice goes to
+  # the owner of a row and is about an account. A forced month speaks about
+  # another month and sends none.
+  notices <- list(
+    errors = character(),
+    avvisi = data.frame(
+      tipo = character(), destinatario = character(), persone = integer(),
+      esito = character(), stringsAsFactors = FALSE
+    )
+  )
+  if (!is.null(rule_register)) {
+    notices <- rule_round(
+      rule_lines, rule_register, sweep[["users"]], servers, ledger_dir, now,
+      mailer = mailer, redirect_to = redirect_to, collaudo = test_run,
+      send = !isTRUE(period[["forzato"]])
+    )
+    errors <- c(errors, notices[["errors"]])
+  }
+
   forms <- vapply(reports, `[[`, "", "forma", USE.NAMES = FALSE)
   # One row per report due, also when the due ones come from an earlier
   # reading and today composed none of them.
@@ -4106,6 +4169,7 @@ provisioning_report <- function(register_url,
     soppressi_recapiti_nuovi = matched[["soppressi_recapiti_nuovi"]],
     bloccati_nuovi = matched[["bloccati_nuovi"]],
     soppressioni = matched[["dettaglio"]],
+    avvisi = notices[["avvisi"]],
     errori = unique(errors)
   )
 }
