@@ -2747,6 +2747,61 @@ come prima: lo dice solo `soppressioni_lette` falso. Con la chiave e una
 lettura fallita il codice entra in `errori`, e la lavorazione esce con 1 come
 per ogni altro codice.
 
+### Gli avvisi della regola sugli account mai usati
+
+Dalla 0.30.0 la lavorazione del rapporto manda ai referenti due avvisi su
+ciascuna persona per cui hanno chiesto l'accesso, oltre al rapporto del mese.
+Sono notizie del giorno, e vanno al proprietario che il log nomina oggi, non a
+quello di fine mese; una mail per referente e per tipo di avviso, con l'elenco
+delle persone, senza IT in copia (le risposte arrivano a IT per il `reply_to`
+della posta, come quelle alla mail della chiave).
+
+- **Il preavviso**, `Primo accesso in scadenza`, per un account legato a una
+  riga del registro (`applied_entra_id`, o il nome per le righe che non ce
+  l'hanno), abilitato, che ha fra 45 e 58 giorni sul calendario di Roma, con
+  la chiave ancora quella della creazione (le due date di Entra entro
+  `report_tolerance()`) e nessun primo accesso su un server letto. La data
+  è quella della mail della chiave, `mail_first_signin_deadline()`: la
+  chiave vale almeno 60 giorni dalla creazione o dall'ultimo reset. Un
+  account che IT ha reimpostato ha la sua data, e non riceve il preavviso.
+  Non ha bisogno di nessuna configurazione.
+- **L'avviso al reset**, `Chiave d'ingresso non più valida`, quando la regola
+  esterna sugli account mai usati ha sostituito la chiave. La fonte sono le
+  righe `D31-AZIONE` del runbook della regola, lette dal log con una query
+  nel contesto della risorsa Automation (`rule_log_read()`, gli ultimi sette
+  giorni ogni giorno). Conta solo un'azione `fatto` sulla `password`, in un
+  giro che non è in modo piano (`rule_done()`); un reset fatto da IT non
+  lascia righe e non dà avvisi. Se nello stesso giro la regola ha anche
+  disattivato l'account, la voce lo dice.
+
+Il registro degli avvisi è `avvisi-regola.json` nella `StateDirectory`
+(`avvisi-regola.collaudo.json` per un'esecuzione dirottata): una chiave per
+avviso mandato, `reset/<id>/<job>` e `preavviso/<id>/<creazione>`, scritta
+dopo l'invio e potata dopo 180 giorni. La finestra di sette giorni si
+sovrappone apposta: un giorno perso si recupera al giro dopo, e il registro
+ferma il doppio. Un'esecuzione col mese forzato non manda avvisi.
+
+Nel rapporto a IT, quando c'è e la fonte è configurata, una riga dice che
+cosa ha fatto la regola nel mese: chiavi sostituite, account disattivati,
+licenze tolte, e quanti dei primi due sono account chiesti col canale. Con la
+fonte non leggibile la riga lo dice al posto dei numeri; la riga non fa
+partire da sola la mail a IT.
+
+La lettura vuole un ruolo personalizzato con la sola azione di lettura della
+tabella `AzureDiagnostics`, assegnato all'identità della macchina sulla sola
+risorsa Automation. Senza le due variabili qui sotto la lettura è spenta e la
+0.30.0 si comporta come la 0.29.1 più il preavviso. Con le variabili, una
+lettura che non riesce (il permesso che manca, la rete, una risposta che non
+si legge o che il servizio dice parziale) è `REGOLA_NON_LEGGIBILE` in
+`errori`, il resto del rapporto procede e la lavorazione esce con 1 come per
+ogni altro codice: le variabili si scrivono dopo aver assegnato il permesso.
+Gli altri due codici sono del registro degli avvisi:
+`REGOLA_AVVISI_ILLEGGIBILI` (non si legge, e nessun avviso parte) e
+`REGOLA_AVVISI_NON_SCRITTI` (non si scrive dopo un invio: quell'avviso può
+partire due volte). Gli avvisi del giorno, con tipo, referente, quante
+persone ed esito, vanno nel journal dopo la riga `avvisi della regola:`, mai
+nel record.
+
 ### Le variabili, e il mese forzato
 
 | Variabile | Che cosa porta | Se manca |
@@ -2755,6 +2810,8 @@ per ogni altro codice.
 | `UBEP_RAPPORTO_POSTA_A` | un indirizzo al posto di ogni destinatario | nessun dirottamento |
 | `UBEP_DCR_RAPPORTO` | la regola di raccolta del rapporto | il record non si emette |
 | `UBEP_STREAM_RAPPORTO` | il flusso della sua tabella | idem |
+| `UBEP_REGOLA_RISORSA` | il resource id dell'account Automation della regola, `/subscriptions/<sottoscrizione>/resourceGroups/<gruppo>/providers/Microsoft.Automation/automationAccounts/<account>` | nessun avviso al reset, nessuna riga a IT |
+| `UBEP_REGOLA_RUNBOOK` | il nome del runbook della regola, `<runbook>` | idem |
 
 Le due della posta non sono quelle del giro: un dirottamento acceso per
 collaudare il rapporto dirotterebbe anche gli esiti del canale. Mittente,
