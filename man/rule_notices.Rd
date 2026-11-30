@@ -19,12 +19,14 @@ rule_notices(
 \item{register}{The register, with \code{owner}, the owner the log names
 today, \code{""} where none is established.}
 
-\item{directory}{A directory frame, as \code{directory_users()} returns it.}
+\item{directory}{A directory frame, as \code{directory_users()} returns it; it
+also says which referents are active.}
 
 \item{servers}{What \code{report_server_reads()} answered.}
 
-\item{sent}{The keys of the ledger, \verb{reset/<id>/<JobId>} and
-\verb{preavviso/<id>/<createdDateTime>}.}
+\item{sent}{The keys of the ledger, \verb{reset/<id>/<JobId>/<referent>} and
+\verb{preavviso/<id>/<createdDateTime>/<referent>}, the referent in lower
+case.}
 
 \item{now}{When the run reads.}
 }
@@ -53,8 +55,16 @@ of the mail with the key. An account the rule has just reset is not
 warned.
 }
 
-A notice whose keys are all in the ledger is not due. Rows of different
-owners give one notice each; rows of the same owner, compared without
-regard to case, one.
+A notice goes only to a referent the directory says is active (enabled),
+as the monthly report does: a referent disabled, or not in the directory,
+is not written to, and an account with no other referent is told to
+nobody. The mail to IT still counts it among the channel's accounts: its
+line tells the accounts tied to a row from the others, and not who their
+referent is.
+
+The ledger keeps a key for each referent: a notice is not due to a referent
+whose key for that person is in the ledger, and is still due to another
+whose mail did not leave. Rows of different owners give one notice each;
+rows of the same owner, compared without regard to case, one.
 }
 \keyword{internal}

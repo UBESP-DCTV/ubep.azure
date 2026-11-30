@@ -16,8 +16,9 @@ A list with \code{ok}, \code{errors} and \code{chiavi}, a named character vector
 key to \code{"\%Y-\%m-\%d \%H:\%M"} in Rome.
 }
 \description{
-The keys of the notices sent, each with when it left: \verb{reset/<id>/<JobId>}
-and \verb{preavviso/<id>/<createdDateTime>}. Like the report's ledger, a file
+The keys of the notices sent, each with when it left:
+\verb{reset/<id>/<JobId>/<referent>} and
+\verb{preavviso/<id>/<createdDateTime>/<referent>}. Like the report's ledger, a file
 that does not read is not read as empty: read as empty, it would send
 every notice of the window again.
 }
