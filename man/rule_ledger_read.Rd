@@ -18,8 +18,9 @@ key to \code{"\%Y-\%m-\%d \%H:\%M"} in Rome.
 \description{
 The keys of the notices sent, each with when it left:
 \verb{reset/<id>/<JobId>/<referent>} and
-\verb{preavviso/<id>/<createdDateTime>/<referent>}. Like the report's ledger, a file
-that does not read is not read as empty: read as empty, it would send
-every notice of the window again.
+\verb{preavviso/<id>/<createdDateTime>/<referent>}. Like the report's ledger, a
+file that does not read is not read as empty: read as empty, it would send
+every notice of the window again. A value that is not the minute of a send
+makes it unreadable too.
 }
 \keyword{internal}

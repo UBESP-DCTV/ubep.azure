@@ -442,7 +442,9 @@ test_that("la mail fallita a un referente non toglie l'avviso all'altro", {
   # eval
   cartella <- withr::local_tempdir()
   # Carla e' legata a due righe con due proprietari diversi.
-  registro <- registro_reg(riga_reg(), riga_reg(record_id = "42", owner = bruno))
+  registro <- registro_reg(
+    riga_reg(), riga_reg(record_id = "42", owner = bruno)
+  )
   righe <- log_di(reset_di(id_carla))
   prima <- posta_regola(rifiuta = bruno)
   dopo <- posta_regola()
