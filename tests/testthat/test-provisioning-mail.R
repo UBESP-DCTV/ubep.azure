@@ -1393,12 +1393,19 @@ test_that("il testo pronto chiede l'indirizzo per recuperare la password", {
       "5. Poi Microsoft passa a \"Metodo 2 di 2\" (\"Method 2 of 2\") e, per ",
       "recuperare la password, ti chiede un indirizzo mail: scrivi un ",
       "indirizzo tuo che leggi, poi il codice che ti arriva li', e premi ",
-      "Avanti (Next)."
+      "Avanti (Next). Se il codice non arriva, nemmeno nella posta ",
+      "indesiderata, chiudi la finestra, rientra con la password che hai ",
+      "scelto e scrivi un altro indirizzo tuo, anche personale: li' ",
+      "arriveranno i codici per reimpostare la password."
     ),
     en = paste0(
       "5. Then Microsoft moves on to \"Method 2 of 2\" and, to recover your ",
       "password, asks for an e-mail address: enter an address of yours that ",
-      "you read, then the code that arrives there, and press Next."
+      "you read, then the code that arrives there, and press Next. If the ",
+      "code does not arrive, not even in your junk folder, close the window, ",
+      "sign in again with the password you chose and enter another address ",
+      "of yours, even a personal one: the codes to reset your password will ",
+      "arrive there."
     )
   )
 
@@ -1406,7 +1413,10 @@ test_that("il testo pronto chiede l'indirizzo per recuperare la password", {
   # Decided on 2026-11-24 with the configuration of Entra: the self-service
   # password reset asks for two methods, Authenticator and an e-mail
   # address, and no longer accepts a phone. The step comes after the one of
-  # Authenticator and before Stay signed in?, and names no phone.
+  # Authenticator and before Stay signed in?, and names no phone. What to do
+  # when the code does not arrive was added on 2026-12-02, after a hospital
+  # mailbox held back the mail of Microsoft: Entra asks again at every
+  # sign-in until the registration is complete.
   for (lingua in names(passo)) {
     d <- delimitatori[[lingua]]
     testo <- testo_pronto(righe, d[[1]], d[[2]])[["righe"]]

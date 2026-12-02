@@ -2094,6 +2094,17 @@ mail_credential_message <- function(row, upn, credential, deadline = NULL) {
 #' instruction 00.06 shows it (`Avanti`, `Fine`, `Metodo 2 di 2`), and the
 #' English label alone elsewhere.
 #'
+#' Step 5 closes with what to do when the code for the recovery address
+#' does not arrive, not even in the junk folder (decided on 2026-12-02,
+#' after a hospital mailbox held back the mail of Microsoft): close the
+#' window, sign in again with the password just chosen and give another
+#' address of one's own, a personal one too. Signing in again brings the
+#' registration back: with "Require users to register when signing in", a
+#' user who cancels it or closes the window is asked to register at each
+#' sign-in until the registration is complete (Microsoft Learn, "How it
+#' works: Microsoft Entra self-service password reset", section "Require
+#' users to register when they sign in").
+#'
 #' The sentence that says where the welcome is also says what to do if it is
 #' not there, whether it was lost, went to the junk folder or never arrived:
 #' write to the referent (decided on 2026-11-25). It is said once, where the
@@ -2184,7 +2195,10 @@ mail_credential_ready_text <- function(first_name, credential, deadline) {
       "5. Poi Microsoft passa a \"Metodo 2 di 2\" (\"Method 2 of 2\") e, per ",
       "recuperare la password, ti chiede un indirizzo mail: scrivi un ",
       "indirizzo tuo che leggi, poi il codice che ti arriva li', e premi ",
-      "Avanti (Next)."
+      "Avanti (Next). Se il codice non arriva, nemmeno nella posta ",
+      "indesiderata, chiudi la finestra, rientra con la password che hai ",
+      "scelto e scrivi un altro indirizzo tuo, anche personale: li' ",
+      "arriveranno i codici per reimpostare la password."
     ),
     "6. A \"Stay signed in?\" rispondi Yes. Si apre REDCap.",
     paste0(
@@ -2253,7 +2267,11 @@ mail_credential_ready_text <- function(first_name, credential, deadline) {
     paste0(
       "5. Then Microsoft moves on to \"Method 2 of 2\" and, to recover your ",
       "password, asks for an e-mail address: enter an address of yours that ",
-      "you read, then the code that arrives there, and press Next."
+      "you read, then the code that arrives there, and press Next. If the ",
+      "code does not arrive, not even in your junk folder, close the window, ",
+      "sign in again with the password you chose and enter another address ",
+      "of yours, even a personal one: the codes to reset your password will ",
+      "arrive there."
     ),
     "6. At \"Stay signed in?\" answer Yes. REDCap opens.",
     paste0(
