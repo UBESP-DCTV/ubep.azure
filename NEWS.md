@@ -1,7 +1,9 @@
 # ubep.azure 0.30.1
 
 The ready text in the message with the key now says what the work
-instruction on the first sign-in 00.08 says about the second factor.
+instruction on the first sign-in 00.08 says about the second factor, and
+what to do when the code for the recovery address does not arrive. The
+monthly report says what follows the deadline of the first sign-in.
 
 * **The ready text tells the person to use Microsoft Authenticator, and no
   longer says "only".** Step 4 closed with "The second factor is registered
@@ -10,6 +12,24 @@ instruction on the first sign-in 00.08 says about the second factor.
   The step now closes with "Use the Microsoft Authenticator app for the
   second factor.", and so does the Italian text; the steps still describe
   only the app.
+
+* **The ready text says what to do when the code for the recovery address
+  does not arrive.** Step 5 now ends with "If the code does not arrive, not
+  even in your junk folder, close the window, sign in again with the
+  password you chose and enter another address of yours, even a personal
+  one: the codes to reset your password will arrive there.", and so does
+  the Italian text. A mailbox can hold back the mail of Microsoft, as one
+  of a hospital did on 2026-12-02; Entra asks for the registration again at
+  every sign-in until it is complete, so closing the window loses nothing.
+
+* **The monthly report no longer says that the account is deactivated
+  right after the deadline of the first sign-in.** The line on a person
+  who never signed in said "must sign in by <date>, then the account is
+  deactivated". On that date the rule on the accounts never used replaces
+  the key, and the deactivation comes later: the line now says "must sign
+  in by <date>; after that, the key that was handed over may no longer be
+  valid and, later, the account is deactivated", and so does the Italian
+  text.
 
 # ubep.azure 0.30.0
 
