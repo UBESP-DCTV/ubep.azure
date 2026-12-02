@@ -2796,10 +2796,12 @@ licenze tolte, e quanti dei primi due sono account chiesti col canale. Con la
 fonte non leggibile la riga lo dice al posto dei numeri; la riga non fa
 partire da sola la mail a IT.
 
-La lettura vuole un ruolo personalizzato con la sola azione di lettura della
-tabella `AzureDiagnostics`, assegnato all'identità della macchina sulla sola
-risorsa Automation. Senza le due variabili qui sotto la lettura è spenta e la
-0.30.0 si comporta come la 0.29.1 più il preavviso. Con le variabili, una
+La lettura vuole un ruolo personalizzato con due azioni,
+`Microsoft.Insights/Logs/Read` e `Microsoft.Insights/Logs/AzureDiagnostics/Read`,
+assegnato all'identità della macchina sulla sola risorsa Automation. Con la
+sola azione della tabella `AzureDiagnostics` la lettura risponde 403: è la
+prova del 2026-11-30 dalla macchina. Senza le due variabili qui sotto la
+lettura è spenta e la 0.30.0 si comporta come la 0.29.1 più il preavviso. Con le variabili, una
 lettura che non riesce (il permesso che manca, la rete, una risposta che non
 si legge o che il servizio dice parziale) è `REGOLA_NON_LEGGIBILE` in
 `errori`, il resto del rapporto procede e la lavorazione esce con 1 come per
