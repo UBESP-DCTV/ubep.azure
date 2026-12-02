@@ -1,3 +1,16 @@
+# ubep.azure 0.30.1
+
+The ready text in the message with the key now says what the work
+instruction on the first sign-in 00.08 says about the second factor.
+
+* **The ready text tells the person to use Microsoft Authenticator, and no
+  longer says "only".** Step 4 closed with "The second factor is registered
+  only with the app." Since 2026-11-25 Entra also accepts passkeys and
+  software OATH tokens for everyone, so the app is no longer the one way.
+  The step now closes with "Use the Microsoft Authenticator app for the
+  second factor.", and so does the Italian text; the steps still describe
+  only the app.
+
 # ubep.azure 0.30.0
 
 The report's job warns the referents about the first sign-in of their
