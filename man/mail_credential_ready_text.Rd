@@ -36,8 +36,8 @@ context do not travel together.
 \details{
 The steps are those of the work instruction on the first sign-in, cut to
 what a person needs on the day, with three choices made there: a private
-window always, the second factor only with \verb{Microsoft Authenticator},
-through \verb{Verified IDs} and \verb{Scan QR code}, and \code{Yes} to \verb{Stay signed in?}.
+window always, the second factor with \verb{Microsoft Authenticator}, through
+\verb{Verified IDs} and \verb{Scan QR code}, and \code{Yes} to \verb{Stay signed in?}.
 A step more, decided on 2026-11-24 with the configuration of Entra: the
 self-service reset asks for two methods, Authenticator and an e-mail
 address confirmed with a code, and no longer accepts a phone, so after
@@ -58,6 +58,13 @@ welcome is named in full.
 The ban on \verb{Skip for now} opens step 4, before the instructions of the
 step (decided on 2026-11-25): the first page of the step is the one that
 offers it, and the ban comes before the person reads on.
+
+The app closes step 4 as an instruction, not as a constraint: Entra also
+accepts passkeys and software OATH tokens for everyone since 2026-11-25,
+but the steps describe only the app, the one way a person new to the
+account is walked through. The text said "only with the app" until the
+work instruction on the first sign-in said it too (decided on 2026-11-25,
+changed together with that instruction).
 
 Each text sits between two delimiter lines, because the line with the
 user name stands above it in the same message, and a referent copying by

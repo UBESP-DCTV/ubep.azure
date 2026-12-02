@@ -1327,7 +1327,7 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
     "finestra privata",
     "Microsoft Authenticator",
     "tocca Verified IDs in basso a destra, poi Scan QR code",
-    "Il secondo fattore si registra solo con l'app.",
+    "Per il secondo fattore usa l'app Microsoft Authenticator.",
     "Non scegliere Skip for now:",
     "A \"Stay signed in?\" rispondi Yes.",
     "In My Projects apri il progetto. Se non c'e' ancora, aspetta la mail",
@@ -1359,7 +1359,7 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
     "private (incognito) browser window",
     "Microsoft Authenticator",
     "tap Verified IDs in the bottom right corner, then Scan QR code",
-    "The second factor is registered only with the app.",
+    "Use the Microsoft Authenticator app for the second factor.",
     "Do not choose Skip for now:",
     "At \"Stay signed in?\" answer Yes.",
     "In My Projects, open the project. If it is not there yet, wait for",
@@ -1367,14 +1367,18 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
   )) {
     expect_match(en, frase, fixed = TRUE, info = frase)
   }
-  # Authenticator only, by the path checked on a current app on 2026-11-20:
-  # no SMS, no call, and not the old path through + and Work or school
-  # account.
+  # Authenticator, by the path checked on a current app on 2026-11-20: no
+  # SMS, no call, and not the old path through + and Work or school
+  # account. Since 0.30.1 the app is an instruction, not a constraint
+  # (decision 10 (b) of 0.29.0): Entra also accepts passkeys and software
+  # OATH tokens, so the text no longer says "only".
   for (testo in list(it, en)) {
     expect_false(grepl("SMS", testo, fixed = TRUE))
     expect_false(grepl("Work or school", testo, fixed = TRUE))
     expect_false(grepl("**+**", testo, fixed = TRUE))
   }
+  expect_false(grepl("solo con l'app", it, fixed = TRUE))
+  expect_false(grepl("only with the app", en, fixed = TRUE))
 })
 
 
@@ -1443,8 +1447,8 @@ test_that("il testo pronto chiude Authenticator con Done e la mail con Next", { 
         ),
         "Sul computer premi Avanti (Next) e approva la notifica",
         paste0(
-          "Chiudi questa parte con Fine (Done). Il secondo fattore si ",
-          "registra solo con l'app."
+          "Chiudi questa parte con Fine (Done). Per il secondo fattore usa ",
+          "l'app Microsoft Authenticator."
         )
       ),
       cinque = c(
@@ -1459,8 +1463,8 @@ test_that("il testo pronto chiude Authenticator con Done e la mail con Next", { 
         ),
         "On the computer, press Next and approve the notification",
         paste0(
-          "Finish this part with Done. The second factor is registered only ",
-          "with the app."
+          "Finish this part with Done. Use the Microsoft Authenticator app ",
+          "for the second factor."
         )
       ),
       cinque = c("\"Method 2 of 2\"", "and press Next.")

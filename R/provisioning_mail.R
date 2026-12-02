@@ -2080,8 +2080,8 @@ mail_credential_message <- function(row, upn, credential, deadline = NULL) {
 #'
 #' The steps are those of the work instruction on the first sign-in, cut to
 #' what a person needs on the day, with three choices made there: a private
-#' window always, the second factor only with `Microsoft Authenticator`,
-#' through `Verified IDs` and `Scan QR code`, and `Yes` to `Stay signed in?`.
+#' window always, the second factor with `Microsoft Authenticator`, through
+#' `Verified IDs` and `Scan QR code`, and `Yes` to `Stay signed in?`.
 #' A step more, decided on 2026-11-24 with the configuration of Entra: the
 #' self-service reset asks for two methods, Authenticator and an e-mail
 #' address confirmed with a code, and no longer accepts a phone, so after
@@ -2102,6 +2102,13 @@ mail_credential_message <- function(row, upn, credential, deadline = NULL) {
 #' The ban on `Skip for now` opens step 4, before the instructions of the
 #' step (decided on 2026-11-25): the first page of the step is the one that
 #' offers it, and the ban comes before the person reads on.
+#'
+#' The app closes step 4 as an instruction, not as a constraint: Entra also
+#' accepts passkeys and software OATH tokens for everyone since 2026-11-25,
+#' but the steps describe only the app, the one way a person new to the
+#' account is walked through. The text said "only with the app" until the
+#' work instruction on the first sign-in said it too (decided on 2026-11-25,
+#' changed together with that instruction).
 #'
 #' Each text sits between two delimiter lines, because the line with the
 #' user name stands above it in the same message, and a referent copying by
@@ -2171,7 +2178,7 @@ mail_credential_ready_text <- function(first_name, credential, deadline) {
       "poi Scan QR code, e inquadra il codice. Sul computer premi Avanti ",
       "(Next) e approva la notifica sul telefono; se l'app chiede un numero, ",
       "scrivi quello che vedi sul computer. Chiudi questa parte con Fine ",
-      "(Done). Il secondo fattore si registra solo con l'app."
+      "(Done). Per il secondo fattore usa l'app Microsoft Authenticator."
     ),
     paste0(
       "5. Poi Microsoft passa a \"Metodo 2 di 2\" (\"Method 2 of 2\") e, per ",
@@ -2240,8 +2247,8 @@ mail_credential_ready_text <- function(first_name, credential, deadline) {
       "Authenticator, tap Verified IDs in the bottom right corner, then Scan ",
       "QR code, and scan the code. On the computer, press Next and approve ",
       "the notification on your phone; if the app asks for a number, enter ",
-      "the one you see on the computer. Finish this part with Done. The ",
-      "second factor is registered only with the app."
+      "the one you see on the computer. Finish this part with Done. Use the ",
+      "Microsoft Authenticator app for the second factor."
     ),
     paste0(
       "5. Then Microsoft moves on to \"Method 2 of 2\" and, to recover your ",
