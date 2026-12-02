@@ -1743,9 +1743,12 @@ report_activated_lines <- function(rows) {
 #' the date and the line with the server's projects, an entry says what the
 #' referent should know of the account: with a `limite`, that the person has
 #' never signed in with the UBEP account and must by that day, the last one,
-#' or the account is deactivated (D-31); when that day is already past, that
-#' the key handed over may no longer be valid and that a new one is asked for
-#' by replying to the mail of the key, which is what the D-31 rule has for an
+#' and that after it the key handed over may no longer be valid and, later,
+#' the account is deactivated: on that day the rule on the accounts never
+#' used replaces the key, and the deactivation comes after (D-31, sentence
+#' decided on 2026-12-02); when that day is already past, that the key
+#' handed over may no longer be valid and that a new one is asked for by
+#' replying to the mail of the key, which is what the D-31 rule has for an
 #' expired key; without a `limite`, only that the person never entered the
 #' server, since the dates on Entra no longer tell whether they use the
 #' account. An entry read from Entra, because the server did not answer, says
@@ -1831,7 +1834,8 @@ report_people_lines <- function(people, period, to_it = 0L) {
         } else if (nzchar(limit)) {
           paste0(
             "     Non e' mai entrata con l'account UBEP: deve entrare entro ",
-            "il ", limit, ", poi l'account viene disattivato."
+            "il ", limit, "; dopo, la chiave consegnata puo' non valere ",
+            "piu' e, piu' avanti, l'account viene disattivato."
           )
         } else {
           paste0("     Su ", server, " non e' mai entrata.")
@@ -1867,7 +1871,8 @@ report_people_lines <- function(people, period, to_it = 0L) {
         } else if (nzchar(limit)) {
           paste0(
             "     Has never signed in with the UBEP account: must sign in ",
-            "by ", limit, ", then the account is deactivated."
+            "by ", limit, "; after that, the key that was handed over may ",
+            "no longer be valid and, later, the account is deactivated."
           )
         } else {
           paste0("     Has never signed in on ", server, ".")
