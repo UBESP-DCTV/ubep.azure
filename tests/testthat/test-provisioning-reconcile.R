@@ -12239,7 +12239,7 @@ storia_chiusa_revocata <- function() {
     storia_chiusa_assente()
   )
 }
-giro_chiusa_revocata <- function(directory, ...) {
+giro_chiusa_revocata <- function(directory, mailer = posta_accesa, ...) {
   giro(
     registro_con_log(
       record_json(
@@ -12257,7 +12257,7 @@ giro_chiusa_revocata <- function(directory, ...) {
       )
     ),
     istanza_che_revoca(), directory = directory, dry_run = FALSE,
-    copy_to = "it@example.org", mailer = posta_accesa,
+    copy_to = "it@example.org", mailer = mailer,
     at = "2026-08-16 11:00", ...
   )
 }
@@ -12353,6 +12353,52 @@ test_that("la riga riattivata sul nome dato a un'altra persona, revocata, non to
   expect_equal(
     esito_di(secondo, "2"), list(outcome = "data_error", detail = collisione)
   )
+})
+
+
+test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul recapito e non tiene la coppia (misura, 0.30.1)", { # nolint: line_length_linter.
+  # eval
+  # The name given to another Mario Rossi, with a contact of his own: the
+  # case between the two above, the person of before and Luca Neri.
+  omonimo <- mario_b(officeLocation = "mario.rossi@ospedale.example.org")
+  primo <- giro_chiusa_assente(
+    directory_doppia(omonimo), istanza_che_scrive(), mailer = posta_accesa
+  )
+  posta <- posta_raccolta()
+  secondo <- giro_chiusa_revocata(
+    directory_doppia(omonimo), mailer = posta[["mailer"]]
+  )
+  revocati_secondo <- revocati()
+  mandate <- posta[["mandate"]]()
+
+  # test
+  # A measure, taken on the 0.30.1 and pinned as observed, not a decision:
+  # Mario's contact matches nobody while a namesake holds the name, so both
+  # rows stop on DATO_RECAPITO_NON_IDENTIFICA. The revoked row does not
+  # reach `applied`, asks the instance nothing, so the access left on the
+  # old login stays, as with Luca Neri; it does not hold the pair either,
+  # since the new request stops on the same code and not on
+  # DATO_COPPIA_DUPLICATA. The message on the revoked row is the plain one
+  # of the code: it does not repeat that IT removes the access left on the
+  # project, which the message of the reactivation said. Pinned, so that a
+  # change in how the revoked row is judged shows up here.
+  recapito <- list(outcome = "data_error",
+                   detail = "DATO_RECAPITO_NON_IDENTIFICA")
+  expect_equal(dettaglio_uno(primo), "TRASPORTO_NOME_RIASSEGNATO")
+  expect_null(revocati_secondo)
+  expect_length(scritture_per(mario), 0L)
+  expect_length(creazioni(), 0L)
+  expect_equal(esito_di(secondo, "1"), recapito)
+  expect_equal(esito_di(secondo, "2"), recapito)
+  expect_length(mandate, 2L)
+  revocata <- mandate[[1L]][["body"]]
+  expect_equal(mandate[[1L]][["to"]], anna)
+  expect_equal(mandate[[1L]][["cc"]], "it@example.org")
+  expect_match(revocata, "Dettaglio: DATO_RECAPITO_NON_IDENTIFICA",
+               fixed = TRUE)
+  expect_match(revocata, "Stato richiesto: revoked", fixed = TRUE)
+  expect_no_match(revocata, "lo toglie IT", fixed = TRUE)
+  expect_no_match(revocata, "IT removes the access", fixed = TRUE)
 })
 
 
