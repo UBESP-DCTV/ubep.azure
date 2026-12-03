@@ -31,6 +31,17 @@ monthly report says what follows the deadline of the first sign-in.
   valid and, later, the account is deactivated", and so does the Italian
   text.
 
+* **A closed row set back to active and revoked again, stopped because its
+  contact identifies nobody, sends the referent to IT.** It is the row
+  whose username went, after the closure, to another account with the same
+  first and last name: usually a namesake. Its message said the plain thing
+  of a data error, correct the register; with the namesake's contact, the
+  next round would take that username off the project, an access of the
+  namesake's own included (measured in this version). The message now says
+  not to change the contact and to write to IT, which takes the old login
+  off by hand and deletes the row. The other data errors, and the same code
+  on any other row, keep their message.
+
 # ubep.azure 0.30.0
 
 The report's job warns the referents about the first sign-in of their
