@@ -1369,7 +1369,7 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
   }
   # Authenticator, by the path checked on a current app on 2026-11-20: no
   # SMS, no call, and not the old path through + and Work or school
-  # account. Since 0.30.1 the app is an instruction, not a constraint
+  # account. Since 0.30.2 the app is an instruction, not a constraint
   # (decision 10 (b) of 0.29.0): Entra also accepts passkeys and software
   # OATH tokens, so the text no longer says "only".
   for (testo in list(it, en)) {
@@ -3332,13 +3332,13 @@ test_that("il messaggio dell'account rinominato su una riga chiusa e riattivata 
 })
 
 
-test_that("il messaggio della riga chiusa e revocata ferma sul recapito manda a IT invece di far correggere il recapito (0.30.1)", { # nolint: line_length_linter.
+test_that("il messaggio della riga chiusa e revocata ferma sul recapito manda a IT invece di far correggere il recapito (0.30.2)", { # nolint: line_length_linter.
   # eval
   # A closed row set back to active and revoked again, whose person matches
   # nobody by the contact while another account holds the name: a namesake,
   # or the person of then with another contact. Correcting the contact with
   # the namesake's would revoke the name from the project, also an access of
-  # his own (measured in the 0.30.1): the message sends the referent to IT.
+  # his own (measured in the 0.30.2): the message sends the referent to IT.
   corpo <- function(...) {
     mail_outcome_message(riga_di_prova(
       outcome = "data_error", request_status = "revoked",

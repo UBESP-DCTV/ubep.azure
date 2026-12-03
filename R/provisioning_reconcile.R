@@ -2636,7 +2636,7 @@ provisioning_reconcile <- function(register_url,
         )
         if (on_account) "yes" else ""
       }, character(1)),
-      # A closed row revoked, judged on its person (0.30.1): stopped because
+      # A closed row revoked, judged on its person (0.30.2): stopped because
       # the contact identifies nobody, the message sends the referent to IT
       # instead of asking to correct the contact, which would move the
       # revocation onto a namesake.

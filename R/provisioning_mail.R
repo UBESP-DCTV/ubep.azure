@@ -352,12 +352,12 @@ mail_outcome_message <- function(row) {
   rinominato <- "TRASPORTO_ACCOUNT_RINOMINATO" %in% nomi_codici
   cambiato <- identita_cambiata || riassegnato || rinominato
   # A closed row set back to active and revoked again, stopped because its
-  # contact identifies nobody (0.30.1, decided on 2026-12-03): the name
+  # contact identifies nobody (0.30.2, decided on 2026-12-03): the name
   # carried out is another account's now, a namesake's or the person's of
   # then under another contact. The plain advice, correct the contact, would
   # move the revocation onto whoever the new contact names: with the
   # namesake's, the round takes his name off the project, also an access of
-  # his own (measured in the 0.30.1). The message sends the referent to IT,
+  # his own (measured in the 0.30.2). The message sends the referent to IT,
   # which removes the old login by hand and deletes the row.
   recapito_chiusa <- identical(
     mail_said_or(row[["closed_revoked"]], ""), "yes"

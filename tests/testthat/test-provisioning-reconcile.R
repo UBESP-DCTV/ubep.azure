@@ -12356,7 +12356,7 @@ test_that("la riga riattivata sul nome dato a un'altra persona, revocata, non to
 })
 
 
-test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul recapito e non tiene la coppia (misura, 0.30.1)", { # nolint: line_length_linter.
+test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul recapito e non tiene la coppia (misura, 0.30.2)", { # nolint: line_length_linter.
   # eval
   # The name given to another Mario Rossi, with a contact of his own: the
   # case between the two above, the person of before and Luca Neri.
@@ -12372,7 +12372,7 @@ test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul
   mandate <- posta[["mandate"]]()
 
   # test
-  # A measure, taken on the 0.30.1 and pinned as observed, not a decision:
+  # A measure, taken on the 0.30.2 and pinned as observed, not a decision:
   # Mario's contact matches nobody while a namesake holds the name, so both
   # rows stop on DATO_RECAPITO_NON_IDENTIFICA. The revoked row does not
   # reach `applied`, asks the instance nothing, so the access left on the
@@ -12381,7 +12381,7 @@ test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul
   # DATO_COPPIA_DUPLICATA. Pinned, so that a change in how the revoked row
   # is judged shows up here. The message on the revoked row sends the
   # referent to IT instead of asking to correct the contact (decision of
-  # 2026-12-03, 0.30.1): the test below measures what a correction with the
+  # 2026-12-03, 0.30.2): the test below measures what a correction with the
   # namesake's contact does.
   recapito <- list(outcome = "data_error",
                    detail = "DATO_RECAPITO_NON_IDENTIFICA")
@@ -12406,7 +12406,7 @@ test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul
 })
 
 
-test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritto dal referente, revoca il nome dal progetto e non concede (misura, 0.30.1)", { # nolint: line_length_linter.
+test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritto dal referente, revoca il nome dal progetto e non concede (misura, 0.30.2)", { # nolint: line_length_linter.
   # eval
   # The row of the test above, stopped on DATO_RECAPITO_NON_IDENTIFICA, after
   # the referent did what the plain message of the code says: correct the
@@ -12449,14 +12449,14 @@ test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritt
   mandate <- posta[["mandate"]]()
 
   # test
-  # A measure, taken on the 0.30.1 and pinned as observed, not a decision:
+  # A measure, taken on the 0.30.2 and pinned as observed, not a decision:
   # the person now resolves to the namesake, who holds the name carried
   # out, and the revocation takes that name off the project. Nothing is
   # granted and nothing is created. On the test register the access taken
   # off is the one the old login left, the namesake's own having none; an
   # access the namesake held on the same project by a request of his own
   # would go too. Hence the message of the stop sends the referent to IT
-  # instead (0.30.1).
+  # instead (0.30.2).
   expect_equal(esito_di(terzo, "1")[["outcome"]], "applied")
   expect_equal(revocati_terzo, mario)
   expect_length(creazioni(), 0L)

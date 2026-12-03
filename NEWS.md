@@ -1,4 +1,4 @@
-# ubep.azure 0.30.1
+# ubep.azure 0.30.2
 
 The ready text in the message with the key now says what the work
 instruction on the first sign-in 00.08 says about the second factor, and
