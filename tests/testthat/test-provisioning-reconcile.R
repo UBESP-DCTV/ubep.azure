@@ -12239,7 +12239,7 @@ storia_chiusa_revocata <- function() {
     storia_chiusa_assente()
   )
 }
-giro_chiusa_revocata <- function(directory, ...) {
+giro_chiusa_revocata <- function(directory, mailer = posta_accesa, ...) {
   giro(
     registro_con_log(
       record_json(
@@ -12257,7 +12257,7 @@ giro_chiusa_revocata <- function(directory, ...) {
       )
     ),
     istanza_che_revoca(), directory = directory, dry_run = FALSE,
-    copy_to = "it@example.org", mailer = posta_accesa,
+    copy_to = "it@example.org", mailer = mailer,
     at = "2026-08-16 11:00", ...
   )
 }
@@ -12353,6 +12353,120 @@ test_that("la riga riattivata sul nome dato a un'altra persona, revocata, non to
   expect_equal(
     esito_di(secondo, "2"), list(outcome = "data_error", detail = collisione)
   )
+})
+
+
+test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul recapito e non tiene la coppia (misura, 0.30.2)", { # nolint: line_length_linter.
+  # eval
+  # The name given to another Mario Rossi, with a contact of his own: the
+  # case between the two above, the person of before and Luca Neri.
+  omonimo <- mario_b(officeLocation = "mario.rossi@ospedale.example.org")
+  primo <- giro_chiusa_assente(
+    directory_doppia(omonimo), istanza_che_scrive(), mailer = posta_accesa
+  )
+  posta <- posta_raccolta()
+  secondo <- giro_chiusa_revocata(
+    directory_doppia(omonimo), mailer = posta[["mailer"]]
+  )
+  revocati_secondo <- revocati()
+  mandate <- posta[["mandate"]]()
+
+  # test
+  # A measure, taken on the 0.30.2 and pinned as observed, not a decision:
+  # Mario's contact matches nobody while a namesake holds the name, so both
+  # rows stop on DATO_RECAPITO_NON_IDENTIFICA. The revoked row does not
+  # reach `applied`, asks the instance nothing, so the access left on the
+  # old login stays, as with Luca Neri; it does not hold the pair either,
+  # since the new request stops on the same code and not on
+  # DATO_COPPIA_DUPLICATA. Pinned, so that a change in how the revoked row
+  # is judged shows up here. The message on the revoked row sends the
+  # referent to IT instead of asking to correct the contact (decision of
+  # 2026-12-03, 0.30.2): the test below measures what a correction with the
+  # namesake's contact does.
+  recapito <- list(outcome = "data_error",
+                   detail = "DATO_RECAPITO_NON_IDENTIFICA")
+  expect_equal(dettaglio_uno(primo), "TRASPORTO_NOME_RIASSEGNATO")
+  expect_null(revocati_secondo)
+  expect_length(scritture_per(mario), 0L)
+  expect_length(creazioni(), 0L)
+  expect_equal(esito_di(secondo, "1"), recapito)
+  expect_equal(esito_di(secondo, "2"), recapito)
+  expect_length(mandate, 2L)
+  revocata <- mandate[[1L]][["body"]]
+  expect_equal(mandate[[1L]][["to"]], anna)
+  expect_equal(mandate[[1L]][["cc"]], "it@example.org")
+  expect_match(revocata, "Dettaglio: DATO_RECAPITO_NON_IDENTIFICA",
+               fixed = TRUE)
+  expect_match(revocata, "Stato richiesto: revoked", fixed = TRUE)
+  expect_match(revocata, "Non cambiare il recapito", fixed = TRUE)
+  expect_match(revocata, "Do not change the contact", fixed = TRUE)
+  # The new request is no closed row: its message stays the plain one.
+  expect_no_match(mandate[[2L]][["body"]], "Non cambiare il recapito",
+                  fixed = TRUE)
+})
+
+
+test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritto dal referente, revoca il nome dal progetto e non concede (misura, 0.30.2)", { # nolint: line_length_linter.
+  # eval
+  # The row of the test above, stopped on DATO_RECAPITO_NON_IDENTIFICA, after
+  # the referent did what the plain message of the code says: correct the
+  # contact, with the namesake's. Row 2 is left as it was.
+  omonimo <- mario_b(officeLocation = "mario.rossi@ospedale.example.org")
+  giro_chiusa_revocata(directory_doppia(omonimo))
+  revocati()
+  posta <- posta_raccolta()
+  riga1 <- eseguita_row(
+    applied_seal = sigillo_chiusa_assente, applied_entra_id = id_a,
+    username = "", identity = "absent", applied_as = "absent",
+    request_status = "revoked",
+    contact_email = "mario.rossi@ospedale.example.org",
+    outcome = "data_error", outcome_detail = "DATO_RECAPITO_NON_IDENTIFICA"
+  )
+  terzo <- giro(
+    registro_con_log(
+      record_json(
+        riga1,
+        list(record_id = "2", owned_by = "", outcome = "data_error",
+             outcome_detail = "DATO_RECAPITO_NON_IDENTIFICA")
+      ),
+      storia = c(
+        list(cambio(
+          anna, "contact_email = 'mario.rossi@ospedale.example.org'",
+          timestamp = "2026-08-16 12:00"
+        )),
+        storia_chiusa_revocata()
+      ),
+      creazioni = creazioni_finte(
+        creata_da_anna(),
+        creata_da_anna(id = "2", timestamp = "2026-08-16 09:05")
+      )
+    ),
+    istanza_che_revoca(), directory = directory_doppia(omonimo),
+    dry_run = FALSE, copy_to = "it@example.org", mailer = posta[["mailer"]],
+    at = "2026-08-17 05:00"
+  )
+  revocati_terzo <- revocati()
+  mandate <- posta[["mandate"]]()
+
+  # test
+  # A measure, taken on the 0.30.2 and pinned as observed, not a decision:
+  # the person now resolves to the namesake, who holds the name carried
+  # out, and the revocation takes that name off the project. Nothing is
+  # granted and nothing is created. On the test register the access taken
+  # off is the one the old login left, the namesake's own having none; an
+  # access the namesake held on the same project by a request of his own
+  # would go too. Hence the message of the stop sends the referent to IT
+  # instead (0.30.2).
+  expect_equal(esito_di(terzo, "1")[["outcome"]], "applied")
+  expect_equal(revocati_terzo, mario)
+  expect_length(creazioni(), 0L)
+  expect_equal(
+    esito_di(terzo, "2"),
+    list(outcome = "data_error", detail = "DATO_RECAPITO_NON_IDENTIFICA")
+  )
+  expect_length(mandate, 1L)
+  expect_match(mandate[[1L]][["body"]], "Stato richiesto: revoked",
+               fixed = TRUE)
 })
 
 

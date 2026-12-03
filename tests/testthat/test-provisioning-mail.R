@@ -1327,7 +1327,7 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
     "finestra privata",
     "Microsoft Authenticator",
     "tocca Verified IDs in basso a destra, poi Scan QR code",
-    "Il secondo fattore si registra solo con l'app.",
+    "Per il secondo fattore usa l'app Microsoft Authenticator.",
     "Non scegliere Skip for now:",
     "A \"Stay signed in?\" rispondi Yes.",
     "In My Projects apri il progetto. Se non c'e' ancora, aspetta la mail",
@@ -1359,7 +1359,7 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
     "private (incognito) browser window",
     "Microsoft Authenticator",
     "tap Verified IDs in the bottom right corner, then Scan QR code",
-    "The second factor is registered only with the app.",
+    "Use the Microsoft Authenticator app for the second factor.",
     "Do not choose Skip for now:",
     "At \"Stay signed in?\" answer Yes.",
     "In My Projects, open the project. If it is not there yet, wait for",
@@ -1367,14 +1367,18 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
   )) {
     expect_match(en, frase, fixed = TRUE, info = frase)
   }
-  # Authenticator only, by the path checked on a current app on 2026-11-20:
-  # no SMS, no call, and not the old path through + and Work or school
-  # account.
+  # Authenticator, by the path checked on a current app on 2026-11-20: no
+  # SMS, no call, and not the old path through + and Work or school
+  # account. Since 0.30.2 the app is an instruction, not a constraint
+  # (decision 10 (b) of 0.29.0): Entra also accepts passkeys and software
+  # OATH tokens, so the text no longer says "only".
   for (testo in list(it, en)) {
     expect_false(grepl("SMS", testo, fixed = TRUE))
     expect_false(grepl("Work or school", testo, fixed = TRUE))
     expect_false(grepl("**+**", testo, fixed = TRUE))
   }
+  expect_false(grepl("solo con l'app", it, fixed = TRUE))
+  expect_false(grepl("only with the app", en, fixed = TRUE))
 })
 
 
@@ -1389,12 +1393,20 @@ test_that("il testo pronto chiede l'indirizzo per recuperare la password", {
       "5. Poi Microsoft passa a \"Metodo 2 di 2\" (\"Method 2 of 2\") e, per ",
       "recuperare la password, ti chiede un indirizzo mail: scrivi un ",
       "indirizzo tuo che leggi, poi il codice che ti arriva li', e premi ",
-      "Avanti (Next)."
+      "Avanti (Next). Se il codice non arriva, nemmeno nella posta ",
+      "indesiderata, chiudi la finestra privata, aprine una nuova con ",
+      "l'indirizzo di REDCap, rientra con la password che hai scelto e ",
+      "scrivi un altro indirizzo tuo, anche personale: li' arriveranno i ",
+      "codici per reimpostare la password."
     ),
     en = paste0(
       "5. Then Microsoft moves on to \"Method 2 of 2\" and, to recover your ",
       "password, asks for an e-mail address: enter an address of yours that ",
-      "you read, then the code that arrives there, and press Next."
+      "you read, then the code that arrives there, and press Next. If the ",
+      "code does not arrive, not even in your junk folder, close the private ",
+      "window, open a new one with the REDCap address, sign in again with ",
+      "the password you chose and enter another address of yours, even a ",
+      "personal one: the codes to reset your password will arrive there."
     )
   )
 
@@ -1402,7 +1414,10 @@ test_that("il testo pronto chiede l'indirizzo per recuperare la password", {
   # Decided on 2026-11-24 with the configuration of Entra: the self-service
   # password reset asks for two methods, Authenticator and an e-mail
   # address, and no longer accepts a phone. The step comes after the one of
-  # Authenticator and before Stay signed in?, and names no phone.
+  # Authenticator and before Stay signed in?, and names no phone. What to do
+  # when the code does not arrive was added on 2026-12-02, after a hospital
+  # mailbox held back the mail of Microsoft: Entra asks again at every
+  # sign-in until the registration is complete.
   for (lingua in names(passo)) {
     d <- delimitatori[[lingua]]
     testo <- testo_pronto(righe, d[[1]], d[[2]])[["righe"]]
@@ -1443,8 +1458,8 @@ test_that("il testo pronto chiude Authenticator con Done e la mail con Next", { 
         ),
         "Sul computer premi Avanti (Next) e approva la notifica",
         paste0(
-          "Chiudi questa parte con Fine (Done). Il secondo fattore si ",
-          "registra solo con l'app."
+          "Chiudi questa parte con Fine (Done). Per il secondo fattore usa ",
+          "l'app Microsoft Authenticator."
         )
       ),
       cinque = c(
@@ -1459,8 +1474,8 @@ test_that("il testo pronto chiude Authenticator con Done e la mail con Next", { 
         ),
         "On the computer, press Next and approve the notification",
         paste0(
-          "Finish this part with Done. The second factor is registered only ",
-          "with the app."
+          "Finish this part with Done. Use the Microsoft Authenticator app ",
+          "for the second factor."
         )
       ),
       cinque = c("\"Method 2 of 2\"", "and press Next.")
@@ -3315,6 +3330,55 @@ test_that("il messaggio dell'account rinominato su una riga chiusa e riattivata 
   ))[["body"]]
   expect_false(grepl("IT toglie a mano il vecchio login", assente,
                      fixed = TRUE))
+})
+
+
+test_that("il messaggio della riga chiusa e revocata ferma sul recapito manda a IT invece di far correggere il recapito (0.30.2)", { # nolint: line_length_linter.
+  # eval
+  # A closed row set back to active and revoked again, whose person matches
+  # nobody by the contact while another account holds the name: a namesake,
+  # or the person of then with another contact. Correcting the contact with
+  # the namesake's would revoke the name from the project, also an access of
+  # his own (measured in the 0.30.2): the message sends the referent to IT.
+  corpo <- function(...) {
+    mail_outcome_message(riga_di_prova(
+      outcome = "data_error", request_status = "revoked",
+      outcome_detail = "DATO_RECAPITO_NON_IDENTIFICA", username = "", ...
+    ))[["body"]]
+  }
+  chiusa <- corpo(closed_revoked = "yes")
+  di_sempre <- corpo()
+
+  # test
+  expect_match(chiusa, "Non cambiare il recapito", fixed = TRUE)
+  expect_match(chiusa, "Do not change the contact", fixed = TRUE)
+  expect_match(chiusa, "Scrivi a IT", fixed = TRUE)
+  expect_match(chiusa, "Write to IT", fixed = TRUE)
+  expect_match(chiusa, "DATO_RECAPITO_NON_IDENTIFICA no, come detto sopra",
+               fixed = TRUE)
+  expect_match(chiusa, "DATO_RECAPITO_NON_IDENTIFICA, as said above",
+               fixed = TRUE)
+  # The paragraph names the causes the code covers, not only the namesake,
+  # and does not say the row was set back to active: a closed row left
+  # revoked and edited stops there too (review of the branch).
+  expect_false(grepl("riattivata", chiusa, fixed = TRUE))
+  expect_match(chiusa, "su piu' account", fixed = TRUE)
+  expect_match(chiusa, "on more than one account", fixed = TRUE)
+  # The consequence is a possibility, as the cause is: another username on
+  # the namesake stops the row on the changed pair and revokes nothing.
+  expect_match(chiusa, "la revoca potrebbe togliere", fixed = TRUE)
+  expect_match(chiusa, "the revocation could take", fixed = TRUE)
+  expect_false(grepl("Instead", chiusa, fixed = TRUE))
+  expect_false(grepl("va corretto nel registro.", chiusa, fixed = TRUE))
+  expect_false(grepl("Non cambiare il recapito", di_sempre, fixed = TRUE))
+  expect_match(di_sempre, "va corretto nel registro.", fixed = TRUE)
+  # Only on that code: another data error of a closed row revoked keeps the
+  # plain message.
+  altro <- mail_outcome_message(riga_di_prova(
+    outcome = "data_error", request_status = "revoked",
+    outcome_detail = "DATO_PROGETTO_INESISTENTE", closed_revoked = "yes"
+  ))[["body"]]
+  expect_false(grepl("Non cambiare il recapito", altro, fixed = TRUE))
 })
 
 

@@ -351,6 +351,19 @@ mail_outcome_message <- function(row) {
   riassegnato <- "TRASPORTO_NOME_RIASSEGNATO" %in% nomi_codici
   rinominato <- "TRASPORTO_ACCOUNT_RINOMINATO" %in% nomi_codici
   cambiato <- identita_cambiata || riassegnato || rinominato
+  # A closed row revoked (set back to active and revoked again, or left
+  # revoked and edited), stopped because its contact does not identify the
+  # person (0.30.2, decided on 2026-12-03): another account with the same
+  # name and another contact, often a namesake who may hold the name of
+  # then, or the contact on more than one account. The plain advice,
+  # correct the contact, would move the revocation onto whoever the new
+  # contact names: with the namesake's, the round can take his name off the
+  # project, also an access of his own (measured in the 0.30.2). The
+  # message sends the referent to IT, which removes the old login by hand
+  # and deletes the row.
+  recapito_chiusa <- identical(
+    mail_said_or(row[["closed_revoked"]], ""), "yes"
+  ) && "DATO_RECAPITO_NON_IDENTIFICA" %in% nomi_codici
 
   # What a row carried out on one pair and stopped on another was carried
   # out on (`pair_change()`): the referent sets the fields back to it, so
@@ -858,6 +871,50 @@ mail_outcome_message <- function(row) {
     list(it = NULL, en = NULL)
   }
 
+  recapito_omonimo <- if (recapito_chiusa) {
+    list(
+      it = c(
+        "",
+        paste0(
+          "Questa riga era stata revocata e chiusa quando la persona non era ",
+          "piu' su Entra. Revocata, si giudica sulla persona che nomina, e il ",
+          "recapito non la identifica: su Entra c'e' un altro account con lo ",
+          "stesso nome e cognome e un altro recapito, di solito un omonimo, ",
+          "che puo' portare il nome utente di allora, oppure il recapito e' ",
+          "su piu' account. Sull'istanza non e' cambiato niente, e la riga ",
+          "resta ferma."
+        ),
+        paste0(
+          "Non cambiare il recapito: con quello di un omonimo, la revoca ",
+          "potrebbe togliere dal progetto il suo nome utente, anche un ",
+          "accesso suo. Scrivi a IT, che verifica l'account su Entra, toglie ",
+          "a mano il vecchio login dal progetto, se c'e' ancora, e cancella ",
+          "la riga."
+        )
+      ),
+      en = c(
+        "",
+        paste0(
+          "This row had been revoked and closed when the person was no longer ",
+          "on Entra. Revoked, it is judged on the person it names, and the ",
+          "contact does not identify them: Entra holds another account with ",
+          "the same first and last name and another contact, usually a ",
+          "namesake, who may hold the username of then, or the contact is on ",
+          "more than one account. Nothing has changed on the instance, and ",
+          "the row stays stopped."
+        ),
+        paste0(
+          "Do not change the contact: with a namesake's, the revocation could ",
+          "take his username off the project, an access of his own included. ",
+          "Write to IT, who checks the account on Entra, takes the old login ",
+          "off the project by hand, if it is still there, and deletes the row."
+        )
+      )
+    )
+  } else {
+    list(it = NULL, en = NULL)
+  }
+
   # A collision is the one data error whose answer is not a correction:
   # when the account that holds the composed name is somebody else, the
   # referent answers by pasting the proposal into `distinct_username`, and
@@ -1256,10 +1313,21 @@ mail_outcome_message <- function(row) {
     account[["it"]],
     nome_riassegnato[["it"]],
     account_rinominato[["it"]],
+    recapito_omonimo[["it"]],
     "",
     paste0(
-      "Un dettaglio che comincia per DATO_ riguarda cio' che e' stato ",
-      "compilato, e va corretto nel registro. ",
+      if (recapito_chiusa) {
+        paste0(
+          "Un dettaglio che comincia per DATO_ riguarda cio' che e' stato ",
+          "compilato, e di norma va corretto nel registro; ",
+          "DATO_RECAPITO_NON_IDENTIFICA no, come detto sopra. "
+        )
+      } else {
+        paste0(
+          "Un dettaglio che comincia per DATO_ riguarda cio' che e' stato ",
+          "compilato, e va corretto nel registro. "
+        )
+      },
       if (disattivato) {
         paste0(
           "L'account della persona e' disattivato, di solito perche' non ",
@@ -1313,10 +1381,21 @@ mail_outcome_message <- function(row) {
     account[["en"]],
     nome_riassegnato[["en"]],
     account_rinominato[["en"]],
+    recapito_omonimo[["en"]],
     "",
     paste0(
-      "A detail starting with DATO_ concerns what was filled in, and has to ",
-      "be corrected in the register. ",
+      if (recapito_chiusa) {
+        paste0(
+          "A detail starting with DATO_ concerns what was filled in, and as a ",
+          "rule has to be corrected in the register; not ",
+          "DATO_RECAPITO_NON_IDENTIFICA, as said above. "
+        )
+      } else {
+        paste0(
+          "A detail starting with DATO_ concerns what was filled in, and has ",
+          "to be corrected in the register. "
+        )
+      },
       if (disattivato) {
         paste0(
           "The person's account is deactivated, usually because they never ",
@@ -2080,8 +2159,8 @@ mail_credential_message <- function(row, upn, credential, deadline = NULL) {
 #'
 #' The steps are those of the work instruction on the first sign-in, cut to
 #' what a person needs on the day, with three choices made there: a private
-#' window always, the second factor only with `Microsoft Authenticator`,
-#' through `Verified IDs` and `Scan QR code`, and `Yes` to `Stay signed in?`.
+#' window always, the second factor with `Microsoft Authenticator`, through
+#' `Verified IDs` and `Scan QR code`, and `Yes` to `Stay signed in?`.
 #' A step more, decided on 2026-11-24 with the configuration of Entra: the
 #' self-service reset asks for two methods, Authenticator and an e-mail
 #' address confirmed with a code, and no longer accepts a phone, so after
@@ -2094,6 +2173,21 @@ mail_credential_message <- function(row, upn, credential, deadline = NULL) {
 #' instruction 00.06 shows it (`Avanti`, `Fine`, `Metodo 2 di 2`), and the
 #' English label alone elsewhere.
 #'
+#' Step 5 closes with what to do when the code for the recovery address
+#' does not arrive, not even in the junk folder (decided on 2026-12-02,
+#' after a hospital mailbox held back the mail of Microsoft): close the
+#' private window, open a new one with the REDCap address, sign in again
+#' with the password just chosen and give another address of one's own, a
+#' personal one too. A new private window, as in step 1, because the
+#' normal browser may already be signed in to another Microsoft account,
+#' the hospital's (review of the branch, decided on 2026-12-03). Signing in
+#' again brings the registration back: with "Require users to register
+#' when signing in", a user who cancels it or closes the window is asked to
+#' register at each
+#' sign-in until the registration is complete (Microsoft Learn, "How it
+#' works: Microsoft Entra self-service password reset", section "Require
+#' users to register when they sign in").
+#'
 #' The sentence that says where the welcome is also says what to do if it is
 #' not there, whether it was lost, went to the junk folder or never arrived:
 #' write to the referent (decided on 2026-11-25). It is said once, where the
@@ -2102,6 +2196,13 @@ mail_credential_message <- function(row, upn, credential, deadline = NULL) {
 #' The ban on `Skip for now` opens step 4, before the instructions of the
 #' step (decided on 2026-11-25): the first page of the step is the one that
 #' offers it, and the ban comes before the person reads on.
+#'
+#' The app closes step 4 as an instruction, not as a constraint: Entra also
+#' accepts passkeys and software OATH tokens for everyone since 2026-11-25,
+#' but the steps describe only the app, the one way a person new to the
+#' account is walked through. The text said "only with the app" until the
+#' 0.30.2, which dropped "only" together with the work instruction on the
+#' first sign-in 00.08, after Entra opened the other methods on 2026-11-25.
 #'
 #' Each text sits between two delimiter lines, because the line with the
 #' user name stands above it in the same message, and a referent copying by
@@ -2171,13 +2272,17 @@ mail_credential_ready_text <- function(first_name, credential, deadline) {
       "poi Scan QR code, e inquadra il codice. Sul computer premi Avanti ",
       "(Next) e approva la notifica sul telefono; se l'app chiede un numero, ",
       "scrivi quello che vedi sul computer. Chiudi questa parte con Fine ",
-      "(Done). Il secondo fattore si registra solo con l'app."
+      "(Done). Per il secondo fattore usa l'app Microsoft Authenticator."
     ),
     paste0(
       "5. Poi Microsoft passa a \"Metodo 2 di 2\" (\"Method 2 of 2\") e, per ",
       "recuperare la password, ti chiede un indirizzo mail: scrivi un ",
       "indirizzo tuo che leggi, poi il codice che ti arriva li', e premi ",
-      "Avanti (Next)."
+      "Avanti (Next). Se il codice non arriva, nemmeno nella posta ",
+      "indesiderata, chiudi la finestra privata, aprine una nuova con ",
+      "l'indirizzo di REDCap, rientra con la password che hai scelto e ",
+      "scrivi un altro indirizzo tuo, anche personale: li' arriveranno i ",
+      "codici per reimpostare la password."
     ),
     "6. A \"Stay signed in?\" rispondi Yes. Si apre REDCap.",
     paste0(
@@ -2240,13 +2345,17 @@ mail_credential_ready_text <- function(first_name, credential, deadline) {
       "Authenticator, tap Verified IDs in the bottom right corner, then Scan ",
       "QR code, and scan the code. On the computer, press Next and approve ",
       "the notification on your phone; if the app asks for a number, enter ",
-      "the one you see on the computer. Finish this part with Done. The ",
-      "second factor is registered only with the app."
+      "the one you see on the computer. Finish this part with Done. Use the ",
+      "Microsoft Authenticator app for the second factor."
     ),
     paste0(
       "5. Then Microsoft moves on to \"Method 2 of 2\" and, to recover your ",
       "password, asks for an e-mail address: enter an address of yours that ",
-      "you read, then the code that arrives there, and press Next."
+      "you read, then the code that arrives there, and press Next. If the ",
+      "code does not arrive, not even in your junk folder, close the private ",
+      "window, open a new one with the REDCap address, sign in again with ",
+      "the password you chose and enter another address of yours, even a ",
+      "personal one: the codes to reset your password will arrive there."
     ),
     "6. At \"Stay signed in?\" answer Yes. REDCap opens.",
     paste0(
