@@ -74,8 +74,8 @@ The app closes step 4 as an instruction, not as a constraint: Entra also
 accepts passkeys and software OATH tokens for everyone since 2026-11-25,
 but the steps describe only the app, the one way a person new to the
 account is walked through. The text said "only with the app" until the
-work instruction on the first sign-in said it too (decided on 2026-11-25,
-changed together with that instruction).
+0.30.2, which dropped "only" together with the work instruction on the
+first sign-in 00.08, after Entra opened the other methods on 2026-11-25.
 
 Each text sits between two delimiter lines, because the line with the
 user name stands above it in the same message, and a referent copying by
