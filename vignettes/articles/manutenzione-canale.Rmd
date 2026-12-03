@@ -2572,7 +2572,7 @@ un account che nessuno usa viene disattivato, mai cancellato; la riga dice
 e, più avanti, l'account viene disattivato», con la data di
 `mail_first_signin_deadline()` sul `createdDateTime` dell'account. A quella
 data la regola sugli account mai usati sostituisce la chiave, e la
-disattivazione viene dopo: fino alla 0.30.0 la riga diceva «poi l'account
+disattivazione viene dopo: fino alla 0.30.1 la riga diceva «poi l'account
 viene disattivato», che non era esatto. **Quando le
 date divergono la riga dice solo che su quel server la persona non è mai
 entrata**, senza data e senza dire se usa l'account UBEP: divergono per chi è
