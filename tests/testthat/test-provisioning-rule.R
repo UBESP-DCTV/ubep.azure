@@ -226,9 +226,83 @@ test_that("un reset dice se nello stesso giro l'account e' stato disattivato", {
   resets <- rule_resets(righe)
 
   # test
-  expect_equal(resets[["id"]], c(id_carla, id_dario))
-  # Dario e' disattivato in un altro giro: non quello del reset.
-  expect_equal(resets[["disattivato"]], c(TRUE, FALSE))
+  # Carla: password e disattivazione nello stesso giro, un reset solo.
+  # Dario: due giri, due reset; disattivato solo in quello della
+  # disattivazione, che ha sostituito anche la chiave.
+  expect_equal(resets[["id"]], c(id_carla, id_dario, id_dario))
+  expect_equal(resets[["job"]], c(job_uno, job_due, job_uno))
+  expect_equal(resets[["disattivato"]], c(TRUE, FALSE, TRUE))
+})
+
+
+test_that("una disattivazione fatta e' anche un reset, con l'account spento", {
+  # eval
+  # La forma vera del runbook (risposta di update-redcap del 2026-12-03): chi
+  # si disattiva ha la password sostituita prima, e il log porta una sola
+  # D31-AZIONE fatta, con `azione` `disabilita`.
+  righe <- log_di(
+    list("2026-12-04 04:31", job_uno,
+         azione_d31(id_carla, "disabilita", tipo = "intenzione")),
+    list("2026-12-04 04:31", job_uno, azione_d31(id_carla, "disabilita")),
+    list("2026-12-04 04:32", job_uno, esito_d31("scrivi"))
+  )
+  in_piano <- log_di(
+    list("2026-12-04 04:31", job_due, azione_d31(id_carla, "disabilita")),
+    list("2026-12-04 04:32", job_due, esito_d31("piano"))
+  )
+
+  resets <- rule_resets(righe)
+
+  # test
+  expect_equal(resets[["id"]], id_carla)
+  expect_equal(resets[["job"]], job_uno)
+  expect_equal(resets[["tempo"]], ora_utc("2026-12-04 04:31"))
+  expect_true(resets[["disattivato"]])
+  expect_equal(nrow(rule_resets(in_piano)), 0L)
+})
+
+
+test_that("lo stesso account scritto con maiuscole diverse e' un reset solo", {
+  # eval
+  righe <- log_di(
+    list("2026-12-04 04:31", job_uno, azione_d31(toupper(id_carla))),
+    list("2026-12-04 04:31", job_uno, azione_d31(id_carla, "disabilita")),
+    list("2026-12-04 04:32", job_uno, esito_d31("scrivi"))
+  )
+
+  resets <- rule_resets(righe)
+
+  # test
+  expect_equal(nrow(resets), 1L)
+  expect_true(resets[["disattivato"]])
+})
+
+
+test_that("una disattivazione fallita dopo la password e' un reset", {
+  # eval
+  # La password e' cambiata, la disattivazione no: la chiave non vale piu' e
+  # l'account resta acceso. Con un altro passo la chiave non e' detta
+  # cambiata, e la riga non conta.
+  fallita <- function(id, esito, passo) {
+    paste0(
+      'D31-AZIONE {"tipo":"fatto","id":"', id, '","azione":"disabilita",',
+      '"esito":"', esito, '","passo":"', passo, '","http":403}'
+    )
+  }
+  righe <- log_di(
+    list("2026-12-04 04:31", job_uno,
+         fallita(id_carla, "rifiutato", "disabilita, password gia' cambiata")),
+    list("2026-12-04 04:31", job_uno,
+         fallita(id_elsa, "errore", "disabilita, password gia' cambiata")),
+    list("2026-12-04 04:31", job_uno, fallita(id_dario, "errore", "password")),
+    list("2026-12-04 04:32", job_uno, esito_d31("scrivi"))
+  )
+
+  resets <- rule_resets(righe)
+
+  # test
+  expect_equal(resets[["id"]], c(id_carla, id_elsa))
+  expect_equal(resets[["disattivato"]], c(FALSE, FALSE))
 })
 
 
@@ -364,6 +438,28 @@ test_that("l'avviso al reset va al referente, senza copia, con i testi", {
   )
   expect_false(grepl("120", corpo, fixed = TRUE))
   expect_false(grepl("[^ -~\n]", corpo))
+})
+
+
+test_that("la sola riga della disattivazione manda l'avviso al referente", {
+  # eval
+  posta <- posta_regola()
+  righe <- log_di(
+    list("2026-11-29 04:34", job_uno, azione_d31(id_carla, "disabilita")),
+    list("2026-11-29 04:35", job_uno, esito_d31("scrivi"))
+  )
+
+  esito <- giro(righe, withr::local_tempdir(), posta)
+
+  # test
+  mail <- mail_di(posta)
+  expect_length(mail, 1L)
+  expect_equal(mail[[1L]][["to"]], anna)
+  expect_match(
+    mail[[1L]][["body"]], paste0("- ", carla, " (account disattivato)"),
+    fixed = TRUE
+  )
+  expect_equal(esito[["avvisi"]][["esito"]], "mandato")
 })
 
 
@@ -974,6 +1070,27 @@ test_that("il mensile conta le azioni del mese per tipo e per provenienza", {
   expect_equal(conti[["disabilita"]], 2L)
   expect_equal(conti[["disabilita_canale"]], 1L)
   expect_equal(conti[["licenze"]], 1L)
+})
+
+
+test_that("nel mensile una disattivazione conta anche come chiave sostituita", {
+  # eval
+  # La forma vera del runbook: chi si disattiva ha una riga sola,
+  # `disabilita`, e la password gia' sostituita.
+  righe <- log_di(
+    list("2026-10-05 04:33", job_uno, azione_d31(id_carla, "disabilita")),
+    list("2026-10-05 04:33", job_uno, azione_d31(id_elsa)),
+    list("2026-10-05 04:40", job_uno, esito_d31("scrivi"))
+  )
+  registro <- registro_reg(riga_reg())
+
+  conti <- rule_month_counts(righe, registro, rubrica_base(), "2026-10")
+
+  # test
+  expect_equal(conti[["password"]], 2L)
+  expect_equal(conti[["password_canale"]], 1L)
+  expect_equal(conti[["disabilita"]], 1L)
+  expect_equal(conti[["disabilita_canale"]], 1L)
 })
 
 

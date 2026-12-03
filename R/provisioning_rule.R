@@ -287,13 +287,38 @@ rule_json <- function(text, prefix) {
 #'
 #' @keywords internal
 rule_done <- function(lines) {
+  found <- rule_actions(lines)
+  found <- found[found[["tipo"]] == "fatto" & found[["esito"]] == "fatto", ,
+                 drop = FALSE]
+  found <- found[!duplicated(found[c("job", "id", "azione")]),
+                 c("tempo", "job", "id", "azione"), drop = FALSE]
+  rownames(found) <- NULL
+  found
+}
+
+
+#' The actions of the runbook outside plan mode, whatever their outcome
+#'
+#' The `D31-AZIONE` lines with an `id`, an `azione` and a job, in a job that
+#' `rule_done()` does not set aside as a plan, with `tipo`, `esito` and
+#' `passo` (this one without the spaces at its ends); a field missing, or not
+#' a single string, is `""`.
+#'
+#' @inheritParams rule_done
+#'
+#' @return A data frame of `tempo`, `job`, `id`, `azione`, `tipo`, `esito`
+#'   and `passo`, oldest first.
+#'
+#' @keywords internal
+rule_actions <- function(lines) {
   stopifnot(
     is.data.frame(lines), inherits(lines[["TimeGenerated"]], "POSIXct")
   )
 
   none <- data.frame(
     tempo = as.POSIXct(character(), tz = "UTC"), job = character(),
-    id = character(), azione = character(), stringsAsFactors = FALSE
+    id = character(), azione = character(), tipo = character(),
+    esito = character(), passo = character(), stringsAsFactors = FALSE
   )
   if (nrow(lines) == 0L) {
     return(none)
@@ -325,26 +350,73 @@ rule_done <- function(lines) {
   }
   id <- trimws(field("id"))
   azione <- trimws(field("azione"))
-  done <- field("tipo") == "fatto" & field("esito") == "fatto" &
+  kept <- !vapply(actions, is.null, logical(1)) &
     nzchar(id) & nzchar(azione) & nzchar(job) & !(job %in% plan_jobs)
 
   found <- data.frame(
-    tempo = lines[["TimeGenerated"]][done], job = job[done], id = id[done],
-    azione = azione[done], stringsAsFactors = FALSE
+    tempo = lines[["TimeGenerated"]][kept], job = job[kept], id = id[kept],
+    azione = azione[kept], tipo = field("tipo")[kept],
+    esito = field("esito")[kept], passo = trimws(field("passo"))[kept],
+    stringsAsFactors = FALSE
   )
   found <- found[order(found[["tempo"]]), , drop = FALSE]
-  found <- found[!duplicated(found[c("job", "id", "azione")]), , drop = FALSE]
   rownames(found) <- NULL
   attr(found[["tempo"]], "tzone") <- "UTC"
   found
 }
 
 
+#' The keys the rule replaced, in every form the runbook writes them
+#'
+#' The runbook replaces the password of whom it deactivates before it
+#' deactivates, and writes one `D31-AZIONE` for both, with `azione`
+#' `disabilita` (answer of update-redcap of 2026-12-03, from
+#' `d31-regola.ps1`). A key was replaced, then, by:
+#'
+#' 1. `password` done (`rule_done()`);
+#' 2. `disabilita` done, the account deactivated too;
+#' 3. `disabilita` with `tipo` `fatto`, an `esito` other than `fatto` and
+#'    `passo` `disabilita, password gia' cambiata`: the password changed and
+#'    the deactivation failed, so the account is still on.
+#'
+#' One key per job and account, whatever the lines that say it; the account
+#' counts as deactivated when a `disabilita` on it is done in the same job.
+#'
+#' @inheritParams rule_done
+#'
+#' @return A data frame of `tempo`, `job`, `id` and `disattivato`, one row
+#'   per job and account, the earliest time of each, oldest first.
+#'
+#' @keywords internal
+rule_keys_replaced <- function(lines) {
+  all <- rule_actions(lines)
+  done <- all[["tipo"]] == "fatto" & all[["esito"]] == "fatto"
+  off <- done & all[["azione"]] == "disabilita"
+  key <- (done & all[["azione"]] %in% c("password", "disabilita")) |
+    (all[["tipo"]] == "fatto" & all[["azione"]] == "disabilita" &
+       all[["esito"]] != "fatto" &
+       all[["passo"]] == "disabilita, password gia' cambiata")
+
+  # The id of Entra is a GUID: the same account in two cases is one.
+  pair <- paste(all[["job"]], tolower(all[["id"]]))
+  keys <- data.frame(
+    tempo = all[["tempo"]][key], job = all[["job"]][key],
+    id = all[["id"]][key], disattivato = pair[key] %in% pair[off],
+    stringsAsFactors = FALSE
+  )
+  keys <- keys[!duplicated(pair[key]), , drop = FALSE]
+  rownames(keys) <- NULL
+  attr(keys[["tempo"]], "tzone") <- "UTC"
+  keys
+}
+
+
 #' The keys the rule replaced, from the lines of its runbook
 #'
-#' The actions of `rule_done()` on `password`, each saying whether the same
-#' run also deactivated the account, `disabilita` done on the same `id` in
-#' the same job.
+#' The keys of `rule_keys_replaced()`, each saying whether the same run also
+#' deactivated the account. In 0.30.0 only `password` counted, and an
+#' account the rule deactivated, which the runbook writes as `disabilita`
+#' alone, was never a reset.
 #'
 #' @inheritParams rule_done
 #' @param since Only the resets from this moment on, or `NULL` for all.
@@ -353,21 +425,13 @@ rule_done <- function(lines) {
 #'
 #' @keywords internal
 rule_resets <- function(lines, since = NULL) {
-  done <- rule_done(lines)
-
-  resets <- done[done[["azione"]] == "password", , drop = FALSE]
+  resets <- rule_keys_replaced(lines)
   if (!is.null(since)) {
     resets <- resets[as.numeric(resets[["tempo"]]) >= as.numeric(since), ,
                      drop = FALSE]
   }
-  off <- done[done[["azione"]] == "disabilita", , drop = FALSE]
-
-  data.frame(
-    tempo = resets[["tempo"]], job = resets[["job"]], id = resets[["id"]],
-    disattivato = paste(resets[["job"]], resets[["id"]]) %in%
-      paste(off[["job"]], off[["id"]]),
-    stringsAsFactors = FALSE
-  )
+  rownames(resets) <- NULL
+  resets
 }
 
 
@@ -933,10 +997,11 @@ rule_round_run <- function(lines, register, directory, servers, ledger_dir,
 #' What the rule did in a month, for the mail to IT
 #'
 #' The actions done in the month (`rule_done()`), from its first day at
-#' midnight in Rome to the next month's, by kind: keys replaced, accounts
-#' deactivated, licenses removed. The first two are also counted on the
-#' accounts of the channel, those tied to a row of the register
-#' (`rule_rows_of()`).
+#' midnight in Rome to the next month's, by kind: keys replaced
+#' (`rule_keys_replaced()`, the deactivated accounts included: the runbook
+#' replaces their password first), accounts deactivated, licenses removed.
+#' The first two are also counted on the accounts of the channel, those tied
+#' to a row of the register (`rule_rows_of()`).
 #'
 #' @inheritParams rule_done
 #' @param register The register as read, or `NULL`.
@@ -949,30 +1014,34 @@ rule_round_run <- function(lines, register, directory, servers, ledger_dir,
 #'
 #' @keywords internal
 rule_month_counts <- function(lines, register, directory, month) {
-  done <- rule_done(lines)
   start <- as.POSIXct(paste0(month, "-01 00:00:00"), tz = "Europe/Rome")
   end <- as.POSIXct(
     paste0(report_shift_month(month, 1L), "-01 00:00:00"), tz = "Europe/Rome"
   )
   # Compared as numbers: the times are in UTC, the bounds in Rome.
-  moment <- as.numeric(done[["tempo"]])
-  done <- done[moment >= as.numeric(start) & moment < as.numeric(end), ,
-               drop = FALSE]
+  in_month <- function(frame) {
+    moment <- as.numeric(frame[["tempo"]])
+    frame[moment >= as.numeric(start) & moment < as.numeric(end), ,
+          drop = FALSE]
+  }
+  done <- in_month(rule_done(lines))
+  keys <- in_month(rule_keys_replaced(lines))
 
-  channel <- if (is.null(register)) {
-    rep(NA, nrow(done))
-  } else {
-    vapply(done[["id"]], function(id) {
+  on_channel <- function(ids) {
+    if (is.null(register)) {
+      return(rep(NA, length(ids)))
+    }
+    vapply(ids, function(id) {
       length(rule_rows_of(register, directory, id)) > 0L
     }, logical(1), USE.NAMES = FALSE)
   }
   of <- function(kind) done[["azione"]] == kind
 
   list(
-    password = sum(of("password")),
-    password_canale = sum(channel[of("password")]),
+    password = nrow(keys),
+    password_canale = sum(on_channel(keys[["id"]])),
     disabilita = sum(of("disabilita")),
-    disabilita_canale = sum(channel[of("disabilita")]),
+    disabilita_canale = sum(on_channel(done[["id"]][of("disabilita")])),
     licenze = sum(of("licenze"))
   )
 }

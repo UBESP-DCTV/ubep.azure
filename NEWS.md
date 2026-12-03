@@ -42,6 +42,24 @@ monthly report says what follows the deadline of the first sign-in.
   off by hand and deletes the row. The other data errors, and the same code
   on any other row, keep their message.
 
+# ubep.azure 0.30.1
+
+* **A key replaced when the rule deactivates is a reset too.** The rule's
+  runbook replaces the password of an account before it deactivates it, and
+  writes one `D31-AZIONE` for both, with `azione` `disabilita`. The 0.30.0
+  counted only `password`, so the referents of the accounts the rule
+  deactivated never received the notice. Now a `disabilita` done is a reset
+  with the account deactivated, and the notice says so; a `disabilita` that
+  failed with the step `disabilita, password gia' cambiata` is a reset with
+  the account still on (`rule_keys_replaced()`, `rule_resets()`). The same
+  account in one run is one reset, whatever the lines and the case of its
+  id. At the first run of the report after the installation the window of
+  seven days recovers the deactivations of the week before, which the 0.30.0
+  did not count: those notices leave late, once.
+
+* **The month's line for IT counts the deactivated accounts among the keys
+  replaced** (`rule_month_counts()`), since their password was replaced too.
+
 # ubep.azure 0.30.0
 
 The report's job warns the referents about the first sign-in of their
