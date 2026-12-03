@@ -15,10 +15,12 @@ monthly report says what follows the deadline of the first sign-in.
 
 * **The ready text says what to do when the code for the recovery address
   does not arrive.** Step 5 now ends with "If the code does not arrive, not
-  even in your junk folder, close the window, sign in again with the
-  password you chose and enter another address of yours, even a personal
-  one: the codes to reset your password will arrive there.", and so does
-  the Italian text. A mailbox can hold back the mail of Microsoft, as one
+  even in your junk folder, close the private window, open a new one with
+  the REDCap address, sign in again with the password you chose and enter
+  another address of yours, even a personal one: the codes to reset your
+  password will arrive there.", and so does the Italian text. A new private
+  window, as in step 1, because the normal browser may already be signed
+  in to another Microsoft account. A mailbox can hold back the mail of Microsoft, as one
   of a hospital did on 2026-12-02; Entra asks for the registration again at
   every sign-in until it is complete, so closing the window loses nothing.
 
