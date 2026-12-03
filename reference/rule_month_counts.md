@@ -3,8 +3,11 @@
 The actions done in the month
 ([`rule_done()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_done.md)),
 from its first day at midnight in Rome to the next month's, by kind:
-keys replaced, accounts deactivated, licenses removed. The first two are
-also counted on the accounts of the channel, those tied to a row of the
+keys replaced
+([`rule_keys_replaced()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_keys_replaced.md),
+the deactivated accounts included: the runbook replaces their password
+first), accounts deactivated, licenses removed. The first two are also
+counted on the accounts of the channel, those tied to a row of the
 register
 ([`rule_rows_of()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_rows_of.md)).
 

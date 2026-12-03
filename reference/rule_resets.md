@@ -1,9 +1,10 @@
 # The keys the rule replaced, from the lines of its runbook
 
-The actions of
-[`rule_done()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_done.md)
-on `password`, each saying whether the same run also deactivated the
-account, `disabilita` done on the same `id` in the same job.
+The keys of
+[`rule_keys_replaced()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_keys_replaced.md),
+each saying whether the same run also deactivated the account. In 0.30.0
+only `password` counted, and an account the rule deactivated, which the
+runbook writes as `disabilita` alone, was never a reset.
 
 ## Usage
 

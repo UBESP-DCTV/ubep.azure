@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -3292,10 +3292,18 @@ sugli account mai usati ha sostituito la chiave. La fonte sono le righe
 <code>D31-AZIONE</code> del runbook della regola, lette dal log con una
 query nel contesto della risorsa Automation
 (<code><a href="../reference/rule_log_read.html">rule_log_read()</a></code>, gli ultimi sette giorni ogni giorno).
-Conta solo un’azione <code>fatto</code> sulla <code>password</code>, in
-un giro che non è in modo piano (<code><a href="../reference/rule_done.html">rule_done()</a></code>); un reset
-fatto da IT non lascia righe e non dà avvisi. Se nello stesso giro la
-regola ha anche disattivato l’account, la voce lo dice.</li>
+Conta un’azione <code>fatto</code> sulla <code>password</code> o sulla
+disattivazione (<code>disabilita</code>), in un giro che non è in modo
+piano (<code><a href="../reference/rule_keys_replaced.html">rule_keys_replaced()</a></code>): il runbook sostituisce la
+password anche a chi disattiva, prima di disattivarlo, e per i due gesti
+scrive una riga sola, <code>disabilita</code>. Conta anche una
+<code>disabilita</code> fallita col passo
+<code>disabilita, password gia' cambiata</code>: la chiave è cambiata e
+l’account è rimasto acceso. Un reset fatto da IT non lascia righe e non
+dà avvisi. Se nello stesso giro la regola ha anche disattivato
+l’account, la voce lo dice. Nella 0.30.0 contava solo la
+<code>password</code>, e i referenti degli account disattivati dalla
+regola non ricevevano l’avviso.</li>
 </ul>
 <p>Il registro degli avvisi è <code>avvisi-regola.json</code> nella
 <code>StateDirectory</code> (<code>avvisi-regola.collaudo.json</code>
@@ -3308,10 +3316,11 @@ la sua. La finestra di sette giorni si sovrappone apposta: un giorno
 perso si recupera al giro dopo, e il registro ferma il doppio.
 Un’esecuzione col mese forzato non manda avvisi.</p>
 <p>Nel rapporto a IT, quando c’è e la fonte è configurata, una riga dice
-che cosa ha fatto la regola nel mese: chiavi sostituite, account
-disattivati, licenze tolte, e quanti dei primi due sono account chiesti
-col canale. Con la fonte non leggibile la riga lo dice al posto dei
-numeri; la riga non fa partire da sola la mail a IT.</p>
+che cosa ha fatto la regola nel mese: chiavi sostituite (comprese quelle
+degli account disattivati), account disattivati, licenze tolte, e quanti
+dei primi due sono account chiesti col canale. Con la fonte non
+leggibile la riga lo dice al posto dei numeri; la riga non fa partire da
+sola la mail a IT.</p>
 <p>La lettura vuole un ruolo personalizzato con la sola azione di
 lettura della tabella <code>AzureDiagnostics</code>, assegnato
 all’identità della macchina sulla sola risorsa Automation. Senza le due

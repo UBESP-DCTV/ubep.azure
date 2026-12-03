@@ -3093,11 +3093,19 @@ per IT resta fra quelli del canale.
   fonte sono le righe `D31-AZIONE` del runbook della regola, lette dal
   log con una query nel contesto della risorsa Automation
   ([`rule_log_read()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_log_read.md),
-  gli ultimi sette giorni ogni giorno). Conta solo un’azione `fatto`
-  sulla `password`, in un giro che non è in modo piano
-  ([`rule_done()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_done.md));
-  un reset fatto da IT non lascia righe e non dà avvisi. Se nello stesso
-  giro la regola ha anche disattivato l’account, la voce lo dice.
+  gli ultimi sette giorni ogni giorno). Conta un’azione `fatto` sulla
+  `password` o sulla disattivazione (`disabilita`), in un giro che non è
+  in modo piano
+  ([`rule_keys_replaced()`](https://ubesp-dctv.github.io/ubep.azure/reference/rule_keys_replaced.md)):
+  il runbook sostituisce la password anche a chi disattiva, prima di
+  disattivarlo, e per i due gesti scrive una riga sola, `disabilita`.
+  Conta anche una `disabilita` fallita col passo
+  `disabilita, password gia' cambiata`: la chiave è cambiata e l’account
+  è rimasto acceso. Un reset fatto da IT non lascia righe e non dà
+  avvisi. Se nello stesso giro la regola ha anche disattivato l’account,
+  la voce lo dice. Nella 0.30.0 contava solo la `password`, e i
+  referenti degli account disattivati dalla regola non ricevevano
+  l’avviso.
 
 Il registro degli avvisi è `avvisi-regola.json` nella `StateDirectory`
 (`avvisi-regola.collaudo.json` per un’esecuzione dirottata): una chiave
@@ -3110,10 +3118,11 @@ registro ferma il doppio. Un’esecuzione col mese forzato non manda
 avvisi.
 
 Nel rapporto a IT, quando c’è e la fonte è configurata, una riga dice
-che cosa ha fatto la regola nel mese: chiavi sostituite, account
-disattivati, licenze tolte, e quanti dei primi due sono account chiesti
-col canale. Con la fonte non leggibile la riga lo dice al posto dei
-numeri; la riga non fa partire da sola la mail a IT.
+che cosa ha fatto la regola nel mese: chiavi sostituite (comprese quelle
+degli account disattivati), account disattivati, licenze tolte, e quanti
+dei primi due sono account chiesti col canale. Con la fonte non
+leggibile la riga lo dice al posto dei numeri; la riga non fa partire da
+sola la mail a IT.
 
 La lettura vuole un ruolo personalizzato con la sola azione di lettura
 della tabella `AzureDiagnostics`, assegnato all’identità della macchina
