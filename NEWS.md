@@ -31,16 +31,19 @@ monthly report says what follows the deadline of the first sign-in.
   valid and, later, the account is deactivated", and so does the Italian
   text.
 
-* **A closed row set back to active and revoked again, stopped because its
-  contact identifies nobody, sends the referent to IT.** It is the row
-  whose username went, after the closure, to another account with the same
-  first and last name: usually a namesake. Its message said the plain thing
-  of a data error, correct the register; with the namesake's contact, the
-  next round would take that username off the project, an access of the
-  namesake's own included (measured in this version). The message now says
-  not to change the contact and to write to IT, which takes the old login
-  off by hand and deletes the row. The other data errors, and the same code
-  on any other row, keep their message.
+* **A closed row revoked, stopped because its contact does not identify the
+  person, sends the referent to IT.** It is a row revoked and closed when the
+  person was no longer on Entra, and revoked again: usually the row set back
+  to active and revoked again whose username went to a namesake, but also a
+  row left revoked and then edited. It stops on `DATO_RECAPITO_NON_IDENTIFICA`
+  when Entra holds another account with the same first and last name and
+  another contact, or when the contact is on more than one account. Its
+  message said the plain thing of a data error, correct the register; with
+  the namesake's contact, the next round could take that username off the
+  project, an access of the namesake's own included (measured in this
+  version). The message now says not to change the contact and to write to
+  IT, which takes the old login off by hand and deletes the row. The other
+  data errors, and the same code on any other row, keep their message.
 
 # ubep.azure 0.30.1
 
