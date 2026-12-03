@@ -1,5 +1,56 @@
 # Changelog
 
+## ubep.azure 0.30.2
+
+The ready text in the message with the key now says what the work
+instruction on the first sign-in 00.08 says about the second factor, and
+what to do when the code for the recovery address does not arrive. The
+monthly report says what follows the deadline of the first sign-in.
+
+- **The ready text tells the person to use Microsoft Authenticator, and
+  no longer says “only”.** Step 4 closed with “The second factor is
+  registered only with the app.” Since 2026-11-25 Entra also accepts
+  passkeys and software OATH tokens for everyone, so the app is no
+  longer the one way. The step now closes with “Use the Microsoft
+  Authenticator app for the second factor.”, and so does the Italian
+  text; the steps still describe only the app.
+
+- **The ready text says what to do when the code for the recovery
+  address does not arrive.** Step 5 now ends with “If the code does not
+  arrive, not even in your junk folder, close the private window, open a
+  new one with the REDCap address, sign in again with the password you
+  chose and enter another address of yours, even a personal one: the
+  codes to reset your password will arrive there.”, and so does the
+  Italian text. A new private window, as in step 1, because the normal
+  browser may already be signed in to another Microsoft account. A
+  mailbox can hold back the mail of Microsoft, as one of a hospital did
+  on 2026-12-02; Entra asks for the registration again at every sign-in
+  until it is complete, so closing the window loses nothing.
+
+- **The monthly report no longer says that the account is deactivated
+  right after the deadline of the first sign-in.** The line on a person
+  who never signed in said “must sign in by , then the account is
+  deactivated”. On that date the rule on the accounts never used
+  replaces the key, and the deactivation comes later: the line now says
+  “must sign in by ; after that, the key that was handed over may no
+  longer be valid and, later, the account is deactivated”, and so does
+  the Italian text.
+
+- **A closed row revoked, stopped because its contact does not identify
+  the person, sends the referent to IT.** It is a row revoked and closed
+  when the person was no longer on Entra, and revoked again: usually the
+  row set back to active and revoked again whose username went to a
+  namesake, but also a row left revoked and then edited. It stops on
+  `DATO_RECAPITO_NON_IDENTIFICA` when Entra holds another account with
+  the same first and last name and another contact, or when the contact
+  is on more than one account. Its message said the plain thing of a
+  data error, correct the register; with the namesake’s contact, the
+  next round could take that username off the project, an access of the
+  namesake’s own included (measured in this version). The message now
+  says not to change the contact and to write to IT, which takes the old
+  login off by hand and deletes the row. The other data errors, and the
+  same code on any other row, keep their message.
+
 ## ubep.azure 0.30.1
 
 - **A key replaced when the rule deactivates is a reset too.** The

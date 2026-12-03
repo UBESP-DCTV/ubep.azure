@@ -247,18 +247,22 @@ COPIARE»; in inglese «START OF THE TEXT TO COPY», «END OF THE TEXT TO
 COPY»), perché sopra, nella stessa mail, c’è la riga col nome utente. Il
 testo porta il nome di battesimo della persona, la chiave, la data del
 primo accesso se c’è, e otto passi presi dalla WI del primo accesso:
-finestra privata sempre, secondo fattore solo con Microsoft
-Authenticator per *Verified IDs* e *Scan QR code*, poi un indirizzo mail
-della persona confermato con un codice, che il reset self-service chiede
-accanto ad Authenticator al posto del telefono (deciso il 2026-11-24 con
-la configurazione di Entra), *Yes* a *Stay signed in?*, e in *My
-Projects* il progetto, o la mail di accesso da aspettare se non c’è
-ancora. Non porta l’indirizzo dell’istanza, il progetto né il nome
-utente: chiave e contesto non viaggiano insieme, deciso il 2026-11-19.
-Il testo dice che nome utente e indirizzo stanno nel benvenuto, e la
-frase che lo introduce chiede al referente di non aggiungerli. La frase
-sulla consegna non dice più «una mail nuova con la sola chiave» ma «con
-il testo pronto qui sotto, che porta la chiave senza il nome utente».
+finestra privata sempre, secondo fattore con Microsoft Authenticator per
+*Verified IDs* e *Scan QR code* (fino alla 0.30.1 il passo 4 diceva
+«solo»; dalla 0.30.2 l’app è un’istruzione e non un vincolo, perché dal
+2026-11-25 Entra accetta anche passkey e token OATH software), poi un
+indirizzo mail della persona confermato con un codice, che il reset
+self-service chiede accanto ad Authenticator al posto del telefono
+(deciso il 2026-11-24 con la configurazione di Entra), *Yes* a *Stay
+signed in?*, e in *My Projects* il progetto, o la mail di accesso da
+aspettare se non c’è ancora. Non porta l’indirizzo dell’istanza, il
+progetto né il nome utente: chiave e contesto non viaggiano insieme,
+deciso il 2026-11-19. Il testo dice che nome utente e indirizzo stanno
+nel benvenuto, e la frase che lo introduce chiede al referente di non
+aggiungerli. La frase sulla consegna non dice più «una mail nuova con la
+sola chiave» ma «con il testo pronto qui sotto, che porta la chiave
+senza il nome utente». Dalla 0.30.2 il passo 5 dice anche che cosa fare
+se il codice per l’indirizzo di recupero non arriva.
 
 **La posta è spenta di default**, e la ragione non è intuitiva: con
 «manda prima, scrivi dopo» una posta semplicemente spenta bloccherebbe
@@ -1419,7 +1423,12 @@ il nome è passato a un’altra persona, la revoca non tocca l’istanza (sul
 registro di prova la riga revocata si ferma sulla collisione del nome
 composto) e l’accesso rimasto lo toglie IT; con l’account ricreato a
 mano per la persona di prima la revoca toglie l’accesso al nome, e la
-riga revocata tiene la coppia come sopra.
+riga revocata tiene la coppia come sopra. Dalla 0.30.2, con un omonimo,
+la riga revocata si ferma su `DATO_RECAPITO_NON_IDENTIFICA`; la colonna
+`closed_revoked` (riga chiusa e revocata) fa dire alla mail di quel
+codice di non cambiare il recapito e di scrivere a IT: col recapito
+dell’omonimo il giro dopo può revocare il nome dal progetto, anche un
+accesso suo (misura della 0.30.2).
 
 Che una persona sia stata scritta si legge dalla versione eseguita:
 nome, cognome o indirizzo di contatto del registro letto diversi da
@@ -2861,19 +2870,22 @@ limite**.
 creazione**, cioè quando le due date di Entra coincidono entro i 60
 secondi. La chiave consegnata vale almeno 60 giorni dalla creazione o
 dall’ultimo reset, e un account che nessuno usa viene disattivato, mai
-cancellato; la riga dice «deve entrare entro il , poi l’account viene
+cancellato; la riga dice «deve entrare entro il ; dopo, la chiave
+consegnata può non valere più e, più avanti, l’account viene
 disattivato», con la data di
 [`mail_first_signin_deadline()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_first_signin_deadline.md)
-sul `createdDateTime` dell’account. **Quando le date divergono la riga
-dice solo che su quel server la persona non è mai entrata**, senza data
-e senza dire se usa l’account UBEP: divergono per chi è entrato, per una
-chiave reimpostata da IT e per una chiave sostituita alla scadenza dei
-60 giorni, e Entra non distingue i tre casi. Per la stessa ragione una
-data limite dopo un reset non si può calcolare dal rapporto. **Una data
-limite già passata non si scrive come scadenza**: la riga dice che la
-data per il primo accesso è passata, che la chiave consegnata può non
-valere più, e che per averne una nuova si risponde alla mail della
-chiave.
+sul `createdDateTime` dell’account. A quella data la regola sugli
+account mai usati sostituisce la chiave, e la disattivazione viene dopo:
+fino alla 0.30.1 la riga diceva «poi l’account viene disattivato», che
+non era esatto. **Quando le date divergono la riga dice solo che su quel
+server la persona non è mai entrata**, senza data e senza dire se usa
+l’account UBEP: divergono per chi è entrato, per una chiave reimpostata
+da IT e per una chiave sostituita alla scadenza dei 60 giorni, e Entra
+non distingue i tre casi. Per la stessa ragione una data limite dopo un
+reset non si può calcolare dal rapporto. **Una data limite già passata
+non si scrive come scadenza**: la riga dice che la data per il primo
+accesso è passata, che la chiave consegnata può non valere più, e che
+per averne una nuova si risponde alla mail della chiave.
 
 Che cosa non si vede più, e che cosa resta:
 
@@ -3124,21 +3136,24 @@ dei primi due sono account chiesti col canale. Con la fonte non
 leggibile la riga lo dice al posto dei numeri; la riga non fa partire da
 sola la mail a IT.
 
-La lettura vuole un ruolo personalizzato con la sola azione di lettura
-della tabella `AzureDiagnostics`, assegnato all’identità della macchina
-sulla sola risorsa Automation. Senza le due variabili qui sotto la
-lettura è spenta e la 0.30.0 si comporta come la 0.29.1 più il
-preavviso. Con le variabili, una lettura che non riesce (il permesso che
-manca, la rete, una risposta che non si legge o che il servizio dice
-parziale) è `REGOLA_NON_LEGGIBILE` in `errori`, il resto del rapporto
-procede e la lavorazione esce con 1 come per ogni altro codice: le
-variabili si scrivono dopo aver assegnato il permesso. Gli altri tre
-codici sono degli avvisi: `REGOLA_AVVISI_ILLEGGIBILI` (il registro non
-si legge, o ha un valore che non è la data di un invio, e nessun avviso
-parte), `REGOLA_AVVISI_NON_SCRITTI` (il registro non si scrive dopo un
-invio: quell’avviso può partire due volte) e `REGOLA_AVVISI_IMPREVISTO`
-(un errore che il codice non prevedeva: il rapporto prosegue e lascia il
-suo record, senza gli avvisi del giorno, e quelli già partiti sono nel
+La lettura vuole un ruolo personalizzato con due azioni,
+`Microsoft.Insights/Logs/Read` e
+`Microsoft.Insights/Logs/AzureDiagnostics/Read`, assegnato all’identità
+della macchina sulla sola risorsa Automation. Con la sola azione della
+tabella `AzureDiagnostics` la lettura risponde 403: è la prova del
+2026-11-30 dalla macchina. Senza le due variabili qui sotto la lettura è
+spenta e la 0.30.0 si comporta come la 0.29.1 più il preavviso. Con le
+variabili, una lettura che non riesce (il permesso che manca, la rete,
+una risposta che non si legge o che il servizio dice parziale) è
+`REGOLA_NON_LEGGIBILE` in `errori`, il resto del rapporto procede e la
+lavorazione esce con 1 come per ogni altro codice: le variabili si
+scrivono dopo aver assegnato il permesso. Gli altri tre codici sono
+degli avvisi: `REGOLA_AVVISI_ILLEGGIBILI` (il registro non si legge, o
+ha un valore che non è la data di un invio, e nessun avviso parte),
+`REGOLA_AVVISI_NON_SCRITTI` (il registro non si scrive dopo un invio:
+quell’avviso può partire due volte) e `REGOLA_AVVISI_IMPREVISTO` (un
+errore che il codice non prevedeva: il rapporto prosegue e lascia il suo
+record, senza gli avvisi del giorno, e quelli già partiti sono nel
 registro). Gli avvisi del giorno, con tipo, referente, quante persone ed
 esito, vanno nel journal dopo la riga `avvisi della regola:`, mai nel
 record.
