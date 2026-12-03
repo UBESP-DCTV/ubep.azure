@@ -232,8 +232,10 @@ COPIARE»; in inglese «START OF THE TEXT TO COPY», «END OF THE TEXT TO COPY»
 perché sopra, nella stessa mail, c'è la riga col nome utente. Il testo porta il
 nome di battesimo della persona, la chiave, la data del primo accesso se c'è, e
 otto passi presi dalla WI del primo accesso: finestra privata sempre, secondo
-fattore solo con Microsoft Authenticator per *Verified IDs* e *Scan QR code*,
-poi un indirizzo mail della persona confermato con un codice, che il reset
+fattore con Microsoft Authenticator per *Verified IDs* e *Scan QR code* (fino
+alla 0.30.1 il passo 4 diceva «solo»; dalla 0.30.2 l'app è un'istruzione e non
+un vincolo, perché dal 2026-11-25 Entra accetta anche passkey e token OATH
+software), poi un indirizzo mail della persona confermato con un codice, che il reset
 self-service chiede accanto ad Authenticator al posto del telefono (deciso il
 2026-11-24 con la configurazione di Entra), *Yes* a *Stay signed in?*, e in *My
 Projects* il progetto, o la mail di accesso da aspettare se non c'è ancora. Non
@@ -242,7 +244,8 @@ non viaggiano insieme, deciso il 2026-11-19. Il testo dice che nome utente e
 indirizzo stanno nel benvenuto, e la frase che lo introduce chiede al referente
 di non aggiungerli. La frase sulla consegna non dice più «una mail nuova con la
 sola chiave» ma «con il testo pronto qui sotto, che porta la chiave senza il
-nome utente».
+nome utente». Dalla 0.30.2 il passo 5 dice anche che cosa fare se il codice per
+l'indirizzo di recupero non arriva.
 
 **La posta è spenta di default**, e la ragione non è intuitiva: con «manda
 prima, scrivi dopo» una posta semplicemente spenta bloccherebbe *ogni* scrittura
@@ -1284,7 +1287,12 @@ riga vecchia quando la revoca è `applied`. Dalla 0.29.1 la colonna vale anche s
 persona, la revoca non tocca l'istanza (sul registro di prova la riga revocata si
 ferma sulla collisione del nome composto) e l'accesso rimasto lo toglie IT; con
 l'account ricreato a mano per la persona di prima la revoca toglie l'accesso al
-nome, e la riga revocata tiene la coppia come sopra.
+nome, e la riga revocata tiene la coppia come sopra. Dalla 0.30.2, con un
+omonimo, la riga revocata si ferma su `DATO_RECAPITO_NON_IDENTIFICA`; la colonna
+`closed_revoked` (riga chiusa e revocata) fa dire alla mail di quel codice di
+non cambiare il recapito e di scrivere a IT: col recapito dell'omonimo il giro
+dopo può revocare il nome dal progetto, anche un accesso suo (misura della
+0.30.2).
 
 Che una persona sia stata scritta si legge dalla versione eseguita: nome,
 cognome o indirizzo di contatto del registro letto diversi da quelli eseguiti,
