@@ -351,6 +351,17 @@ mail_outcome_message <- function(row) {
   riassegnato <- "TRASPORTO_NOME_RIASSEGNATO" %in% nomi_codici
   rinominato <- "TRASPORTO_ACCOUNT_RINOMINATO" %in% nomi_codici
   cambiato <- identita_cambiata || riassegnato || rinominato
+  # A closed row set back to active and revoked again, stopped because its
+  # contact identifies nobody (0.30.1, decided on 2026-12-03): the name
+  # carried out is another account's now, a namesake's or the person's of
+  # then under another contact. The plain advice, correct the contact, would
+  # move the revocation onto whoever the new contact names: with the
+  # namesake's, the round takes his name off the project, also an access of
+  # his own (measured in the 0.30.1). The message sends the referent to IT,
+  # which removes the old login by hand and deletes the row.
+  recapito_chiusa <- identical(
+    mail_said_or(row[["closed_revoked"]], ""), "yes"
+  ) && "DATO_RECAPITO_NON_IDENTIFICA" %in% nomi_codici
 
   # What a row carried out on one pair and stopped on another was carried
   # out on (`pair_change()`): the referent sets the fields back to it, so
@@ -858,6 +869,48 @@ mail_outcome_message <- function(row) {
     list(it = NULL, en = NULL)
   }
 
+  recapito_omonimo <- if (recapito_chiusa) {
+    list(
+      it = c(
+        "",
+        paste0(
+          "Questa riga era stata revocata e chiusa quando la persona non era ",
+          "piu' su Entra, poi riattivata e revocata di nuovo. Il recapito non ",
+          "identifica nessuno perche' il nome utente di allora ora e' di un ",
+          "altro account con lo stesso nome e cognome: di solito un omonimo, ",
+          "oppure la persona di allora con un altro recapito. Sull'istanza ",
+          "non e' cambiato niente, e la riga resta ferma."
+        ),
+        paste0(
+          "Non cambiare il recapito: con quello di un omonimo, la revoca ",
+          "toglierebbe dal progetto il suo nome utente, anche un accesso suo. ",
+          "Scrivi a IT, che verifica l'account su Entra, toglie a mano il ",
+          "vecchio login dal progetto, se c'e' ancora, e cancella la riga."
+        )
+      ),
+      en = c(
+        "",
+        paste0(
+          "This row had been revoked and closed when the person was no longer ",
+          "on Entra, then set back to active and revoked again. The contact ",
+          "identifies nobody because the username of then belongs now to ",
+          "another account with the same first and last name: usually a ",
+          "namesake, or the person of then under another contact. Nothing has ",
+          "changed on the instance, and the row stays stopped."
+        ),
+        paste0(
+          "Do not change the contact: with a namesake's, the revocation would ",
+          "take his username off the project, an access of his own included. ",
+          "Instead, write to IT, who checks the account on Entra, takes the ",
+          "old login off the project by hand, if it is still there, and ",
+          "deletes the row."
+        )
+      )
+    )
+  } else {
+    list(it = NULL, en = NULL)
+  }
+
   # A collision is the one data error whose answer is not a correction:
   # when the account that holds the composed name is somebody else, the
   # referent answers by pasting the proposal into `distinct_username`, and
@@ -1256,10 +1309,21 @@ mail_outcome_message <- function(row) {
     account[["it"]],
     nome_riassegnato[["it"]],
     account_rinominato[["it"]],
+    recapito_omonimo[["it"]],
     "",
     paste0(
-      "Un dettaglio che comincia per DATO_ riguarda cio' che e' stato ",
-      "compilato, e va corretto nel registro. ",
+      if (recapito_chiusa) {
+        paste0(
+          "Un dettaglio che comincia per DATO_ riguarda cio' che e' stato ",
+          "compilato, e di norma va corretto nel registro; questo no, come ",
+          "detto sopra. "
+        )
+      } else {
+        paste0(
+          "Un dettaglio che comincia per DATO_ riguarda cio' che e' stato ",
+          "compilato, e va corretto nel registro. "
+        )
+      },
       if (disattivato) {
         paste0(
           "L'account della persona e' disattivato, di solito perche' non ",
@@ -1313,10 +1377,21 @@ mail_outcome_message <- function(row) {
     account[["en"]],
     nome_riassegnato[["en"]],
     account_rinominato[["en"]],
+    recapito_omonimo[["en"]],
     "",
     paste0(
-      "A detail starting with DATO_ concerns what was filled in, and has to ",
-      "be corrected in the register. ",
+      if (recapito_chiusa) {
+        paste0(
+          "A detail starting with DATO_ concerns what was filled in, and as a ",
+          "rule has to be corrected in the register; not this one, as said ",
+          "above. "
+        )
+      } else {
+        paste0(
+          "A detail starting with DATO_ concerns what was filled in, and has ",
+          "to be corrected in the register. "
+        )
+      },
       if (disattivato) {
         paste0(
           "The person's account is deactivated, usually because they never ",

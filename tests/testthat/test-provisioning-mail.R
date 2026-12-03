@@ -3332,6 +3332,42 @@ test_that("il messaggio dell'account rinominato su una riga chiusa e riattivata 
 })
 
 
+test_that("il messaggio della riga chiusa e revocata ferma sul recapito manda a IT invece di far correggere il recapito (0.30.1)", { # nolint: line_length_linter.
+  # eval
+  # A closed row set back to active and revoked again, whose person matches
+  # nobody by the contact while another account holds the name: a namesake,
+  # or the person of then with another contact. Correcting the contact with
+  # the namesake's would revoke the name from the project, also an access of
+  # his own (measured in the 0.30.1): the message sends the referent to IT.
+  corpo <- function(...) {
+    mail_outcome_message(riga_di_prova(
+      outcome = "data_error", request_status = "revoked",
+      outcome_detail = "DATO_RECAPITO_NON_IDENTIFICA", username = "", ...
+    ))[["body"]]
+  }
+  chiusa <- corpo(closed_revoked = "yes")
+  di_sempre <- corpo()
+
+  # test
+  expect_match(chiusa, "Non cambiare il recapito", fixed = TRUE)
+  expect_match(chiusa, "Do not change the contact", fixed = TRUE)
+  expect_match(chiusa, "Scrivi a IT", fixed = TRUE)
+  expect_match(chiusa, "write to IT", fixed = TRUE)
+  expect_match(chiusa, "questo no", fixed = TRUE)
+  expect_match(chiusa, "not this one", fixed = TRUE)
+  expect_false(grepl("va corretto nel registro.", chiusa, fixed = TRUE))
+  expect_false(grepl("Non cambiare il recapito", di_sempre, fixed = TRUE))
+  expect_match(di_sempre, "va corretto nel registro.", fixed = TRUE)
+  # Only on that code: another data error of a closed row revoked keeps the
+  # plain message.
+  altro <- mail_outcome_message(riga_di_prova(
+    outcome = "data_error", request_status = "revoked",
+    outcome_detail = "DATO_PROGETTO_INESISTENTE", closed_revoked = "yes"
+  ))[["body"]]
+  expect_false(grepl("Non cambiare il recapito", altro, fixed = TRUE))
+})
+
+
 # The access message of a row whose contact is the person's UBEP address, the
 # UPN by decision 12. `identified` carries what the sweep read on the account
 # the row resolved to: `mailbox`, its `mail`, and `external`, its first
