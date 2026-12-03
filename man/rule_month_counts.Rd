@@ -23,9 +23,10 @@ without the register.
 }
 \description{
 The actions done in the month (\code{rule_done()}), from its first day at
-midnight in Rome to the next month's, by kind: keys replaced, accounts
-deactivated, licenses removed. The first two are also counted on the
-accounts of the channel, those tied to a row of the register
-(\code{rule_rows_of()}).
+midnight in Rome to the next month's, by kind: keys replaced
+(\code{rule_keys_replaced()}, the deactivated accounts included: the runbook
+replaces their password first), accounts deactivated, licenses removed.
+The first two are also counted on the accounts of the channel, those tied
+to a row of the register (\code{rule_rows_of()}).
 }
 \keyword{internal}

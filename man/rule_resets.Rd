@@ -16,8 +16,9 @@ rule_resets(lines, since = NULL)
 A data frame of \code{tempo}, \code{job}, \code{id} and \code{disattivato}.
 }
 \description{
-The actions of \code{rule_done()} on \code{password}, each saying whether the same
-run also deactivated the account, \code{disabilita} done on the same \code{id} in
-the same job.
+The keys of \code{rule_keys_replaced()}, each saying whether the same run also
+deactivated the account. In 0.30.0 only \code{password} counted, and the
+deactivations, which the runbook writes as \code{disabilita} alone, were never
+a reset.
 }
 \keyword{internal}
