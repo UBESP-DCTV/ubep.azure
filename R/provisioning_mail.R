@@ -2180,8 +2180,8 @@ mail_credential_message <- function(row, upn, credential, deadline = NULL) {
 #' with the password just chosen and give another address of one's own, a
 #' personal one too. A new private window, as in step 1, because the
 #' normal browser may already be signed in to another Microsoft account,
-#' the hospital's (review of the branch, decided on 2026-12-03). Signing in again brings the
-#' registration back: with "Require users to register when signing in", a
+#' the hospital's (review of the branch, decided on 2026-12-03). Signing in
+#' again brings the registration back: with "Require users to register when signing in", a
 #' user who cancels it or closes the window is asked to register at each
 #' sign-in until the registration is complete (Microsoft Learn, "How it
 #' works: Microsoft Entra self-service password reset", section "Require
