@@ -1394,18 +1394,19 @@ test_that("il testo pronto chiede l'indirizzo per recuperare la password", {
       "recuperare la password, ti chiede un indirizzo mail: scrivi un ",
       "indirizzo tuo che leggi, poi il codice che ti arriva li', e premi ",
       "Avanti (Next). Se il codice non arriva, nemmeno nella posta ",
-      "indesiderata, chiudi la finestra, rientra con la password che hai ",
-      "scelto e scrivi un altro indirizzo tuo, anche personale: li' ",
-      "arriveranno i codici per reimpostare la password."
+      "indesiderata, chiudi la finestra privata, aprine una nuova con ",
+      "l'indirizzo di REDCap, rientra con la password che hai scelto e ",
+      "scrivi un altro indirizzo tuo, anche personale: li' arriveranno i ",
+      "codici per reimpostare la password."
     ),
     en = paste0(
       "5. Then Microsoft moves on to \"Method 2 of 2\" and, to recover your ",
       "password, asks for an e-mail address: enter an address of yours that ",
       "you read, then the code that arrives there, and press Next. If the ",
-      "code does not arrive, not even in your junk folder, close the window, ",
-      "sign in again with the password you chose and enter another address ",
-      "of yours, even a personal one: the codes to reset your password will ",
-      "arrive there."
+      "code does not arrive, not even in your junk folder, close the private ",
+      "window, open a new one with the REDCap address, sign in again with ",
+      "the password you chose and enter another address of yours, even a ",
+      "personal one: the codes to reset your password will arrive there."
     )
   )
 

@@ -53,8 +53,11 @@ English label alone elsewhere.
 Step 5 closes with what to do when the code for the recovery address
 does not arrive, not even in the junk folder (decided on 2026-12-02,
 after a hospital mailbox held back the mail of Microsoft): close the
-window, sign in again with the password just chosen and give another
-address of one's own, a personal one too. Signing in again brings the
+private window, open a new one with the REDCap address, sign in again
+with the password just chosen and give another address of one's own, a
+personal one too. A new private window, as in step 1, because the
+normal browser may already be signed in to another Microsoft account,
+the hospital's (review of the branch, decided on 2026-12-03). Signing in again brings the
 registration back: with "Require users to register when signing in", a
 user who cancels it or closes the window is asked to register at each
 sign-in until the registration is complete (Microsoft Learn, "How it
