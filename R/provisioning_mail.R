@@ -875,11 +875,12 @@ mail_outcome_message <- function(row) {
         "",
         paste0(
           "Questa riga era stata revocata e chiusa quando la persona non era ",
-          "piu' su Entra, poi riattivata e revocata di nuovo. Il recapito non ",
-          "identifica nessuno perche' il nome utente di allora ora e' di un ",
-          "altro account con lo stesso nome e cognome: di solito un omonimo, ",
-          "oppure la persona di allora con un altro recapito. Sull'istanza ",
-          "non e' cambiato niente, e la riga resta ferma."
+          "piu' su Entra. Revocata, si giudica sulla persona che nomina, e il ",
+          "recapito non la identifica: su Entra c'e' un altro account con lo ",
+          "stesso nome e cognome e un altro recapito, di solito un omonimo, ",
+          "che puo' portare il nome utente di allora, oppure il recapito e' ",
+          "su piu' account. Sull'istanza non e' cambiato niente, e la riga ",
+          "resta ferma."
         ),
         paste0(
           "Non cambiare il recapito: con quello di un omonimo, la revoca ",
@@ -892,11 +893,12 @@ mail_outcome_message <- function(row) {
         "",
         paste0(
           "This row had been revoked and closed when the person was no longer ",
-          "on Entra, then set back to active and revoked again. The contact ",
-          "identifies nobody because the username of then belongs now to ",
-          "another account with the same first and last name: usually a ",
-          "namesake, or the person of then under another contact. Nothing has ",
-          "changed on the instance, and the row stays stopped."
+          "on Entra. Revoked, it is judged on the person it names, and the ",
+          "contact does not identify them: Entra holds another account with ",
+          "the same first and last name and another contact, usually a ",
+          "namesake, who may hold the username of then, or the contact is on ",
+          "more than one account. Nothing has changed on the instance, and the ",
+          "row stays stopped."
         ),
         paste0(
           "Do not change the contact: with a namesake's, the revocation would ",
@@ -1315,8 +1317,8 @@ mail_outcome_message <- function(row) {
       if (recapito_chiusa) {
         paste0(
           "Un dettaglio che comincia per DATO_ riguarda cio' che e' stato ",
-          "compilato, e di norma va corretto nel registro; questo no, come ",
-          "detto sopra. "
+          "compilato, e di norma va corretto nel registro; ",
+          "DATO_RECAPITO_NON_IDENTIFICA no, come detto sopra. "
         )
       } else {
         paste0(
@@ -1383,8 +1385,8 @@ mail_outcome_message <- function(row) {
       if (recapito_chiusa) {
         paste0(
           "A detail starting with DATO_ concerns what was filled in, and as a ",
-          "rule has to be corrected in the register; not this one, as said ",
-          "above. "
+          "rule has to be corrected in the register; not ",
+          "DATO_RECAPITO_NON_IDENTIFICA, as said above. "
         )
       } else {
         paste0(

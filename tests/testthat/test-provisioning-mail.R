@@ -3353,8 +3353,16 @@ test_that("il messaggio della riga chiusa e revocata ferma sul recapito manda a 
   expect_match(chiusa, "Do not change the contact", fixed = TRUE)
   expect_match(chiusa, "Scrivi a IT", fixed = TRUE)
   expect_match(chiusa, "write to IT", fixed = TRUE)
-  expect_match(chiusa, "questo no", fixed = TRUE)
-  expect_match(chiusa, "not this one", fixed = TRUE)
+  expect_match(chiusa, "DATO_RECAPITO_NON_IDENTIFICA no, come detto sopra",
+               fixed = TRUE)
+  expect_match(chiusa, "DATO_RECAPITO_NON_IDENTIFICA, as said above",
+               fixed = TRUE)
+  # The paragraph names the causes the code covers, not only the namesake,
+  # and does not say the row was set back to active: a closed row left
+  # revoked and edited stops there too (review of the branch).
+  expect_false(grepl("riattivata", chiusa, fixed = TRUE))
+  expect_match(chiusa, "su piu' account", fixed = TRUE)
+  expect_match(chiusa, "on more than one account", fixed = TRUE)
   expect_false(grepl("va corretto nel registro.", chiusa, fixed = TRUE))
   expect_false(grepl("Non cambiare il recapito", di_sempre, fixed = TRUE))
   expect_match(di_sempre, "va corretto nel registro.", fixed = TRUE)
