@@ -3352,7 +3352,7 @@ test_that("il messaggio della riga chiusa e revocata ferma sul recapito manda a 
   expect_match(chiusa, "Non cambiare il recapito", fixed = TRUE)
   expect_match(chiusa, "Do not change the contact", fixed = TRUE)
   expect_match(chiusa, "Scrivi a IT", fixed = TRUE)
-  expect_match(chiusa, "write to IT", fixed = TRUE)
+  expect_match(chiusa, "Write to IT", fixed = TRUE)
   expect_match(chiusa, "DATO_RECAPITO_NON_IDENTIFICA no, come detto sopra",
                fixed = TRUE)
   expect_match(chiusa, "DATO_RECAPITO_NON_IDENTIFICA, as said above",
@@ -3363,6 +3363,11 @@ test_that("il messaggio della riga chiusa e revocata ferma sul recapito manda a 
   expect_false(grepl("riattivata", chiusa, fixed = TRUE))
   expect_match(chiusa, "su piu' account", fixed = TRUE)
   expect_match(chiusa, "on more than one account", fixed = TRUE)
+  # The consequence is a possibility, as the cause is: another username on
+  # the namesake stops the row on the changed pair and revokes nothing.
+  expect_match(chiusa, "la revoca potrebbe togliere", fixed = TRUE)
+  expect_match(chiusa, "the revocation could take", fixed = TRUE)
+  expect_false(grepl("Instead", chiusa, fixed = TRUE))
   expect_false(grepl("va corretto nel registro.", chiusa, fixed = TRUE))
   expect_false(grepl("Non cambiare il recapito", di_sempre, fixed = TRUE))
   expect_match(di_sempre, "va corretto nel registro.", fixed = TRUE)

@@ -351,14 +351,16 @@ mail_outcome_message <- function(row) {
   riassegnato <- "TRASPORTO_NOME_RIASSEGNATO" %in% nomi_codici
   rinominato <- "TRASPORTO_ACCOUNT_RINOMINATO" %in% nomi_codici
   cambiato <- identita_cambiata || riassegnato || rinominato
-  # A closed row set back to active and revoked again, stopped because its
-  # contact identifies nobody (0.30.2, decided on 2026-12-03): the name
-  # carried out is another account's now, a namesake's or the person's of
-  # then under another contact. The plain advice, correct the contact, would
-  # move the revocation onto whoever the new contact names: with the
-  # namesake's, the round takes his name off the project, also an access of
-  # his own (measured in the 0.30.2). The message sends the referent to IT,
-  # which removes the old login by hand and deletes the row.
+  # A closed row revoked (set back to active and revoked again, or left
+  # revoked and edited), stopped because its contact does not identify the
+  # person (0.30.2, decided on 2026-12-03): another account with the same
+  # name and another contact, often a namesake who may hold the name of
+  # then, or the contact on more than one account. The plain advice,
+  # correct the contact, would move the revocation onto whoever the new
+  # contact names: with the namesake's, the round can take his name off the
+  # project, also an access of his own (measured in the 0.30.2). The
+  # message sends the referent to IT, which removes the old login by hand
+  # and deletes the row.
   recapito_chiusa <- identical(
     mail_said_or(row[["closed_revoked"]], ""), "yes"
   ) && "DATO_RECAPITO_NON_IDENTIFICA" %in% nomi_codici
@@ -884,9 +886,10 @@ mail_outcome_message <- function(row) {
         ),
         paste0(
           "Non cambiare il recapito: con quello di un omonimo, la revoca ",
-          "toglierebbe dal progetto il suo nome utente, anche un accesso suo. ",
-          "Scrivi a IT, che verifica l'account su Entra, toglie a mano il ",
-          "vecchio login dal progetto, se c'e' ancora, e cancella la riga."
+          "potrebbe togliere dal progetto il suo nome utente, anche un ",
+          "accesso suo. Scrivi a IT, che verifica l'account su Entra, toglie ",
+          "a mano il vecchio login dal progetto, se c'e' ancora, e cancella ",
+          "la riga."
         )
       ),
       en = c(
@@ -897,15 +900,14 @@ mail_outcome_message <- function(row) {
           "contact does not identify them: Entra holds another account with ",
           "the same first and last name and another contact, usually a ",
           "namesake, who may hold the username of then, or the contact is on ",
-          "more than one account. Nothing has changed on the instance, and the ",
-          "row stays stopped."
+          "more than one account. Nothing has changed on the instance, and ",
+          "the row stays stopped."
         ),
         paste0(
-          "Do not change the contact: with a namesake's, the revocation would ",
+          "Do not change the contact: with a namesake's, the revocation could ",
           "take his username off the project, an access of his own included. ",
-          "Instead, write to IT, who checks the account on Entra, takes the ",
-          "old login off the project by hand, if it is still there, and ",
-          "deletes the row."
+          "Write to IT, who checks the account on Entra, takes the old login ",
+          "off the project by hand, if it is still there, and deletes the row."
         )
       )
     )
