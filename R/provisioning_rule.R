@@ -301,7 +301,8 @@ rule_done <- function(lines) {
 #'
 #' The `D31-AZIONE` lines with an `id`, an `azione` and a job, in a job that
 #' `rule_done()` does not set aside as a plan, with `tipo`, `esito` and
-#' `passo` as written (`""` when missing).
+#' `passo` (this one without the spaces at its ends); a field missing, or not
+#' a single string, is `""`.
 #'
 #' @inheritParams rule_done
 #'
@@ -378,8 +379,8 @@ rule_actions <- function(lines) {
 #'    `passo` `disabilita, password gia' cambiata`: the password changed and
 #'    the deactivation failed, so the account is still on.
 #'
-#' A `password` and a `disabilita` on the same `id` in the same job are one
-#' key, deactivated.
+#' One key per job and account, whatever the lines that say it; the account
+#' counts as deactivated when a `disabilita` on it is done in the same job.
 #'
 #' @inheritParams rule_done
 #'
@@ -396,13 +397,14 @@ rule_keys_replaced <- function(lines) {
        all[["esito"]] != "fatto" &
        all[["passo"]] == "disabilita, password gia' cambiata")
 
-  pair <- paste(all[["job"]], all[["id"]])
+  # The id of Entra is a GUID: the same account in two cases is one.
+  pair <- paste(all[["job"]], tolower(all[["id"]]))
   keys <- data.frame(
     tempo = all[["tempo"]][key], job = all[["job"]][key],
     id = all[["id"]][key], disattivato = pair[key] %in% pair[off],
     stringsAsFactors = FALSE
   )
-  keys <- keys[!duplicated(keys[c("job", "id")]), , drop = FALSE]
+  keys <- keys[!duplicated(pair[key]), , drop = FALSE]
   rownames(keys) <- NULL
   attr(keys[["tempo"]], "tzone") <- "UTC"
   keys
@@ -412,9 +414,9 @@ rule_keys_replaced <- function(lines) {
 #' The keys the rule replaced, from the lines of its runbook
 #'
 #' The keys of `rule_keys_replaced()`, each saying whether the same run also
-#' deactivated the account. In 0.30.0 only `password` counted, and the
-#' deactivations, which the runbook writes as `disabilita` alone, were never
-#' a reset.
+#' deactivated the account. In 0.30.0 only `password` counted, and an
+#' account the rule deactivated, which the runbook writes as `disabilita`
+#' alone, was never a reset.
 #'
 #' @inheritParams rule_done
 #' @param since Only the resets from this moment on, or `NULL` for all.

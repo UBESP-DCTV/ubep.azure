@@ -262,6 +262,22 @@ test_that("una disattivazione fatta e' anche un reset, con l'account spento", {
 })
 
 
+test_that("lo stesso account scritto con maiuscole diverse e' un reset solo", {
+  # eval
+  righe <- log_di(
+    list("2026-12-04 04:31", job_uno, azione_d31(toupper(id_carla))),
+    list("2026-12-04 04:31", job_uno, azione_d31(id_carla, "disabilita")),
+    list("2026-12-04 04:32", job_uno, esito_d31("scrivi"))
+  )
+
+  resets <- rule_resets(righe)
+
+  # test
+  expect_equal(nrow(resets), 1L)
+  expect_true(resets[["disattivato"]])
+})
+
+
 test_that("una disattivazione fallita dopo la password e' un reset", {
   # eval
   # La password e' cambiata, la disattivazione no: la chiave non vale piu' e

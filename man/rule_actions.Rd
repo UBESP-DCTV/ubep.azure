@@ -17,6 +17,7 @@ and \code{passo}, oldest first.
 \description{
 The \code{D31-AZIONE} lines with an \code{id}, an \code{azione} and a job, in a job that
 \code{rule_done()} does not set aside as a plan, with \code{tipo}, \code{esito} and
-\code{passo} as written (\code{""} when missing).
+\code{passo} (this one without the spaces at its ends); a field missing, or not
+a single string, is \code{""}.
 }
 \keyword{internal}

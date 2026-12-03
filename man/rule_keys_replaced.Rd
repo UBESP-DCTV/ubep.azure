@@ -29,7 +29,7 @@ deactivates, and writes one \code{D31-AZIONE} for both, with \code{azione}
 the deactivation failed, so the account is still on.
 }
 
-A \code{password} and a \code{disabilita} on the same \code{id} in the same job are one
-key, deactivated.
+One key per job and account, whatever the lines that say it; the account
+counts as deactivated when a \code{disabilita} on it is done in the same job.
 }
 \keyword{internal}
