@@ -20,9 +20,11 @@ The welcome message carries the work instruction on the first sign-in
 
 * **`mail_send()` takes `attachments`.** A list of `path`, `name` and `type`;
   each file is read as bytes and sent as base64 with `disposition:
-  "attachment"`. Without attachments the JSON body for the mail service is
-  the one of before, with no key `attachments`. The contract of the mailer
-  becomes `function(to, cc, subject, body, attachments = NULL)`:
+  "attachment"`. A file that is missing, or is there and cannot be read,
+  stops the send with an error that names the attachment
+  (`mail_attachment_json()`). Without attachments the JSON body for the mail
+  service is the one of before, with no key `attachments`. The contract of
+  the mailer becomes `function(to, cc, subject, body, attachments = NULL)`:
   `mail_round()` passes `attachments` only with the welcome, also when the
   post is redirected, and leaves it out of every other call. The runner of
   the channel (`dev/runner-canale.R`) takes it in its closure and forwards it
@@ -64,8 +66,6 @@ The welcome message carries the work instruction on the first sign-in
   runner with the old package stops at the start, on the check that the old
   package does not have, and the alarm on absence rings. In neither case does
   an account exist without its welcome.
-  `mail_attachment_json()` now names the attachment also when the file exists
-  and cannot be read.
 
 * **A closed row revoked no longer revokes a namesake's username.** A row
   revoked and closed when its person was gone from Entra, left revoked, with
