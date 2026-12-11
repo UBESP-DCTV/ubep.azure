@@ -1336,7 +1336,8 @@ giro; nato dopo, `TRASPORTO_NOME_RIASSEGNATO`; nessun titolare, la regola della
 coppia come prima. Rimasta revocata, la riga chiusa revoca come prima, salvo con
 la persona riscritta su una riga a cui il canale ha concesso un nome, che la
 ferma su `DATO_COPPIA_CAMBIATA` (dalla 0.31.0 su `TRASPORTO_ACCOUNT_DIVERSO`
-quando la persona scritta risolve sul nome concesso, di un altro account): la
+quando la persona scritta risolve sul nome concesso, di un altro account, e la
+riga porta l'`id` creduto; senza, revoca come prima): la
 riga chiusa che non ha mai concesso niente,
 riscritta mentre è revocata, revoca la persona scritta come prima. Il messaggio
 di ogni fermata della riga chiusa, anche rimasta revocata, nomina il nome
@@ -1358,8 +1359,8 @@ omonimo, la riga revocata si ferma su `DATO_RECAPITO_NON_IDENTIFICA`; la colonna
 `closed_revoked` (riga chiusa e revocata) fa dire alla mail di quel codice di
 non cambiare il recapito e di scrivere a IT: col recapito dell'omonimo il giro
 dopo poteva revocare il nome dal progetto, anche un accesso suo (misura della
-0.30.2). Dalla 0.31.0 quella riga si ferma invece su
-`TRASPORTO_ACCOUNT_DIVERSO` (sopra).
+0.30.2). Dalla 0.31.0 quella riga, se ha l'`id` creduto, si ferma invece su
+`TRASPORTO_ACCOUNT_DIVERSO` (sopra); senza, revoca come prima.
 
 Che una persona sia stata scritta si legge dalla versione eseguita: nome,
 cognome o indirizzo di contatto del registro letto diversi da quelli eseguiti,
@@ -1375,7 +1376,8 @@ scrive da cinque porte»), e a ogni giro lo si confronta con la spazzata di
 Entra. L'ordine dei controlli è `TRASPORTO_AUTORE_NON_LEGGIBILE`,
 `DATO_COPPIA_CAMBIATA`, `TRASPORTO_NOME_RIASSEGNATO`,
 `TRASPORTO_ACCOUNT_RINOMINATO`, `TRASPORTO_ACCOUNT_DIVERSO` (dalla 0.31.0,
-solo sulla riga chiusa rimasta revocata con la persona riscritta),
+solo sulla riga chiusa rimasta revocata con la persona riscritta e l'`id`
+creduto),
 `TRASPORTO_IDENTITA_CAMBIATA`, `held`, i codici dell'identità. Il controllo vale solo sulle righe con la versione
 eseguita certa, come la revoca sul nome eseguito (deciso il 2026-11-14: con un
 nome eseguito sbagliato darebbe un falso `TRASPORTO_NOME_RIASSEGNATO`, il
