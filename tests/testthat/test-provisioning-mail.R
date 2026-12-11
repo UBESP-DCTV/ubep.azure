@@ -4209,7 +4209,7 @@ test_that("la verifica degli allegati nomina il file diverso dall'approvato", {
 })
 
 
-test_that("la verifica degli allegati nomina il file che c'e' ma non si legge", {
+test_that("la verifica degli allegati nomina il file che non si legge", {
   # eval
   # A folder where the file should be: it exists, and reading it fails with a
   # message that names no file, which the runner would repeat as it is.
