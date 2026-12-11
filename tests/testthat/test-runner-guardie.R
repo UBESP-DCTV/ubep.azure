@@ -319,6 +319,33 @@ test_that("con la posta accesa il giro pretende la copia a IT", {
 })
 
 
+test_that("con la posta accesa il giro verifica gli allegati prima di creare", {
+  # Same limit as the guards above. An account born without the instructions
+  # the welcome carries costs more than a round that did not run, and a
+  # welcome lost is not sent again: the files are checked before anything
+  # can create an account, and before the record of the round is written.
+  script <- testthat::test_path("..", "..", "dev", "runner-canale.R")
+  skip_if_not(file.exists(script), "dev/ is not in the built package")
+  righe <- readLines(script, warn = FALSE)
+
+  verifica <- grep("mail_welcome_attachments_check()", righe, fixed = TRUE)
+  creazione <- grep("provisioning_reconcile(", righe, fixed = TRUE)
+  record <- grep("round_record(", righe, fixed = TRUE)
+
+  # test
+  expect_length(verifica, 1L)
+  expect_gte(length(creazione), 1L)
+  expect_gte(length(record), 1L)
+  expect_lt(verifica, min(creazione))
+  expect_lt(verifica, min(record))
+  # Asked only when the post is on: without it nobody is welcomed.
+  expect_match(righe[[verifica - 2L]], "if (POSTA) {", fixed = TRUE)
+  # It stops the runner: the error is not caught and let go on.
+  intorno <- paste(righe[(verifica - 2L):(verifica + 4L)], collapse = "\n")
+  expect_match(intorno, "stop(conditionMessage(e), call. = FALSE)", fixed = TRUE)
+})
+
+
 # The write primitives, plus the one deliberate second write path. Read by both
 # guards below rather than written out twice, because what must not drift is
 # the list of what counts as a write: a fourth primitive added to one copy and

@@ -121,6 +121,19 @@ if (POSTA && !nzchar(POSTA_COPIA)) {
   )
 }
 
+# Il benvenuto parte con le istruzioni del primo accesso in allegato, e un
+# benvenuto perso non si ritenta: un account nato senza le istruzioni costa
+# piu' di un giro saltato. Prima di qualunque segreto, di qualunque account e
+# del record del giro, quindi, i due file installati devono esserci e avere lo
+# sha256 approvato; se no ci si ferma qui, con il nome del file, e il giro
+# mancato lo vede l'allarme sull'assenza.
+if (POSTA) {
+  tryCatch(
+    ubep.azure:::mail_welcome_attachments_check(),
+    error = function(e) stop(conditionMessage(e), call. = FALSE)
+  )
+}
+
 # Senza l'utenza del canale il pacchetto non crede a nessuna scrittura di
 # owned_by e nessuna riga passa: un giro che la dimenticasse terrebbe ogni
 # riga al suo creatore senza dirlo.
