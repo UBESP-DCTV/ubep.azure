@@ -33,9 +33,10 @@ The welcome message carries the work instruction on the first sign-in
   the post on, `dev/runner-canale.R` calls `mail_welcome_attachments_check()`
   before reading any secret, creating any account or writing the record of
   the round: the two files have to be in the installed package with the
-  approved SHA-256, or the runner stops and names the file. A welcome that is
-  lost is not sent again, and an account born without its instructions costs
-  more than a round that did not run, which the alarm on absence reports.
+  approved SHA-256, or the runner stops and names the file, also one that is
+  there and cannot be read. A welcome that is lost is not sent again, and an
+  account born without its instructions costs more than a round that did not
+  run, which the alarm on absence reports.
 
 * **The round does not create anybody with a mailer that cannot carry the
   welcome.** Before the first creation `provisioning_reconcile()` asks that

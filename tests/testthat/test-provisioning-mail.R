@@ -4209,6 +4209,25 @@ test_that("la verifica degli allegati nomina il file diverso dall'approvato", {
 })
 
 
+test_that("la verifica degli allegati nomina il file che c'e' ma non si legge", {
+  # eval
+  # A folder where the file should be: it exists, and reading it fails with a
+  # message that names no file, which the runner would repeat as it is.
+  cartella <- cartella_degli_allegati()
+  percorso <- file.path(cartella, allegati_approvati[[1L]][["file"]])
+  file.remove(percorso)
+  dir.create(percorso)
+  detto <- tryCatch(
+    mail_welcome_attachments_check(cartella),
+    error = function(e) conditionMessage(e)
+  )
+
+  # test
+  expect_type(detto, "character")
+  expect_match(detto, allegati_approvati[[1L]][["file"]], fixed = TRUE)
+})
+
+
 test_that("senza la cartella installata la verifica si ferma", {
   # eval
   vuota <- withr::local_tempdir()

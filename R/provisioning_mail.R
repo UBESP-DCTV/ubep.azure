@@ -1757,9 +1757,23 @@ mail_welcome_attachments_check <- function(
         call. = FALSE
       )
     }
-    trovato <- unclass(as.character(openssl::sha256(readBin(
-      allegato[["path"]], what = "raw", n = file.size(allegato[["path"]])
-    ))))
+    # A file that is there and cannot be read stops naming the file, as
+    # `mail_attachment_json()` does: `readBin()` alone says "cannot open the
+    # connection", and the runner would repeat it without the file.
+    bytes <- tryCatch(
+      readBin(
+        allegato[["path"]], what = "raw", n = file.size(allegato[["path"]])
+      ),
+      error = function(e) NULL,
+      warning = function(w) NULL
+    )
+    if (is.null(bytes)) {
+      stop(
+        "allegato del benvenuto non leggibile: ", allegato[["file"]], ".",
+        call. = FALSE
+      )
+    }
+    trovato <- unclass(as.character(openssl::sha256(bytes)))
     if (!identical(trovato, allegato[["sha256"]])) {
       stop(
         "allegato del benvenuto diverso dall'approvato: ", allegato[["file"]],
