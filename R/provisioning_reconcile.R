@@ -2313,12 +2313,17 @@ provisioning_reconcile <- function(register_url,
   # account is born, taking the welcome and the key with it. The mailer has
   # to take `attachments` (or `...`), and the files have to be the approved
   # ones, asked again here and not only when the runner starts. Otherwise the
-  # round creates nobody and says so as it does for a post that is off.
+  # round creates nobody and says so as it does for a post that is off; which
+  # file stopped it goes to the journal, since the code does not say.
   welcome_ready <- function() {
     !is.null(mailer) &&
       any(c("attachments", "...") %in% names(formals(mailer))) &&
       isTRUE(tryCatch(
-        mail_welcome_attachments_check(), error = function(e) FALSE
+        mail_welcome_attachments_check(),
+        error = function(e) {
+          message(conditionMessage(e))
+          FALSE
+        }
       ))
   }
   unposted <- !dry_run && length(creatable) > 0L && !welcome_ready()

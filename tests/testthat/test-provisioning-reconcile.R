@@ -1674,6 +1674,35 @@ test_that("nobody is created when an attachment of the welcome is missing or is 
 })
 
 
+test_that("the gate on the attachments says in the journal which file stopped it", { # nolint: line_length_linter.
+  # eval
+  verifica <- mail_welcome_attachments_check
+  cartella <- withr::local_tempdir()
+  testthat::local_mocked_bindings(
+    mail_welcome_attachments_check = function() verifica(cartella)
+  )
+  esito <- NULL
+  giornale <- testthat::capture_messages(
+    esito <- giro(
+      registro_doppio(record_json(list())),
+      istanza_doppia(list()),
+      directory_vuota(),
+      dry_run = FALSE,
+      mailer = posta_accesa
+    )
+  )
+
+  # test
+  # The record carries the code of a post that is off, and nothing else: which
+  # file was missing, or not the approved one, is in the journal.
+  expect_true("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% esito[["errori"]])
+  expect_match(
+    paste(giornale, collapse = ""),
+    mail_welcome_attachments()[[1L]][["file"]], fixed = TRUE
+  )
+})
+
+
 test_that("a round with nobody to create does not complain about the post", {
   # eval
   esito <- giro(
