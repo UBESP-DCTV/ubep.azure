@@ -57,6 +57,23 @@ The welcome message carries the work instruction on the first sign-in
   `mail_attachment_json()` now names the attachment also when the file exists
   and cannot be read.
 
+* **A closed row revoked no longer revokes a namesake's username.** A row
+  revoked and closed when its person was gone from Entra, left revoked, with
+  the contact rewritten (by the referent, after the stop on
+  `DATO_RECAPITO_NON_IDENTIFICA`, or by an import) so that the person
+  resolves to the name granted, held now by another account: up to the
+  0.30.2 the round revoked that name, taking off the project also an access
+  the new holder had there by a request of his own (C2 of the review of the
+  0.30.2). The round now compares the account that holds the name with
+  `applied_entra_id` (`closed_account_change()`): another identifier stops
+  the row on `TRASPORTO_ACCOUNT_DIVERSO`, `transport_error`, before the
+  instances are asked, and the message sends the owner and IT, in copy, to
+  IT's procedure: do not edit the row nor change the contact again; IT takes
+  the old login off the project by hand and deletes the row. The account of
+  the identifier, a correction of the same person, revokes as before; another
+  name is still `DATO_COPPIA_CAMBIATA`; a closed row left as it was, and one
+  that never granted a name, are judged as before.
+
 # ubep.azure 0.30.2
 
 The ready text in the message with the key now says what the work

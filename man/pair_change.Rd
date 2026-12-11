@@ -35,14 +35,16 @@ the log does not say who wrote it, which counts as a write.}
 
 \item{account}{What the identifier on Entra says, \code{""} when it says
 nothing: \code{TRASPORTO_NOME_RIASSEGNATO} or \code{TRASPORTO_ACCOUNT_RINOMINATO};
-or \code{TRASPORTO_IDENTITA_CAMBIATA} for a row closed on a person gone from
+\code{TRASPORTO_IDENTITA_CAMBIATA} for a row closed on a person gone from
 Entra and set back to active, whose account the round cannot judge
-(item 14 of the limits, 0.29.0).}
+(item 14 of the limits, 0.29.0); \code{TRASPORTO_ACCOUNT_DIVERSO} for a
+closed row left revoked whose person written resolves to another
+account (0.31.0).}
 }
 \value{
-A list with \code{code}, one of the four codes or \code{""}, and \code{changed},
+A list with \code{code}, one of the five codes or \code{""}, and \code{changed},
 which of \code{"server"}, \code{"project_id"} and \code{"person"} moved, or \code{"account"}
-for the other three.
+for the other four.
 }
 \description{
 Decided on 2026-11-09: \strong{a row the channel has sealed does not change its
@@ -87,6 +89,16 @@ the same name. The resolution may see nothing, since the name and the
 contact are the same;
 \item \code{TRASPORTO_ACCOUNT_RINOMINATO}: nobody carries the username carried out,
 and the account carried out is on Entra under another one.
+}
+
+One more for IT since the 0.31.0 (C2 of the review of the 0.30.2,
+decided on 2026-12-11), handed in the same way:
+\itemize{
+\item \code{TRASPORTO_ACCOUNT_DIVERSO}: on a closed row left revoked, with the
+person rewritten, the person written resolves to the name granted, held
+now by an account with another identifier. Revoked, the row would take
+that account's name off the project, also an access of its own; the
+caller says it (\code{closed_account_change()}).
 }
 
 The identifier only adds stops: one that matches lets nothing through

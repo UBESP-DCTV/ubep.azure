@@ -350,7 +350,11 @@ mail_outcome_message <- function(row) {
   identita_cambiata <- "TRASPORTO_IDENTITA_CAMBIATA" %in% nomi_codici
   riassegnato <- "TRASPORTO_NOME_RIASSEGNATO" %in% nomi_codici
   rinominato <- "TRASPORTO_ACCOUNT_RINOMINATO" %in% nomi_codici
-  cambiato <- identita_cambiata || riassegnato || rinominato
+  # And, since the 0.31.0, a closed row revoked whose person written resolves
+  # to the name granted, held by another account (C2 of the review of the
+  # 0.30.2).
+  diverso <- "TRASPORTO_ACCOUNT_DIVERSO" %in% nomi_codici
+  cambiato <- identita_cambiata || riassegnato || rinominato || diverso
   # A closed row revoked (set back to active and revoked again, or left
   # revoked and edited), stopped because its contact does not identify the
   # person (0.30.2, decided on 2026-12-03): another account with the same
@@ -915,6 +919,61 @@ mail_outcome_message <- function(row) {
     list(it = NULL, en = NULL)
   }
 
+  # The same row once the contact was changed anyway, or by an import (C2 of
+  # the review of the 0.30.2, decided on 2026-12-11): the person written
+  # resolves to the name granted, held now by another account, and the round
+  # does not revoke it. The way out is IT's, as above.
+  account_diverso <- if (diverso) {
+    list(
+      it = c(
+        "",
+        paste0(
+          "Questa riga era stata revocata e chiusa quando la persona non era ",
+          "piu' su Entra. Revocata, si giudica sulla persona che nomina: ",
+          "nella riga la persona e' stata cambiata, e ora corrisponde su ",
+          "Entra a un account diverso da quello a cui il canale aveva dato ",
+          "l'accesso, con lo stesso nome utente, di solito un omonimo. Il ",
+          "canale non revoca: toglierebbe dal progetto il nome utente di ",
+          "quell'account, anche un accesso suo. Sull'istanza non e' cambiato ",
+          "niente, e la riga resta ferma."
+        ),
+        paste0(
+          "Eseguita per: ", eseguita[["username"]], ", su ",
+          eseguita[["server"]], ", progetto ", eseguita[["project_id"]], "."
+        ),
+        paste0(
+          "Non modificare la riga e non cambiare di nuovo il recapito: IT ",
+          "verifica l'account su Entra, toglie a mano il vecchio login dal ",
+          "progetto, se c'e' ancora, e cancella la riga."
+        )
+      ),
+      en = c(
+        "",
+        paste0(
+          "This row had been revoked and closed when the person was no longer ",
+          "on Entra. Revoked, it is judged on the person it names: the person ",
+          "in the row was changed, and now matches on Entra an account other ",
+          "than the one the channel had given the access to, with the same ",
+          "username, usually a namesake. The channel does not revoke: it ",
+          "would take that account's username off the project, an access of ",
+          "its own included. Nothing has changed on the instance, and the row ",
+          "stays stopped."
+        ),
+        paste0(
+          "Applied for: ", executed[["username"]], ", on ",
+          executed[["server"]], ", project ", executed[["project_id"]], "."
+        ),
+        paste0(
+          "Do not edit the row and do not change the contact again: IT checks ",
+          "the account on Entra, takes the old login off the project by hand, ",
+          "if it is still there, and deletes the row."
+        )
+      )
+    )
+  } else {
+    list(it = NULL, en = NULL)
+  }
+
   # A collision is the one data error whose answer is not a correction:
   # when the account that holds the composed name is somebody else, the
   # referent answers by pasting the proposal into `distinct_username`, and
@@ -1314,6 +1373,7 @@ mail_outcome_message <- function(row) {
     nome_riassegnato[["it"]],
     account_rinominato[["it"]],
     recapito_omonimo[["it"]],
+    account_diverso[["it"]],
     "",
     paste0(
       if (recapito_chiusa) {
@@ -1382,6 +1442,7 @@ mail_outcome_message <- function(row) {
     nome_riassegnato[["en"]],
     account_rinominato[["en"]],
     recapito_omonimo[["en"]],
+    account_diverso[["en"]],
     "",
     paste0(
       if (recapito_chiusa) {

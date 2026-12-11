@@ -283,7 +283,11 @@ once, or does not say who wrote the identifier, the row stops on
 \code{TRASPORTO_IDENTITA_CAMBIATA}, for IT, with a paragraph of its own in the
 message. Left revoked with the person rewritten, the rule of the pair
 reads the name granted too, and the row stops on \code{DATO_COPPIA_CAMBIATA}
-instead of revoking the person written, whom it never served.
+instead of revoking the person written, whom it never served. Since the
+0.31.0 (C2 of the review of the 0.30.2), a person written that resolves
+to the name granted, held now by an account with another identifier than
+\code{applied_entra_id}, stops the row on \code{TRASPORTO_ACCOUNT_DIVERSO}, for IT,
+instead of revoking that account's name (\code{closed_account_change()}).
 
 \strong{The oldest row of a pair keeps it whether the round serves it or not.}
 A row the round stops (held, blind, on its identity, on a pair that moved)

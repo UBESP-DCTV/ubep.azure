@@ -158,7 +158,11 @@
 #' `TRASPORTO_IDENTITA_CAMBIATA`, for IT, with a paragraph of its own in the
 #' message. Left revoked with the person rewritten, the rule of the pair
 #' reads the name granted too, and the row stops on `DATO_COPPIA_CAMBIATA`
-#' instead of revoking the person written, whom it never served.
+#' instead of revoking the person written, whom it never served. Since the
+#' 0.31.0 (C2 of the review of the 0.30.2), a person written that resolves
+#' to the name granted, held now by an account with another identifier than
+#' `applied_entra_id`, stops the row on `TRASPORTO_ACCOUNT_DIVERSO`, for IT,
+#' instead of revoking that account's name (`closed_account_change()`).
 #'
 #' **The oldest row of a pair keeps it whether the round serves it or not.**
 #' A row the round stops (held, blind, on its identity, on a pair that moved)
@@ -1256,9 +1260,28 @@ provisioning_reconcile <- function(register_url,
     # person written: a closed row left as it was revokes as before, the
     # account of its identifier renamed included (V1 of the review).
     pair <- executed_pair[[i]]
-    if (closed[[i]] && revoked_rows[[i]] && !isFALSE(rewritten) &&
-          length(granted_closed[[i]]) > 0L) {
+    closed_rewritten <- closed[[i]] && revoked_rows[[i]] &&
+      !isFALSE(rewritten) && length(granted_closed[[i]]) > 0L
+    if (closed_rewritten) {
       pair[["username"]] <- granted_closed[[i]][[1L]]
+    }
+    # The person written resolves to the name granted, held now by another
+    # account than the one the channel acted on: often a namesake, whose
+    # contact the referent wrote after the stop on
+    # `DATO_RECAPITO_NON_IDENTIFICA`. Revoked, the row would take his name
+    # off the project, also an access of his own; it stops for IT instead (C2
+    # of the review of the 0.30.2, decided on 2026-12-11). Another name is
+    # still `DATO_COPPIA_CAMBIATA`, which `pair_change()` puts first; the
+    # account of the identifier, a correction of the same person, revokes as
+    # before. With no identifier believed the round cannot tell, and the row
+    # goes on as before.
+    account <- entra[[i]][["code"]]
+    believed_id <- entra_believed[[i]]
+    if (closed_rewritten && !nzchar(account) && resolvable[[i]] &&
+          !is.na(believed_id) && nzchar(believed_id)) {
+      account <- closed_account_change(
+        resolved_names[[i]], believed_id, sweep[["users"]], folds = folds
+      )
     }
     change <- pair_change(
       pair, register[i, , drop = FALSE],
@@ -1266,7 +1289,7 @@ provisioning_reconcile <- function(register_url,
       creating = (creating[[i]] && !unheard[[i]]) || reborn[[i]],
       rewritten = rewritten,
       revoked = revoked_rows[[i]],
-      account = entra[[i]][["code"]]
+      account = account
     )
     # The pair the message names: on a closed row, the name granted on it in
     # every stop (M1 of the design of the 0.29.0), where the closure left the
