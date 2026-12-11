@@ -319,6 +319,98 @@ test_that("con la posta accesa il giro pretende la copia a IT", {
 })
 
 
+test_that("con la posta accesa il giro verifica gli allegati prima di creare", {
+  # Same limit as the guards above. An account born without the instructions
+  # the welcome carries costs more than a round that did not run, and a
+  # welcome lost is not sent again: the files are checked before anything
+  # can create an account, and before the record of the round is written.
+  script <- testthat::test_path("..", "..", "dev", "runner-canale.R")
+  skip_if_not(file.exists(script), "dev/ is not in the built package")
+  righe <- readLines(script, warn = FALSE)
+
+  verifica <- grep("mail_welcome_attachments_check()", righe, fixed = TRUE)
+  creazione <- grep("provisioning_reconcile(", righe, fixed = TRUE)
+  record <- grep("round_record(", righe, fixed = TRUE)
+
+  # test
+  expect_length(verifica, 1L)
+  expect_gte(length(creazione), 1L)
+  expect_gte(length(record), 1L)
+  expect_lt(verifica, min(creazione))
+  expect_lt(verifica, min(record))
+  # Before any secret is read, as the comment, the NEWS and the vignette say:
+  # a check that ran after the token or the first secret would have read
+  # them for a round that is not going to run.
+  chiamate <- grep(
+    "token_imds\\(|segreto_da_keyvault\\(", righe
+  )
+  chiamate <- chiamate[!grepl("^\\s*#", righe[chiamate])]
+  expect_gte(length(chiamate), 1L)
+  prima_del_segreto <- min(chiamate)
+  expect_lt(verifica, prima_del_segreto)
+  # Asked only when the post is on: without it nobody is welcomed.
+  expect_match(righe[[verifica - 2L]], "if (POSTA) {", fixed = TRUE)
+  # It stops the runner: the error is not caught and let go on.
+  intorno <- paste(righe[(verifica - 2L):(verifica + 4L)], collapse = "\n")
+  expect_match(
+    intorno, "stop(conditionMessage(e), call. = FALSE)", fixed = TRUE
+  )
+})
+
+
+test_that("la chiusura del mailer del giro inoltra gli allegati a mail_send", {
+  # Same limit as the guards above. The welcome hands its attachments to the
+  # closure the runner passes as `mailer`; a closure that takes them and does
+  # not forward them sends the welcome without the instructions, and nothing
+  # else in the suite would notice: the package tests use their own doubles.
+  script <- testthat::test_path("..", "..", "dev", "runner-canale.R")
+  skip_if_not(file.exists(script), "dev/ is not in the built package")
+  espressioni <- parse(script, keep.source = FALSE)
+
+  assegnazioni <- Filter(function(e) {
+    is.call(e) && identical(e[[1L]], as.name("<-")) &&
+      identical(e[[2L]], as.name("mailer"))
+  }, as.list(espressioni))
+  expect_length(assegnazioni, 1L)
+
+  # `mailer <- if (POSTA) { ...; function(...) ... } else NULL`: the closure
+  # is the `function` expression inside the branch of the post on.
+  trova_chiusure <- function(e) {
+    if (!is.call(e)) {
+      return(list())
+    }
+    if (identical(e[[1L]], as.name("function"))) {
+      return(list(e))
+    }
+    unlist(lapply(as.list(e), trova_chiusure), recursive = FALSE)
+  }
+  chiusure <- trova_chiusure(assegnazioni[[1L]][[3L]])
+  expect_length(chiusure, 1L)
+
+  # test
+  formali <- chiusure[[1L]][[2L]]
+  expect_true("attachments" %in% names(formali))
+  expect_null(formali[["attachments"]])
+
+  trova_chiamate <- function(e) {
+    if (!is.call(e)) {
+      return(list())
+    }
+    qui <- if (identical(
+      e[[1L]], quote(ubep.azure:::mail_send)
+    )) {
+      list(e)
+    } else {
+      list()
+    }
+    c(qui, unlist(lapply(as.list(e), trova_chiamate), recursive = FALSE))
+  }
+  invii <- trova_chiamate(chiusure[[1L]][[3L]])
+  expect_length(invii, 1L)
+  expect_identical(invii[[1L]][["attachments"]], as.name("attachments"))
+})
+
+
 # The write primitives, plus the one deliberate second write path. Read by both
 # guards below rather than written out twice, because what must not drift is
 # the list of what counts as a write: a fourth primitive added to one copy and

@@ -29,7 +29,11 @@ name.}
 which the welcome and the key count the first sign-in. Without it the
 two messages leave without the date.}
 
-\item{mailer}{\verb{function(to, cc, subject, body)} returning \code{ok} and \code{errors}.}
+\item{mailer}{\verb{function(to, cc, subject, body, attachments = NULL)}
+returning \code{ok} and \code{errors}. \code{attachments} is passed only with the
+welcome, as the message carries it, and is left out of every other call
+(a mailer that does not take it still serves every other message); it
+goes also when the post is redirected.}
 
 \item{dry_run}{When \code{TRUE} nothing is sent and every row comes back
 writable -- the round behaves as it did before this file existed.}

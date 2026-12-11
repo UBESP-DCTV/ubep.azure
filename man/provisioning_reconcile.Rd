@@ -49,13 +49,19 @@ fields and declares the substitution.}
 
 \item{dry_run}{Whether to simulate. Defaults to \code{TRUE}.}
 
-\item{mailer}{\verb{function(to, cc, subject, body)} returning \code{ok} and \code{errors},
-or \code{NULL} for no post. With no post the round writes what changed and
-sends nothing, as it did before the post existed, and it \strong{creates
-nobody}, even when it writes: the key an account is born with leaves by
-the post and by no other road, so a creation without it would leave an
-account whose key nobody holds. The row waits, and the round's errors
-carry \code{TRASPORTO_CREAZIONE_SENZA_POSTA}.}
+\item{mailer}{\verb{function(to, cc, subject, body, attachments = NULL)}
+returning \code{ok} and \code{errors}, or \code{NULL} for no post. \code{attachments}, the
+files of a message that carries any, comes with the welcome only. With
+no post the round writes what changed and sends nothing, as it did
+before the post existed, and it \strong{creates nobody}, even when it
+writes: the key an account is born with leaves by the post and by no
+other road, so a creation without it would leave an account whose key
+nobody holds. The row waits, and the round's errors
+carry \code{TRASPORTO_CREAZIONE_SENZA_POSTA}. The same holds for a mailer
+that takes neither \code{attachments} nor \code{...} (a runner older than the
+package), and for a welcome whose attachments are missing or not the
+approved ones (\code{mail_welcome_attachments_check()}): the welcome would
+fail after the account was born, and with it the key.}
 
 \item{redirect_to}{One address replacing every recipient, for a field test.}
 
@@ -277,7 +283,11 @@ once, or does not say who wrote the identifier, the row stops on
 \code{TRASPORTO_IDENTITA_CAMBIATA}, for IT, with a paragraph of its own in the
 message. Left revoked with the person rewritten, the rule of the pair
 reads the name granted too, and the row stops on \code{DATO_COPPIA_CAMBIATA}
-instead of revoking the person written, whom it never served.
+instead of revoking the person written, whom it never served. Since the
+0.31.0 (C2 of the review of the 0.30.2), a person written that resolves
+to the name granted, held now by an account with another identifier than
+\code{applied_entra_id}, stops the row on \code{TRASPORTO_ACCOUNT_DIVERSO}, for IT,
+instead of revoking that account's name (\code{closed_account_change()}).
 
 \strong{The oldest row of a pair keeps it whether the round serves it or not.}
 A row the round stops (held, blind, on its identity, on a pair that moved)

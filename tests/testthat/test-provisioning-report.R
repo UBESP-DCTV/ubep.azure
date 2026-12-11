@@ -2737,7 +2737,7 @@ posta_finta <- function(rifiuta = character()) {
   inviate[["mail"]] <- list()
   list(
     inviate = inviate,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       inviate[["mail"]][[length(inviate[["mail"]]) + 1L]] <- list(
         to = to, cc = cc, subject = subject, body = body
       )

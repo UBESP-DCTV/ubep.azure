@@ -1501,7 +1501,7 @@ test_that("a stopped row takes no transport error from its neighbour's instance"
 # without it the key would die with the process, so a test that wants the
 # round to reach a creation, or to prove that something else stopped it, has
 # to switch the post on first, or it would pass on the missing post alone.
-posta_accesa <- function(to, cc, subject, body) {
+posta_accesa <- function(to, cc, subject, body, attachments = NULL) {
   list(ok = TRUE, errors = character())
 }
 
@@ -1577,6 +1577,129 @@ test_that("nobody is created while the post is off, and the round says so", {
   expect_true("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% esito[["errori"]])
   expect_true("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% record[["errori"]])
   expect_equal(nrow(esito[["credenziali"]]), 0L)
+})
+
+
+# A mailer shaped as the one the runner in `/opt` may still be: the package
+# is installed before the runner, or the other way round, and a closure of the
+# previous release does not know `attachments`.
+posta_vecchia <- function(to, cc, subject, body) {
+  list(ok = TRUE, errors = character())
+}
+
+
+test_that("nobody is created when the mailer cannot carry the welcome's attachments", { # nolint: line_length_linter.
+  # eval
+  esito <- giro(
+    registro_doppio(record_json(list())),
+    istanza_doppia(list()),
+    directory_vuota(),
+    dry_run = FALSE,
+    mailer = posta_vecchia
+  )
+  record <- round_record(esito, scrittura = TRUE, posta = TRUE)
+
+  # test
+  # The runner still has `function(to, cc, subject, body)`: the welcome would
+  # die on the unused argument after the account was born, and the welcome
+  # and the key with it. The gate before the creation says so instead, with
+  # the code of a post that is not there.
+  expect_length(creazioni(), 0L)
+  expect_equal(esito[["esiti"]][["outcome"]], "pending")
+  expect_true("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% esito[["errori"]])
+  expect_true("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% record[["errori"]])
+  expect_equal(nrow(esito[["credenziali"]]), 0L)
+})
+
+
+test_that("a mailer that takes `...` is let through the gate", {
+  # eval
+  esito <- giro(
+    registro_doppio(record_json(list())),
+    istanza_doppia(list()),
+    directory_vuota(),
+    dry_run = FALSE,
+    mailer = function(to, cc, subject, body, ...) {
+      list(ok = TRUE, errors = character())
+    }
+  )
+
+  # test
+  expect_length(creazioni(), 1L)
+  expect_false("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% esito[["errori"]])
+})
+
+
+test_that("nobody is created when an attachment of the welcome is missing or is not the approved one", { # nolint: line_length_linter.
+  # eval
+  verifica <- mail_welcome_attachments_check
+  allegati <- mail_welcome_attachments()
+  casi <- list(
+    mancante = function(cartella) NULL,
+    diverso = function(cartella) {
+      for (allegato in allegati) {
+        writeBin(charToRaw("not the approved bytes"), file.path(
+          cartella, allegato[["file"]]
+        ))
+      }
+    }
+  )
+  esiti <- lapply(names(casi), function(caso) {
+    cartella <- withr::local_tempdir()
+    casi[[caso]](cartella)
+    testthat::local_mocked_bindings(
+      mail_welcome_attachments_check = function() verifica(cartella)
+    )
+    esito <- giro(
+      registro_doppio(record_json(list())),
+      istanza_doppia(list()),
+      directory_vuota(),
+      dry_run = FALSE,
+      mailer = posta_accesa
+    )
+    list(esito = esito, nati = length(creazioni()))
+  })
+
+  # test
+  # A welcome lost is not sent again, and the file is the one thing a
+  # runner that starts cannot know has changed since: the round that is about
+  # to create asks again, and waits if the file is not the approved one.
+  for (r in esiti) {
+    expect_equal(r[["nati"]], 0L)
+    expect_equal(r[["esito"]][["esiti"]][["outcome"]], "pending")
+    expect_true(
+      "TRASPORTO_CREAZIONE_SENZA_POSTA" %in% r[["esito"]][["errori"]]
+    )
+  }
+})
+
+
+test_that("the gate on the attachments says in the journal which file stopped it", { # nolint: line_length_linter.
+  # eval
+  verifica <- mail_welcome_attachments_check
+  cartella <- withr::local_tempdir()
+  testthat::local_mocked_bindings(
+    mail_welcome_attachments_check = function() verifica(cartella)
+  )
+  esito <- NULL
+  giornale <- testthat::capture_messages(
+    esito <- giro(
+      registro_doppio(record_json(list())),
+      istanza_doppia(list()),
+      directory_vuota(),
+      dry_run = FALSE,
+      mailer = posta_accesa
+    )
+  )
+
+  # test
+  # The record carries the code of a post that is off, and nothing else: which
+  # file was missing, or not the approved one, is in the journal.
+  expect_true("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% esito[["errori"]])
+  expect_match(
+    paste(giornale, collapse = ""),
+    mail_welcome_attachments()[[1L]][["file"]], fixed = TRUE
+  )
 })
 
 
@@ -1823,7 +1946,7 @@ test_that("a person is not created for a request whose last day has passed", {
     istanza_doppia(list()),
     directory_vuota(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       oggetti <<- c(oggetti, subject) # nolint: assignment_linter.
       list(ok = TRUE, errors = character())
     }
@@ -1902,7 +2025,7 @@ graph_che_ricorda <- function() {
 posta_contata <- function() {
   mandate <- list()
   list(
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, subject = subject
       )
@@ -2204,7 +2327,7 @@ campi_esito <- c(
 )
 
 
-posta_che_rifiuta <- function(to, cc, subject, body) {
+posta_che_rifiuta <- function(to, cc, subject, body, attachments = NULL) {
   list(ok = FALSE, errors = "TRASPORTO_POSTA_RIFIUTATA")
 }
 
@@ -2254,7 +2377,7 @@ test_that("una mail partita apre la strada alla scrittura della sua riga", {
     registro_doppio(record_json(list())),
     istanza_che_scrive(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       # The grant also sends the access message, which has no row to open.
       if (!startsWith(subject, "Accesso a REDCap")) {
         mandate <<- mandate + 1L # nolint: assignment_linter.
@@ -2277,7 +2400,7 @@ test_that("il messaggio nomina l'identita' che questo giro ha stabilito", {
     registro_doppio(record_json(list())),
     istanza_che_scrive(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       # The outcome message, not the access message the grant also sends.
       if (!startsWith(subject, "Accesso a REDCap")) {
         corpo <<- body # nolint: assignment_linter.
@@ -2305,7 +2428,7 @@ test_that("il giro passa al benvenuto l'host dell'istanza della riga", {
     istanza_doppia(list()),
     directory_vuota(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, subject = subject, body = body
       )
@@ -2342,7 +2465,7 @@ test_that("un benvenuto perso arriva fino al record del giro", {
     istanza_doppia(list()),
     directory_vuota(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       if (identical(to, "mario.rossi@example.org")) {
         return(list(ok = FALSE, errors = "TRASPORTO_POSTA_RIFIUTATA"))
       }
@@ -3699,7 +3822,7 @@ test_that("un registro degli eventi illeggibile non lascia valere l'approvazione
 posta_raccolta <- function() {
   mandate <- list()
   list(
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, cc = cc, subject = subject, body = body
       )
@@ -7263,7 +7386,7 @@ test_that("la mail di una riga ferma sul giorno cambiato dice che l'istanza ha r
   # instance, which answered; the other before creating the person, after
   # the instance had answered on 30 June.
   corpi <- character()
-  tiene <- function(to, cc, subject, body) {
+  tiene <- function(to, cc, subject, body, attachments = NULL) {
     corpi <<- c(corpi, body) # nolint: assignment_linter.
     list(ok = TRUE, errors = character())
   }
@@ -8378,7 +8501,7 @@ test_that("nel giro un rifiuto dei due destinatari ritenta la casella", {
       otherMails = I("mario.privato@example.org")
     )),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, subject = subject
       )
@@ -12381,8 +12504,8 @@ test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul
   # DATO_COPPIA_DUPLICATA. Pinned, so that a change in how the revoked row
   # is judged shows up here. The message on the revoked row sends the
   # referent to IT instead of asking to correct the contact (decision of
-  # 2026-12-03, 0.30.2): the test below measures what a correction with the
-  # namesake's contact does.
+  # 2026-12-03, 0.30.2): the test below fixes what a correction with the
+  # namesake's contact does since the 0.31.0.
   recapito <- list(outcome = "data_error",
                    detail = "DATO_RECAPITO_NON_IDENTIFICA")
   expect_equal(dettaglio_uno(primo), "TRASPORTO_NOME_RIASSEGNATO")
@@ -12406,23 +12529,17 @@ test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul
 })
 
 
-test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritto dal referente, revoca il nome dal progetto e non concede (misura, 0.30.2)", { # nolint: line_length_linter.
-  # eval
-  # The row of the test above, stopped on DATO_RECAPITO_NON_IDENTIFICA, after
-  # the referent did what the plain message of the code says: correct the
-  # contact, with the namesake's. Row 2 is left as it was.
-  omonimo <- mario_b(officeLocation = "mario.rossi@ospedale.example.org")
-  giro_chiusa_revocata(directory_doppia(omonimo))
-  revocati()
-  posta <- posta_raccolta()
+# The closed row revoked of the test above, stopped on
+# DATO_RECAPITO_NON_IDENTIFICA, with `contatto` written by Anna afterwards,
+# judged again on `directory`. Row 2 is left as it was.
+giro_recapito_scritto <- function(directory, contatto, mailer) {
   riga1 <- eseguita_row(
     applied_seal = sigillo_chiusa_assente, applied_entra_id = id_a,
     username = "", identity = "absent", applied_as = "absent",
-    request_status = "revoked",
-    contact_email = "mario.rossi@ospedale.example.org",
+    request_status = "revoked", contact_email = contatto,
     outcome = "data_error", outcome_detail = "DATO_RECAPITO_NON_IDENTIFICA"
   )
-  terzo <- giro(
+  giro(
     registro_con_log(
       record_json(
         riga1,
@@ -12431,7 +12548,7 @@ test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritt
       ),
       storia = c(
         list(cambio(
-          anna, "contact_email = 'mario.rossi@ospedale.example.org'",
+          anna, paste0("contact_email = '", contatto, "'"),
           timestamp = "2026-08-16 12:00"
         )),
         storia_chiusa_revocata()
@@ -12441,32 +12558,84 @@ test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritt
         creata_da_anna(id = "2", timestamp = "2026-08-16 09:05")
       )
     ),
-    istanza_che_revoca(), directory = directory_doppia(omonimo),
-    dry_run = FALSE, copy_to = "it@example.org", mailer = posta[["mailer"]],
-    at = "2026-08-17 05:00"
+    istanza_che_revoca(), directory = directory, dry_run = FALSE,
+    copy_to = "it@example.org", mailer = mailer, at = "2026-08-17 05:00"
   )
-  revocati_terzo <- revocati()
+}
+
+
+test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritto dal referente, si ferma per IT e non revoca il nome (C2, 0.31.0)", { # nolint: line_length_linter.
+  # eval
+  # The row of the test above after the referent did what the plain message
+  # of DATO_RECAPITO_NON_IDENTIFICA says: correct the contact, with the
+  # namesake's. Measured on the 0.30.2: the person resolved to the namesake,
+  # who holds the name granted, and the revocation took that name off the
+  # project, also an access the namesake held there by a request of his own
+  # (C2 of the review of the 0.30.2). Decided by [cl] for the 0.31.0, as
+  # the reviewer proposed: the person written resolves to an account other
+  # than the one the channel acted on, and the row stops for IT.
+  omonimo <- mario_b(officeLocation = "mario.rossi@ospedale.example.org")
+  giro_chiusa_revocata(directory_doppia(omonimo))
+  revocati()
+  posta <- posta_raccolta()
+  terzo <- giro_recapito_scritto(
+    directory_doppia(omonimo), "mario.rossi@ospedale.example.org",
+    posta[["mailer"]]
+  )
   mandate <- posta[["mandate"]]()
 
   # test
-  # A measure, taken on the 0.30.2 and pinned as observed, not a decision:
-  # the person now resolves to the namesake, who holds the name carried
-  # out, and the revocation takes that name off the project. Nothing is
-  # granted and nothing is created. On the test register the access taken
-  # off is the one the old login left, the namesake's own having none; an
-  # access the namesake held on the same project by a request of his own
-  # would go too. Hence the message of the stop sends the referent to IT
-  # instead (0.30.2).
-  expect_equal(esito_di(terzo, "1")[["outcome"]], "applied")
-  expect_equal(revocati_terzo, mario)
+  expect_equal(
+    esito_di(terzo, "1"),
+    list(outcome = "transport_error", detail = "TRASPORTO_ACCOUNT_DIVERSO")
+  )
+  expect_null(revocati())
+  expect_length(scritture(), 0L)
   expect_length(creazioni(), 0L)
+  # The door writes no name over the closure's: the register keeps the
+  # version the seal covers.
+  expect_false("1" %in% identita_scritte()[["record_id"]])
   expect_equal(
     esito_di(terzo, "2"),
     list(outcome = "data_error", detail = "DATO_RECAPITO_NON_IDENTIFICA")
   )
   expect_length(mandate, 1L)
-  expect_match(mandate[[1L]][["body"]], "Stato richiesto: revoked",
-               fixed = TRUE)
+  corpo <- mandate[[1L]][["body"]]
+  expect_equal(mandate[[1L]][["to"]], anna)
+  expect_equal(mandate[[1L]][["cc"]], "it@example.org")
+  expect_match(corpo, "Dettaglio: TRASPORTO_ACCOUNT_DIVERSO", fixed = TRUE)
+  expect_match(corpo, "Stato richiesto: revoked", fixed = TRUE)
+  expect_match(corpo, paste0("Eseguita per: ", mario, ","), fixed = TRUE)
+  expect_match(
+    corpo, "a un account diverso da quello a cui il canale aveva dato",
+    fixed = TRUE
+  )
+  expect_match(
+    corpo, "an account other than the one the channel had given", fixed = TRUE
+  )
+  expect_match(corpo, "Il canale non revoca", fixed = TRUE)
+  expect_match(corpo, "The channel does not revoke", fixed = TRUE)
+  expect_match(corpo, "questo non si risolve da solo", fixed = TRUE)
+  expect_match(corpo, "this one does not clear by itself", fixed = TRUE)
+  expect_no_match(corpo, "la riga torna in coda da sola", fixed = TRUE)
+})
+
+
+test_that("la riga revocata ferma sul recapito, col recapito corretto dello stesso account, revoca il nome come prima (C2, 0.31.0)", { # nolint: line_length_linter.
+  # eval
+  # The neighbour of the test above: the contact written is a new one of the
+  # account the channel acted on, which holds the name granted. A correction
+  # of the same person passes, and the revocation takes the name off the
+  # project, as before the 0.31.0.
+  stesso <- mario_a(officeLocation = "mario.rossi@nuovo.example.org")
+  terzo <- giro_recapito_scritto(
+    directory_doppia(stesso), "mario.rossi@nuovo.example.org", posta_accesa
+  )
+
+  # test
+  expect_equal(esito_di(terzo, "1")[["outcome"]], "applied")
+  expect_equal(revocati(), mario)
+  expect_length(creazioni(), 0L)
 })
 
 

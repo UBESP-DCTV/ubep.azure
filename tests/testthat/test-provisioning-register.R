@@ -4073,6 +4073,47 @@ test_that("lo stesso account, uno cancellato o una spazzata strana non danno cod
 })
 
 
+test_that("la persona scritta sulla riga chiusa che risolve su un altro account da' il codice per IT (C2, 0.31.0)", { # nolint: line_length_linter.
+  # test
+  diverso <- "TRASPORTO_ACCOUNT_DIVERSO"
+  expect_equal(
+    closed_account_change(nome_eseguito, id_a, spazzata(list(id = id_b))),
+    diverso
+  )
+  # The identifier compared as the sweep folds it.
+  expect_equal(
+    closed_account_change(
+      "Mario.Rossi@UBEP.unipd.it", toupper(id_a), spazzata(list(id = id_b))
+    ),
+    diverso
+  )
+  # The account of the identifier: a correction of the same person.
+  expect_equal(
+    closed_account_change(nome_eseguito, id_a, spazzata(list())), ""
+  )
+  # Nobody holding the name, two holding it, a holder with no identifier,
+  # no name: nothing.
+  expect_equal(
+    closed_account_change(
+      nome_eseguito, id_a,
+      spazzata(list(userPrincipalName = "altro@x.it", id = id_b))
+    ),
+    ""
+  )
+  expect_equal(
+    closed_account_change(
+      nome_eseguito, id_a, spazzata(list(id = id_b), list(id = id_a))
+    ),
+    ""
+  )
+  expect_equal(
+    closed_account_change(nome_eseguito, id_a, spazzata(list(id = ""))), ""
+  )
+  expect_equal(closed_account_change("", id_a, spazzata(list(id = id_b))), "")
+  expect_error(closed_account_change(nome_eseguito, "", spazzata(list())))
+})
+
+
 test_that("il riempimento prende l'account nato prima della fine del minuto del sigillo", { # nolint: line_length_linter.
   # eval
   # 2026-08-12 05:00 in Rome is 03:00 in UTC, summer time.
@@ -4199,6 +4240,22 @@ test_that("i codici dell'account vengono dopo la coppia e prima dell'identita' c
     pair_change(
       eseguiti, ora(), "giulia.verdi@ubep.unipd.it", FALSE, TRUE,
       account = "TRASPORTO_ACCOUNT_RINOMINATO"
+    )[["code"]],
+    "DATO_COPPIA_CAMBIATA"
+  )
+  # The code of the closed row revoked (C2, 0.31.0): after the pair, with
+  # the person rewritten.
+  expect_equal(
+    pair_change(
+      eseguiti, ora(), "mario.rossi@ubep.unipd.it", FALSE, TRUE,
+      revoked = TRUE, account = "TRASPORTO_ACCOUNT_DIVERSO"
+    ),
+    list(code = "TRASPORTO_ACCOUNT_DIVERSO", changed = "account")
+  )
+  expect_equal(
+    pair_change(
+      eseguiti, ora(), "giulia.verdi@ubep.unipd.it", FALSE, TRUE,
+      revoked = TRUE, account = "TRASPORTO_ACCOUNT_DIVERSO"
     )[["code"]],
     "DATO_COPPIA_CAMBIATA"
   )

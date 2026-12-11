@@ -1727,6 +1727,15 @@ log_value_as_register <- function(value, field) {
 #' - `TRASPORTO_ACCOUNT_RINOMINATO`: nobody carries the username carried out,
 #'   and the account carried out is on Entra under another one.
 #'
+#' One more for IT since the 0.31.0 (C2 of the review of the 0.30.2,
+#' decided on 2026-12-11), handed in the same way:
+#'
+#' - `TRASPORTO_ACCOUNT_DIVERSO`: on a closed row left revoked, with the
+#'   person rewritten, the person written resolves to the name granted, held
+#'   now by an account with another identifier. Revoked, the row would take
+#'   that account's name off the project, also an access of its own; the
+#'   caller says it (`closed_account_change()`).
+#'
 #' The identifier only adds stops: one that matches lets nothing through
 #' that the rest of this function stops.
 #'
@@ -1764,13 +1773,15 @@ log_value_as_register <- function(value, field) {
 #' @param revoked Whether the row asks for `revoked`.
 #' @param account What the identifier on Entra says, `""` when it says
 #'   nothing: `TRASPORTO_NOME_RIASSEGNATO` or `TRASPORTO_ACCOUNT_RINOMINATO`;
-#'   or `TRASPORTO_IDENTITA_CAMBIATA` for a row closed on a person gone from
+#'   `TRASPORTO_IDENTITA_CAMBIATA` for a row closed on a person gone from
 #'   Entra and set back to active, whose account the round cannot judge
-#'   (item 14 of the limits, 0.29.0).
+#'   (item 14 of the limits, 0.29.0); `TRASPORTO_ACCOUNT_DIVERSO` for a
+#'   closed row left revoked whose person written resolves to another
+#'   account (0.31.0).
 #'
-#' @return A list with `code`, one of the four codes or `""`, and `changed`,
+#' @return A list with `code`, one of the five codes or `""`, and `changed`,
 #'   which of `"server"`, `"project_id"` and `"person"` moved, or `"account"`
-#'   for the other three.
+#'   for the other four.
 #'
 #' @keywords internal
 pair_change <- function(executed, current, target, creating, rewritten,
@@ -1785,7 +1796,7 @@ pair_change <- function(executed, current, target, creating, rewritten,
     is.character(account), length(account) == 1L,
     account %in% c(
       "", "TRASPORTO_NOME_RIASSEGNATO", "TRASPORTO_ACCOUNT_RINOMINATO",
-      "TRASPORTO_IDENTITA_CAMBIATA"
+      "TRASPORTO_IDENTITA_CAMBIATA", "TRASPORTO_ACCOUNT_DIVERSO"
     )
   )
 
@@ -1911,6 +1922,71 @@ entra_account_change <- function(executed_username, believed_id, directory,
     return(nothing)
   }
   list(code = "TRASPORTO_ACCOUNT_RINOMINATO", upn = now)
+}
+
+
+#' Whether the person written on a closed row resolves to another account
+#'
+#' C2 of the review of the 0.30.2, decided on 2026-12-11 for the 0.31.0. A
+#' closed row, revoked when its person was gone from Entra and sealed under
+#' the empty name, left revoked with the person rewritten: the rule of the
+#' pair reads the name the channel granted on it, and a person written that
+#' resolves to another name stops on `DATO_COPPIA_CAMBIATA`. A person written
+#' that resolves to the same name passed, also when the name is held now by
+#' another account: the contact of a namesake who holds the name, written by
+#' the referent or by an import, and the revocation took that name off the
+#' project, also an access the namesake held there by a request of his own.
+#'
+#' The name the round would revoke is compared with the identifier the
+#' channel wrote at the first execution, `applied_entra_id`, against the
+#' sweep: held by one account with another identifier,
+#' `TRASPORTO_ACCOUNT_DIVERSO`, for IT, and the row does not revoke. Held by
+#' the account of the identifier, a correction of the same person, nothing:
+#' the revocation goes on as before. Nobody holding it, two accounts holding
+#' it, an account with no identifier: nothing, as in
+#' `entra_account_change()`.
+#'
+#' Pure: the caller asks only on a closed row left revoked, with the person
+#' rewritten, a name granted on it, a resolution that names an account and
+#' an identifier believed.
+#'
+#' @param resolved_username The username the resolution names now.
+#' @param believed_id The identifier believed, never empty.
+#' @param directory The sweep, as `directory_users()` returns it.
+#' @param folds The sweep folded, `directory_folds()`, made from
+#'   `directory`; by default folded here.
+#'
+#' @return `TRASPORTO_ACCOUNT_DIVERSO` or `""`.
+#'
+#' @keywords internal
+closed_account_change <- function(resolved_username, believed_id, directory,
+                                  folds = directory_folds(directory)) {
+  stopifnot(
+    is.character(resolved_username), length(resolved_username) == 1L,
+    is.character(believed_id), length(believed_id) == 1L,
+    !is.na(believed_id), nzchar(trimws(believed_id)),
+    is.data.frame(directory)
+  )
+
+  name <- identity_normalize(resolved_username)
+  if (is.na(name) || !nzchar(name)) {
+    return("")
+  }
+  stopifnot(
+    "closed_account_change(): folds made from another directory" =
+      identical(folds[["directory"]], directory)
+  )
+  upns <- folds[["upns"]]
+  ids <- folds[["ids"]]
+  holders <- which(!is.na(upns) & upns == name)
+  if (length(holders) != 1L || is.na(ids[[holders]]) ||
+        !nzchar(ids[[holders]])) {
+    return("")
+  }
+  if (ids[[holders]] == identity_normalize(believed_id)) {
+    return("")
+  }
+  "TRASPORTO_ACCOUNT_DIVERSO"
 }
 
 

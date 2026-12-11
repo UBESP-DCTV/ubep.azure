@@ -1,3 +1,93 @@
+# ubep.azure 0.31.0
+
+The welcome message carries the work instruction on the first sign-in
+(UBEP-WI_004b, version 01.00) as an attachment, in Italian and in English.
+
+* **The welcome attaches the two PDFs.** Since 2026-12-10 the "anyone" links
+  of SharePoint and OneDrive expire after at most 180 days, and a person who
+  has just received the welcome has no account yet to open an internal link;
+  an attachment does not expire and asks for no sign-in. The welcome now has
+  `attachments` (`mail_welcome_message()`): "Istruzioni primo accesso REDCap
+  (UBEP-WI_004b 01.00).pdf" and "REDCap first access instructions
+  (UBEP-WI_004b 01.00).pdf", `application/pdf`. The files are in
+  `inst/extdata/benvenuto/`, and the approved version is fixed in the code
+  (`mail_welcome_attachments()`: file, name in the message, type and SHA-256).
+  A sentence per language, apart from the steps of the first sign-in (which
+  stay three), says they are attached: "In allegato trovi le istruzioni del
+  primo accesso (UBEP-WI_004b), in italiano e in inglese." and "Attached
+  you'll find the first access instructions (UBEP-WI_004b), in Italian and
+  English." The other messages carry nothing.
+
+* **`mail_send()` takes `attachments`.** A list of `path`, `name` and `type`;
+  each file is read as bytes and sent as base64 with `disposition:
+  "attachment"`. A file that is missing, or is there and cannot be read,
+  stops the send with an error that names the attachment
+  (`mail_attachment_json()`). Without attachments the JSON body for the mail
+  service is the one of before, with no key `attachments`. The contract of
+  the mailer becomes `function(to, cc, subject, body, attachments = NULL)`:
+  `mail_round()` passes `attachments` only with the welcome, also when the
+  post is redirected, and leaves it out of every other call. The runner of
+  the channel (`dev/runner-canale.R`) takes it in its closure and forwards it
+  to `mail_send()`; the one of the report (`dev/runner-rapporto.R`) sends no
+  attachment and stays as it was.
+
+* **The round of the channel checks the attachments before it starts.** With
+  the post on, `dev/runner-canale.R` calls `mail_welcome_attachments_check()`
+  before reading any secret, creating any account or writing the record of
+  the round: the two files have to be in the installed package with the
+  approved SHA-256, or the runner stops and names the file, also one that is
+  there and cannot be read. A welcome that is lost is not sent again, and an
+  account born without its instructions costs more than a round that did not
+  run, which the alarm on absence reports.
+
+* **The round does not create anybody with a mailer that cannot carry the
+  welcome.** Before the first creation `provisioning_reconcile()` asks that
+  the mailer take `attachments` (or `...`) and that the two files be the
+  approved ones. If not, it creates nobody and the round's errors carry
+  `TRASPORTO_CREAZIONE_SENZA_POSTA`, the code of a post that is off: the
+  outcomes and the access messages leave, the rows wait for the next round,
+  and the runner exits with status 1 as it does for that code. Without it a
+  package of this version with the runner of the previous one created the
+  accounts and then died on the first welcome (`unused argument`), losing
+  welcome and key.
+
+* **An attachment that goes away during the round loses the welcome, not the
+  round.** When a file is missing or cannot be read as the welcome leaves,
+  after the check before the first creation (a package reinstalled while the
+  round runs), `mail_round()` counts that welcome lost,
+  `POSTA_BENVENUTO_PERSO`, and writes the error, with the file's name, to the
+  journal; the key and the messages after it leave, and the round writes its
+  record. Before, the round stopped in the mail step, after the accounts were
+  born, with their keys unsent. `mail_send()` called on its own still stops.
+
+* **The order of installation.** Package and runner are installed together,
+  with the timer stopped. If not: the new package with the old runner creates
+  nobody (code `TRASPORTO_CREAZIONE_SENZA_POSTA`), and the rows wait; the new
+  runner with the old package stops at the start, on the check that the old
+  package does not have, and the alarm on absence rings. In neither case does
+  an account exist without its welcome.
+
+* **A closed row revoked no longer revokes a namesake's username, when it
+  carries the identifier of its account.** A row revoked and closed when its
+  person was gone from Entra, left revoked, with the contact rewritten (by
+  the referent, after the stop on `DATO_RECAPITO_NON_IDENTIFICA`, or by an
+  import) so that the person resolves to the name granted, held now by
+  another account: up to the
+  0.30.2 the round revoked that name, taking off the project also an access
+  the new holder had there by a request of his own (C2 of the review of the
+  0.30.2). The round now compares the account that holds the name with
+  `applied_entra_id` (`closed_account_change()`): another identifier stops
+  the row on `TRASPORTO_ACCOUNT_DIVERSO`, `transport_error`, before the
+  instances are asked, and the message sends the owner and IT, in copy, to
+  IT's procedure: do not edit the row nor change the contact again; IT takes
+  the old login off the project by hand and deletes the row. The account of
+  the identifier, a correction of the same person, revokes as before; another
+  name is still `DATO_COPPIA_CAMBIATA`; a closed row left as it was, and one
+  that never granted a name, are judged as before. Without an identifier
+  believed (a row the channel never wrote one for, as one closed before the
+  0.27.0, or a log that cannot say it) the round cannot tell the two
+  accounts apart, and the row revokes as before.
+
 # ubep.azure 0.30.2
 
 The ready text in the message with the key now says what the work

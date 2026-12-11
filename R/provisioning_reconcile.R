@@ -158,7 +158,11 @@
 #' `TRASPORTO_IDENTITA_CAMBIATA`, for IT, with a paragraph of its own in the
 #' message. Left revoked with the person rewritten, the rule of the pair
 #' reads the name granted too, and the row stops on `DATO_COPPIA_CAMBIATA`
-#' instead of revoking the person written, whom it never served.
+#' instead of revoking the person written, whom it never served. Since the
+#' 0.31.0 (C2 of the review of the 0.30.2), a person written that resolves
+#' to the name granted, held now by an account with another identifier than
+#' `applied_entra_id`, stops the row on `TRASPORTO_ACCOUNT_DIVERSO`, for IT,
+#' instead of revoking that account's name (`closed_account_change()`).
 #'
 #' **The oldest row of a pair keeps it whether the round serves it or not.**
 #' A row the round stops (held, blind, on its identity, on a pair that moved)
@@ -277,13 +281,19 @@
 #'   carries it, for the dictionary comparison. `NULL` compares the other
 #'   fields and declares the substitution.
 #' @param dry_run Whether to simulate. Defaults to `TRUE`.
-#' @param mailer `function(to, cc, subject, body)` returning `ok` and `errors`,
-#'   or `NULL` for no post. With no post the round writes what changed and
-#'   sends nothing, as it did before the post existed, and it **creates
-#'   nobody**, even when it writes: the key an account is born with leaves by
-#'   the post and by no other road, so a creation without it would leave an
-#'   account whose key nobody holds. The row waits, and the round's errors
-#'   carry `TRASPORTO_CREAZIONE_SENZA_POSTA`.
+#' @param mailer `function(to, cc, subject, body, attachments = NULL)`
+#'   returning `ok` and `errors`, or `NULL` for no post. `attachments`, the
+#'   files of a message that carries any, comes with the welcome only. With
+#'   no post the round writes what changed and sends nothing, as it did
+#'   before the post existed, and it **creates nobody**, even when it
+#'   writes: the key an account is born with leaves by the post and by no
+#'   other road, so a creation without it would leave an account whose key
+#'   nobody holds. The row waits, and the round's errors
+#'   carry `TRASPORTO_CREAZIONE_SENZA_POSTA`. The same holds for a mailer
+#'   that takes neither `attachments` nor `...` (a runner older than the
+#'   package), and for a welcome whose attachments are missing or not the
+#'   approved ones (`mail_welcome_attachments_check()`): the welcome would
+#'   fail after the account was born, and with it the key.
 #' @inheritParams mail_round
 #' @param approvers The IT accounts whose approval of a change counts on any
 #'   row, as REDCap usernames. Read by the runner from the machine and empty
@@ -1250,9 +1260,28 @@ provisioning_reconcile <- function(register_url,
     # person written: a closed row left as it was revokes as before, the
     # account of its identifier renamed included (V1 of the review).
     pair <- executed_pair[[i]]
-    if (closed[[i]] && revoked_rows[[i]] && !isFALSE(rewritten) &&
-          length(granted_closed[[i]]) > 0L) {
+    closed_rewritten <- closed[[i]] && revoked_rows[[i]] &&
+      !isFALSE(rewritten) && length(granted_closed[[i]]) > 0L
+    if (closed_rewritten) {
       pair[["username"]] <- granted_closed[[i]][[1L]]
+    }
+    # The person written resolves to the name granted, held now by another
+    # account than the one the channel acted on: often a namesake, whose
+    # contact the referent wrote after the stop on
+    # `DATO_RECAPITO_NON_IDENTIFICA`. Revoked, the row would take his name
+    # off the project, also an access of his own; it stops for IT instead (C2
+    # of the review of the 0.30.2, decided on 2026-12-11). Another name is
+    # still `DATO_COPPIA_CAMBIATA`, which `pair_change()` puts first; the
+    # account of the identifier, a correction of the same person, revokes as
+    # before. With no identifier believed the round cannot tell, and the row
+    # goes on as before.
+    account <- entra[[i]][["code"]]
+    believed_id <- entra_believed[[i]]
+    if (closed_rewritten && !nzchar(account) && resolvable[[i]] &&
+          !is.na(believed_id) && nzchar(believed_id)) {
+      account <- closed_account_change(
+        resolved_names[[i]], believed_id, sweep[["users"]], folds = folds
+      )
     }
     change <- pair_change(
       pair, register[i, , drop = FALSE],
@@ -1260,7 +1289,7 @@ provisioning_reconcile <- function(register_url,
       creating = (creating[[i]] && !unheard[[i]]) || reborn[[i]],
       rewritten = rewritten,
       revoked = revoked_rows[[i]],
-      account = entra[[i]][["code"]]
+      account = account
     )
     # The pair the message names: on a closed row, the name granted on it in
     # every stop (M1 of the design of the 0.29.0), where the closure left the
@@ -2277,7 +2306,27 @@ provisioning_reconcile <- function(register_url,
     record_ids[unchecked_births], "transport_error",
     detail = "TRASPORTO_NOME_NON_VERIFICATO"
   )
-  unposted <- !dry_run && is.null(mailer) && length(creatable) > 0L
+
+  # A post that cannot carry the welcome is no post: the welcome of a creation
+  # has attachments, and a mailer of the previous contract (a runner in
+  # `/opt` that the package has outrun) dies on the first one, after the
+  # account is born, taking the welcome and the key with it. The mailer has
+  # to take `attachments` (or `...`), and the files have to be the approved
+  # ones, asked again here and not only when the runner starts. Otherwise the
+  # round creates nobody and says so as it does for a post that is off; which
+  # file stopped it goes to the journal, since the code does not say.
+  welcome_ready <- function() {
+    !is.null(mailer) &&
+      any(c("attachments", "...") %in% names(formals(mailer))) &&
+      isTRUE(tryCatch(
+        mail_welcome_attachments_check(),
+        error = function(e) {
+          message(conditionMessage(e))
+          FALSE
+        }
+      ))
+  }
+  unposted <- !dry_run && length(creatable) > 0L && !welcome_ready()
 
   # One creation per name in a round, `creation_shares()`. The resolution
   # found the name free for every row that waits for it, and a second POST of

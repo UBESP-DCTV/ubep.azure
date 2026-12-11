@@ -350,7 +350,11 @@ mail_outcome_message <- function(row) {
   identita_cambiata <- "TRASPORTO_IDENTITA_CAMBIATA" %in% nomi_codici
   riassegnato <- "TRASPORTO_NOME_RIASSEGNATO" %in% nomi_codici
   rinominato <- "TRASPORTO_ACCOUNT_RINOMINATO" %in% nomi_codici
-  cambiato <- identita_cambiata || riassegnato || rinominato
+  # And, since the 0.31.0, a closed row revoked whose person written resolves
+  # to the name granted, held by another account (C2 of the review of the
+  # 0.30.2).
+  diverso <- "TRASPORTO_ACCOUNT_DIVERSO" %in% nomi_codici
+  cambiato <- identita_cambiata || riassegnato || rinominato || diverso
   # A closed row revoked (set back to active and revoked again, or left
   # revoked and edited), stopped because its contact does not identify the
   # person (0.30.2, decided on 2026-12-03): another account with the same
@@ -915,6 +919,61 @@ mail_outcome_message <- function(row) {
     list(it = NULL, en = NULL)
   }
 
+  # The same row once the contact was changed anyway, or by an import (C2 of
+  # the review of the 0.30.2, decided on 2026-12-11): the person written
+  # resolves to the name granted, held now by another account, and the round
+  # does not revoke it. The way out is IT's, as above.
+  account_diverso <- if (diverso) {
+    list(
+      it = c(
+        "",
+        paste0(
+          "Questa riga era stata revocata e chiusa quando la persona non era ",
+          "piu' su Entra. Revocata, si giudica sulla persona che nomina: ",
+          "nella riga la persona e' stata cambiata, e ora corrisponde su ",
+          "Entra a un account diverso da quello a cui il canale aveva dato ",
+          "l'accesso, con lo stesso nome utente, di solito un omonimo. Il ",
+          "canale non revoca: toglierebbe dal progetto il nome utente di ",
+          "quell'account, anche un accesso suo. Sull'istanza non e' cambiato ",
+          "niente, e la riga resta ferma."
+        ),
+        paste0(
+          "Eseguita per: ", eseguita[["username"]], ", su ",
+          eseguita[["server"]], ", progetto ", eseguita[["project_id"]], "."
+        ),
+        paste0(
+          "Non modificare la riga e non cambiare di nuovo il recapito: IT ",
+          "verifica l'account su Entra, toglie a mano il vecchio login dal ",
+          "progetto, se c'e' ancora, e cancella la riga."
+        )
+      ),
+      en = c(
+        "",
+        paste0(
+          "This row had been revoked and closed when the person was no longer ",
+          "on Entra. Revoked, it is judged on the person it names: the person ",
+          "in the row was changed, and now matches on Entra an account other ",
+          "than the one the channel had given the access to, with the same ",
+          "username, usually a namesake. The channel does not revoke: it ",
+          "would take that account's username off the project, an access of ",
+          "its own included. Nothing has changed on the instance, and the row ",
+          "stays stopped."
+        ),
+        paste0(
+          "Applied for: ", executed[["username"]], ", on ",
+          executed[["server"]], ", project ", executed[["project_id"]], "."
+        ),
+        paste0(
+          "Do not edit the row and do not change the contact again: IT checks ",
+          "the account on Entra, takes the old login off the project by hand, ",
+          "if it is still there, and deletes the row."
+        )
+      )
+    )
+  } else {
+    list(it = NULL, en = NULL)
+  }
+
   # A collision is the one data error whose answer is not a correction:
   # when the account that holds the composed name is somebody else, the
   # referent answers by pasting the proposal into `distinct_username`, and
@@ -1314,6 +1373,7 @@ mail_outcome_message <- function(row) {
     nome_riassegnato[["it"]],
     account_rinominato[["it"]],
     recapito_omonimo[["it"]],
+    account_diverso[["it"]],
     "",
     paste0(
       if (recapito_chiusa) {
@@ -1382,6 +1442,7 @@ mail_outcome_message <- function(row) {
     nome_riassegnato[["en"]],
     account_rinominato[["en"]],
     recapito_omonimo[["en"]],
+    account_diverso[["en"]],
     "",
     paste0(
       if (recapito_chiusa) {
@@ -1628,6 +1689,104 @@ mail_has_deadline <- function(deadline) {
 }
 
 
+#' The attachments the welcome carries, as approved
+#'
+#' The work instruction on the first sign-in (UBEP-WI_004b, version 01.00), in
+#' Italian and in English, as PDF. They sit in `inst/extdata/benvenuto/`, and
+#' this is where the approved version is fixed: the file in the package, the
+#' name the recipient sees, the media type and the SHA-256 of the bytes.
+#' Another version of the document is another file, another name here and
+#' another hash, in the same commit as the change to the test that repeats
+#' them.
+#'
+#' @param dir The folder the files are looked for in; the installed package's
+#'   `extdata/benvenuto` by default.
+#'
+#' @return A list of attachments, each a list with `file`, `path`, `name`,
+#'   `type` and `sha256`; `path` is where the file is expected, whether or not
+#'   it is there (`mail_welcome_attachments_check()` says that).
+#'
+#' @keywords internal
+mail_welcome_attachments <- function(
+  dir = system.file("extdata", "benvenuto", package = "ubep.azure")
+) {
+  approvati <- list(
+    list(
+      file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP.pdf",
+      name = "Istruzioni primo accesso REDCap (UBEP-WI_004b 01.00).pdf",
+      type = "application/pdf",
+      sha256 = paste0(
+        "9cf016b5aece11f7a144bd74d11229d7ee1e6c489eadfc94f7be84c213acbe62"
+      )
+    ),
+    list(
+      file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP-EN.pdf",
+      name = "REDCap first access instructions (UBEP-WI_004b 01.00).pdf",
+      type = "application/pdf",
+      sha256 = paste0(
+        "db83e4121157a8d3794ee15096d0de90cd638e5579304758cd5fa18d5505a370"
+      )
+    )
+  )
+  lapply(approvati, function(allegato) {
+    allegato[["path"]] <- file.path(dir, allegato[["file"]])
+    allegato
+  })
+}
+
+
+#' Check that the welcome's attachments are there and are the approved ones
+#'
+#' Every approved file has to exist and to have the approved SHA-256. It
+#' stops at the first that does not, naming the file, so that the runner can
+#' refuse to start a round: an account born without its instructions costs
+#' more than a round that did not run.
+#'
+#' @inheritParams mail_welcome_attachments
+#'
+#' @return `TRUE`, invisibly, or an error.
+#'
+#' @keywords internal
+mail_welcome_attachments_check <- function(
+  dir = system.file("extdata", "benvenuto", package = "ubep.azure")
+) {
+  for (allegato in mail_welcome_attachments(dir)) {
+    if (!file.exists(allegato[["path"]])) {
+      stop(
+        "allegato del benvenuto mancante: ", allegato[["file"]], ".",
+        call. = FALSE
+      )
+    }
+    # A file that is there and cannot be read stops naming the file, as
+    # `mail_attachment_json()` does: `readBin()` alone says "cannot open the
+    # connection", and the runner would repeat it without the file.
+    bytes <- tryCatch(
+      readBin(
+        allegato[["path"]], what = "raw", n = file.size(allegato[["path"]])
+      ),
+      error = function(e) NULL,
+      warning = function(w) NULL
+    )
+    if (is.null(bytes)) {
+      stop(
+        "allegato del benvenuto non leggibile: ", allegato[["file"]], ".",
+        call. = FALSE
+      )
+    }
+    trovato <- unclass(as.character(openssl::sha256(bytes)))
+    if (!identical(trovato, allegato[["sha256"]])) {
+      stop(
+        "allegato del benvenuto diverso dall'approvato: ", allegato[["file"]],
+        " (sha256 trovato ", trovato, ", approvato ", allegato[["sha256"]],
+        ").",
+        call. = FALSE
+      )
+    }
+  }
+  invisible(TRUE)
+}
+
+
 #' Tell a person an account now exists for them, and what stands in the way
 #'
 #' It carries no way in, and that is the decision rather than an omission:
@@ -1663,6 +1822,13 @@ mail_has_deadline <- function(deadline) {
 #' 2026-11-25): the items stay three, as in the work instruction on the
 #' first sign-in.
 #'
+#' After the items, in a sentence of their own and in each language, it says
+#' that the work instruction on the first sign-in (UBEP-WI_004b) is attached,
+#' in Italian and in English (0.31.0): the files are `attachments` of the
+#' result, and the sentence is not one of the steps. An attachment does not
+#' expire and asks for no sign-in, which a link to the shared drive does not
+#' offer a person who has no account yet.
+#'
 #' @param row One register row as a list.
 #' @param upn The account's user principal name, as created.
 #' @param url The address the row's instance opens at, from
@@ -1671,7 +1837,9 @@ mail_has_deadline <- function(deadline) {
 #'   `mail_first_signin_deadline()`; `NULL`, `NA` or empty leaves the lines
 #'   out.
 #'
-#' @return A list with `subject` and `body`.
+#' @return A list with `subject`, `body` and `attachments`: the two files of
+#'   the work instruction on the first sign-in, as
+#'   `mail_welcome_attachments()` fixes them (`path`, `name`, `type`).
 #'
 #' @keywords internal
 mail_welcome_message <- function(row, upn, url = NULL, deadline = NULL) {
@@ -1783,6 +1951,11 @@ mail_welcome_message <- function(row, upn, url = NULL, deadline = NULL) {
     "- compilare il modulo con i tuoi dati di base.",
     "- confermare in REDCap il tuo indirizzo di posta seguendo un link.",
     "",
+    paste0(
+      "In allegato trovi le istruzioni del primo accesso (UBEP-WI_004b), in ",
+      "italiano e in inglese."
+    ),
+    "",
     contatto[["it"]]
   )
 
@@ -1808,12 +1981,21 @@ mail_welcome_message <- function(row, upn, url = NULL, deadline = NULL) {
     "- fill in the basic user information form.",
     "- confirm your e-mail address in REDCap by following a link.",
     "",
+    paste0(
+      "Attached you'll find the first access instructions (UBEP-WI_004b), ",
+      "in Italian and English."
+    ),
+    "",
     contatto[["en"]]
   )
 
   list(
     subject = paste0("Il tuo account UBEP / Your UBEP account: ", upn),
-    body = paste(c(it, "", "---", "", en), collapse = "\n")
+    body = paste(c(it, "", "---", "", en), collapse = "\n"),
+    attachments = lapply(
+      mail_welcome_attachments(),
+      function(allegato) allegato[c("path", "name", "type")]
+    )
   )
 }
 
@@ -2404,6 +2586,62 @@ mail_timeouts <- function() {
 }
 
 
+#' One attachment, as the mail service takes it
+#'
+#' The file is read here, as bytes, and sent as base64 without line breaks.
+#' A file that is not there, or is there and cannot be read, is a programming
+#' or installation fault, not an outcome of the post: the call stops with an
+#' error that names the attachment the recipient would have seen, and nothing
+#' is sent for that message. `mail_send()` lets the error through. In a round
+#' that creates accounts the files are checked right before the first creation
+#' (`mail_welcome_attachments_check()`), so this stop needs a file that
+#' disappears or becomes unreadable in between; when it happens `mail_round()`
+#' catches it: that welcome is counted lost (`POSTA_BENVENUTO_PERSO`), the
+#' error goes to the journal, and the key and the messages after it leave.
+#'
+#' @param attachment A list with `path`, `name` and `type`.
+#'
+#' @return A list for the `attachments` array of the JSON.
+#'
+#' @keywords internal
+mail_attachment_json <- function(attachment) {
+  stopifnot(
+    is.list(attachment),
+    is.character(attachment[["path"]]), length(attachment[["path"]]) == 1L,
+    is.character(attachment[["name"]]), length(attachment[["name"]]) == 1L,
+    nzchar(attachment[["name"]]),
+    is.character(attachment[["type"]]), length(attachment[["type"]]) == 1L,
+    nzchar(attachment[["type"]])
+  )
+  path <- attachment[["path"]]
+  if (is.na(path) || !file.exists(path)) {
+    stop(
+      "allegato non trovato: ", attachment[["name"]], " (",
+      basename(path), ").",
+      call. = FALSE
+    )
+  }
+  bytes <- tryCatch(
+    readBin(path, what = "raw", n = file.size(path)),
+    error = function(e) NULL,
+    warning = function(w) NULL
+  )
+  if (is.null(bytes)) {
+    stop(
+      "allegato non leggibile: ", attachment[["name"]], " (",
+      basename(path), ").",
+      call. = FALSE
+    )
+  }
+  list(
+    content = openssl::base64_encode(bytes),
+    filename = attachment[["name"]],
+    type = attachment[["type"]],
+    disposition = "attachment"
+  )
+}
+
+
 #' Hand one message to the mail service
 #'
 #' REDCap on the register's instance does not send over SMTP: it sends through
@@ -2430,6 +2668,11 @@ mail_timeouts <- function() {
 #' @param subject,body The composed message.
 #' @param cc Optional address in copy.
 #' @param reply_to Optional address replies should reach.
+#' @param attachments `NULL` for none, or a list of attachments, each a list
+#'   with `path` (the file, read as bytes), `name` (the file name the
+#'   recipient sees) and `type` (its media type). They go in the JSON as
+#'   base64 with `disposition = "attachment"`. Without any, the body is the
+#'   one this function sent before attachments existed: no key `attachments`.
 #'
 #' @return A list with `ok` and `errors`.
 #'
@@ -2440,13 +2683,15 @@ mail_send <- function(api_key,
                       subject,
                       body,
                       cc = NULL,
-                      reply_to = NULL) {
+                      reply_to = NULL,
+                      attachments = NULL) {
   stopifnot(
     is.character(api_key), length(api_key) == 1L, nzchar(api_key),
     is.character(from), length(from) == 1L, nzchar(from),
     is.character(to), length(to) >= 1L, all(!is.na(to) & nzchar(to)),
     is.character(subject), length(subject) == 1L,
-    is.character(body), length(body) == 1L
+    is.character(body), length(body) == 1L,
+    is.null(attachments) || is.list(attachments)
   )
 
   destinatari <- list(to = lapply(to, function(address) list(email = address)))
@@ -2462,6 +2707,11 @@ mail_send <- function(api_key,
   )
   if (!is.null(reply_to) && nzchar(reply_to)) {
     payload[["reply_to"]] <- list(email = reply_to)
+  }
+  if (length(attachments) > 0L) {
+    payload[["attachments"]] <- unname(
+      lapply(attachments, mail_attachment_json)
+    )
   }
 
   # Same shape as `module_call()`, and for the same reasons: a transport that
@@ -2595,7 +2845,11 @@ mail_redirect_note <- function(body, to, cc) {
 #'   `credential` and `created_at`, the moment the account was born, from
 #'   which the welcome and the key count the first sign-in. Without it the
 #'   two messages leave without the date.
-#' @param mailer `function(to, cc, subject, body)` returning `ok` and `errors`.
+#' @param mailer `function(to, cc, subject, body, attachments = NULL)`
+#'   returning `ok` and `errors`. `attachments` is passed only with the
+#'   welcome, as the message carries it, and is left out of every other call
+#'   (a mailer that does not take it still serves every other message); it
+#'   goes also when the post is redirected.
 #' @param dry_run When `TRUE` nothing is sent and every row comes back
 #'   writable -- the round behaves as it did before this file existed.
 #' @param redirect_to One address replacing every recipient, for a field test.
@@ -2720,7 +2974,36 @@ mail_round <- function(changed,
       cc <- NULL
       to <- redirect_to
     }
-    mailer(to = to, cc = cc, subject = message[["subject"]], body = corpo)
+    # The attachments of the message, if it carries any, and only then: the
+    # welcome has them and nothing else does, redirected or not.
+    allegati <- message[["attachments"]]
+    if (length(allegati) > 0L) {
+      # A send with attachments reads files, and a file can go away or turn
+      # unreadable after the check before the first creation (a package
+      # reinstalled while the round runs). `mail_send()` stops on it, and
+      # here that stop would end the round after the accounts were born,
+      # with the key of this person and of those after unsent and no record.
+      # So it is a message that did not leave: the welcome is counted lost,
+      # the key goes, and the error, naming the file, goes to the journal.
+      # Only here: the welcome is the one message that reads files, and a
+      # stop in any other send is a fault of the code that has to surface.
+      # The code below stays inside the round: the welcome's failure reaches
+      # the record as `POSTA_BENVENUTO_PERSO`, whatever the send said.
+      tryCatch(
+        mailer(
+          to = to, cc = cc, subject = message[["subject"]], body = corpo,
+          attachments = allegati
+        ),
+        error = function(e) {
+          message(
+            "Il benvenuto non e' partito: ", conditionMessage(e)
+          )
+          list(ok = FALSE, errors = "POSTA_ALLEGATI_NON_INVIATI")
+        }
+      )
+    } else {
+      mailer(to = to, cc = cc, subject = message[["subject"]], body = corpo)
+    }
   }
 
   errori <- character()

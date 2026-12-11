@@ -121,6 +121,19 @@ if (POSTA && !nzchar(POSTA_COPIA)) {
   )
 }
 
+# Il benvenuto parte con le istruzioni del primo accesso in allegato, e un
+# benvenuto perso non si ritenta: un account nato senza le istruzioni costa
+# piu' di un giro saltato. Prima di qualunque segreto, di qualunque account e
+# del record del giro, quindi, i due file installati devono esserci e avere lo
+# sha256 approvato; se no ci si ferma qui, con il nome del file, e il giro
+# mancato lo vede l'allarme sull'assenza.
+if (POSTA) {
+  tryCatch(
+    ubep.azure:::mail_welcome_attachments_check(),
+    error = function(e) stop(conditionMessage(e), call. = FALSE)
+  )
+}
+
 # Senza l'utenza del canale il pacchetto non crede a nessuna scrittura di
 # owned_by e nessuna riga passa: un giro che la dimenticasse terrebbe ogni
 # riga al suo creatore senza dirlo.
@@ -245,10 +258,10 @@ registro_token <- segreto_da_keyvault(registro[["segreto"]], token)
 # restare com'e' -- la credenziale non esce dalla funzione che la genera.
 mailer <- if (POSTA) {
   chiave <- segreto_da_keyvault(registro[["segreto_posta"]], token)
-  function(to, cc, subject, body) {
+  function(to, cc, subject, body, attachments = NULL) {
     ubep.azure:::mail_send(
       api_key = chiave, from = POSTA_DA, to = to, subject = subject,
-      body = body, cc = cc,
+      body = body, cc = cc, attachments = attachments,
       reply_to = if (nzchar(POSTA_RISPOSTE)) POSTA_RISPOSTE else NULL
     )
   }

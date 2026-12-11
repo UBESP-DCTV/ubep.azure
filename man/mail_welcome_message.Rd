@@ -19,7 +19,9 @@ mail_welcome_message(row, upn, url = NULL, deadline = NULL)
 out.}
 }
 \value{
-A list with \code{subject} and \code{body}.
+A list with \code{subject}, \code{body} and \code{attachments}: the two files of
+the work instruction on the first sign-in, as
+\code{mail_welcome_attachments()} fixes them (\code{path}, \code{name}, \code{type}).
 }
 \description{
 It carries no way in, and that is the decision rather than an omission:
@@ -55,5 +57,12 @@ the person's own that Entra asks for after Authenticator, to recover the
 password, is said in the first item, with the second factor (decided on
 2026-11-25): the items stay three, as in the work instruction on the
 first sign-in.
+
+After the items, in a sentence of their own and in each language, it says
+that the work instruction on the first sign-in (UBEP-WI_004b) is attached,
+in Italian and in English (0.31.0): the files are \code{attachments} of the
+result, and the sentence is not one of the steps. An attachment does not
+expire and asks for no sign-in, which a link to the shared drive does not
+offer a person who has no account yet.
 }
 \keyword{internal}
