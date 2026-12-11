@@ -4356,7 +4356,7 @@ nascita_con_allegati <- function(redirect_to = NULL) {
   posta <- raccoglitore()
   nati <- list(list(
     record_id = "16", upn = "sara@ubep.unipd.it",
-    credential = finti[["parola"]]
+    credential = finti[["parola"]] # nolint: object_usage_linter.
   ))
   mail_round(
     registro[0, colonne_cambiate, drop = FALSE], registro, born = nati,

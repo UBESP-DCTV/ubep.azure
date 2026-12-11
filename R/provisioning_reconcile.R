@@ -279,11 +279,12 @@
 #' @param dry_run Whether to simulate. Defaults to `TRUE`.
 #' @param mailer `function(to, cc, subject, body, attachments = NULL)`
 #'   returning `ok` and `errors`, or `NULL` for no post. `attachments`, the
-#'   files of a message that carries any, comes with the welcome only. With no post the round writes what changed and
-#'   sends nothing, as it did before the post existed, and it **creates
-#'   nobody**, even when it writes: the key an account is born with leaves by
-#'   the post and by no other road, so a creation without it would leave an
-#'   account whose key nobody holds. The row waits, and the round's errors
+#'   files of a message that carries any, comes with the welcome only. With
+#'   no post the round writes what changed and sends nothing, as it did
+#'   before the post existed, and it **creates nobody**, even when it
+#'   writes: the key an account is born with leaves by the post and by no
+#'   other road, so a creation without it would leave an account whose key
+#'   nobody holds. The row waits, and the round's errors
 #'   carry `TRASPORTO_CREAZIONE_SENZA_POSTA`.
 #' @inheritParams mail_round
 #' @param approvers The IT accounts whose approval of a change counts on any

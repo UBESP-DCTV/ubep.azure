@@ -342,7 +342,9 @@ test_that("con la posta accesa il giro verifica gli allegati prima di creare", {
   expect_match(righe[[verifica - 2L]], "if (POSTA) {", fixed = TRUE)
   # It stops the runner: the error is not caught and let go on.
   intorno <- paste(righe[(verifica - 2L):(verifica + 4L)], collapse = "\n")
-  expect_match(intorno, "stop(conditionMessage(e), call. = FALSE)", fixed = TRUE)
+  expect_match(
+    intorno, "stop(conditionMessage(e), call. = FALSE)", fixed = TRUE
+  )
 })
 
 

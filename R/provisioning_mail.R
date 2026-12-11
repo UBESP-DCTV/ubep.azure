@@ -1647,7 +1647,8 @@ mail_has_deadline <- function(deadline) {
 #'
 #' @keywords internal
 mail_welcome_attachments <- function(
-    dir = system.file("extdata", "benvenuto", package = "ubep.azure")) {
+  dir = system.file("extdata", "benvenuto", package = "ubep.azure")
+) {
   approvati <- list(
     list(
       file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP.pdf",
@@ -1686,7 +1687,8 @@ mail_welcome_attachments <- function(
 #'
 #' @keywords internal
 mail_welcome_attachments_check <- function(
-    dir = system.file("extdata", "benvenuto", package = "ubep.azure")) {
+  dir = system.file("extdata", "benvenuto", package = "ubep.azure")
+) {
   for (allegato in mail_welcome_attachments(dir)) {
     if (!file.exists(allegato[["path"]])) {
       stop(
