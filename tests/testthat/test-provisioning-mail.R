@@ -4351,6 +4351,28 @@ test_that("mail_send non parte con un allegato che non c'e'", {
 })
 
 
+test_that("mail_send nomina l'allegato che esiste ma non si legge", {
+  # eval
+  # A folder where the file should be: it exists, and reading it fails with a
+  # message that names no attachment.
+  cartella <- withr::local_tempdir()
+  esito <- tryCatch(
+    mail_send(
+      api_key = finti[["chiave"]], from = "mittente@example.org",
+      to = "uno@example.org", subject = "oggetto", body = "corpo",
+      attachments = list(list(
+        path = cartella, name = "illeggibile.pdf", type = "application/pdf"
+      ))
+    ),
+    error = function(e) conditionMessage(e)
+  )
+
+  # test
+  expect_type(esito, "character")
+  expect_match(esito, "illeggibile.pdf", fixed = TRUE)
+})
+
+
 nascita_con_allegati <- function(redirect_to = NULL) {
   registro <- registro_di_prova()
   posta <- raccoglitore()

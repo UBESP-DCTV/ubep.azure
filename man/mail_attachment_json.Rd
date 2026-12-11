@@ -14,8 +14,14 @@ A list for the \code{attachments} array of the JSON.
 }
 \description{
 The file is read here, as bytes, and sent as base64 without line breaks.
-A file that is not there is a programming or installation fault, not an
-outcome of the post: it stops with the name the recipient would have seen,
-before anything leaves.
+A file that is not there, or is there and cannot be read, is a programming
+or installation fault, not an outcome of the post: the call stops with an
+error that names the attachment the recipient would have seen, and nothing
+is sent for that message. Nothing catches the error further up. In a round
+that creates accounts the files are checked right before the first creation
+(\code{mail_welcome_attachments_check()}), so this stop needs a file that
+disappears or becomes unreadable in between; when it happens the round dies
+in the mail step: the accounts it has already created exist, and their
+welcome and key, and those of the people after them in the round, are lost.
 }
 \keyword{internal}

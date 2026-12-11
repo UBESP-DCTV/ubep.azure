@@ -2514,9 +2514,15 @@ mail_timeouts <- function() {
 #' One attachment, as the mail service takes it
 #'
 #' The file is read here, as bytes, and sent as base64 without line breaks.
-#' A file that is not there is a programming or installation fault, not an
-#' outcome of the post: it stops with the name the recipient would have seen,
-#' before anything leaves.
+#' A file that is not there, or is there and cannot be read, is a programming
+#' or installation fault, not an outcome of the post: the call stops with an
+#' error that names the attachment the recipient would have seen, and nothing
+#' is sent for that message. Nothing catches the error further up. In a round
+#' that creates accounts the files are checked right before the first creation
+#' (`mail_welcome_attachments_check()`), so this stop needs a file that
+#' disappears or becomes unreadable in between; when it happens the round dies
+#' in the mail step: the accounts it has already created exist, and their
+#' welcome and key, and those of the people after them in the round, are lost.
 #'
 #' @param attachment A list with `path`, `name` and `type`.
 #'
@@ -2540,10 +2546,20 @@ mail_attachment_json <- function(attachment) {
       call. = FALSE
     )
   }
+  bytes <- tryCatch(
+    readBin(path, what = "raw", n = file.size(path)),
+    error = function(e) NULL,
+    warning = function(w) NULL
+  )
+  if (is.null(bytes)) {
+    stop(
+      "allegato non leggibile: ", attachment[["name"]], " (",
+      basename(path), ").",
+      call. = FALSE
+    )
+  }
   list(
-    content = openssl::base64_encode(
-      readBin(path, what = "raw", n = file.size(path))
-    ),
+    content = openssl::base64_encode(bytes),
     filename = attachment[["name"]],
     type = attachment[["type"]],
     disposition = "attachment"
