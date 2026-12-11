@@ -1501,7 +1501,7 @@ test_that("a stopped row takes no transport error from its neighbour's instance"
 # without it the key would die with the process, so a test that wants the
 # round to reach a creation, or to prove that something else stopped it, has
 # to switch the post on first, or it would pass on the missing post alone.
-posta_accesa <- function(to, cc, subject, body) {
+posta_accesa <- function(to, cc, subject, body, attachments = NULL) {
   list(ok = TRUE, errors = character())
 }
 
@@ -1823,7 +1823,7 @@ test_that("a person is not created for a request whose last day has passed", {
     istanza_doppia(list()),
     directory_vuota(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       oggetti <<- c(oggetti, subject) # nolint: assignment_linter.
       list(ok = TRUE, errors = character())
     }
@@ -1902,7 +1902,7 @@ graph_che_ricorda <- function() {
 posta_contata <- function() {
   mandate <- list()
   list(
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, subject = subject
       )
@@ -2204,7 +2204,7 @@ campi_esito <- c(
 )
 
 
-posta_che_rifiuta <- function(to, cc, subject, body) {
+posta_che_rifiuta <- function(to, cc, subject, body, attachments = NULL) {
   list(ok = FALSE, errors = "TRASPORTO_POSTA_RIFIUTATA")
 }
 
@@ -2254,7 +2254,7 @@ test_that("una mail partita apre la strada alla scrittura della sua riga", {
     registro_doppio(record_json(list())),
     istanza_che_scrive(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       # The grant also sends the access message, which has no row to open.
       if (!startsWith(subject, "Accesso a REDCap")) {
         mandate <<- mandate + 1L # nolint: assignment_linter.
@@ -2277,7 +2277,7 @@ test_that("il messaggio nomina l'identita' che questo giro ha stabilito", {
     registro_doppio(record_json(list())),
     istanza_che_scrive(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       # The outcome message, not the access message the grant also sends.
       if (!startsWith(subject, "Accesso a REDCap")) {
         corpo <<- body # nolint: assignment_linter.
@@ -2305,7 +2305,7 @@ test_that("il giro passa al benvenuto l'host dell'istanza della riga", {
     istanza_doppia(list()),
     directory_vuota(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, subject = subject, body = body
       )
@@ -2342,7 +2342,7 @@ test_that("un benvenuto perso arriva fino al record del giro", {
     istanza_doppia(list()),
     directory_vuota(),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       if (identical(to, "mario.rossi@example.org")) {
         return(list(ok = FALSE, errors = "TRASPORTO_POSTA_RIFIUTATA"))
       }
@@ -3699,7 +3699,7 @@ test_that("un registro degli eventi illeggibile non lascia valere l'approvazione
 posta_raccolta <- function() {
   mandate <- list()
   list(
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, cc = cc, subject = subject, body = body
       )
@@ -7263,7 +7263,7 @@ test_that("la mail di una riga ferma sul giorno cambiato dice che l'istanza ha r
   # instance, which answered; the other before creating the person, after
   # the instance had answered on 30 June.
   corpi <- character()
-  tiene <- function(to, cc, subject, body) {
+  tiene <- function(to, cc, subject, body, attachments = NULL) {
     corpi <<- c(corpi, body) # nolint: assignment_linter.
     list(ok = TRUE, errors = character())
   }
@@ -8378,7 +8378,7 @@ test_that("nel giro un rifiuto dei due destinatari ritenta la casella", {
       otherMails = I("mario.privato@example.org")
     )),
     dry_run = FALSE,
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, subject = subject
       )

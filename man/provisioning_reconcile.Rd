@@ -49,8 +49,9 @@ fields and declares the substitution.}
 
 \item{dry_run}{Whether to simulate. Defaults to \code{TRUE}.}
 
-\item{mailer}{\verb{function(to, cc, subject, body)} returning \code{ok} and \code{errors},
-or \code{NULL} for no post. With no post the round writes what changed and
+\item{mailer}{\verb{function(to, cc, subject, body, attachments = NULL)}
+returning \code{ok} and \code{errors}, or \code{NULL} for no post. \code{attachments}, the
+files of a message that carries any, comes with the welcome only. With no post the round writes what changed and
 sends nothing, as it did before the post existed, and it \strong{creates
 nobody}, even when it writes: the key an account is born with leaves by
 the post and by no other road, so a creation without it would leave an

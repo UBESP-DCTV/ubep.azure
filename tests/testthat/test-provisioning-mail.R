@@ -1781,9 +1781,10 @@ test_that("i due messaggi nuovi portano le due lingue", {
 raccoglitore <- function(riesce = TRUE) {
   mandate <- list()
   list(
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list(
-        to = to, cc = cc, subject = subject, body = body
+        to = to, cc = cc, subject = subject, body = body,
+        attachments = attachments
       )
       if (isTRUE(riesce)) {
         list(ok = TRUE, errors = character())
@@ -2180,7 +2181,7 @@ test_that("una chiave d'ingresso non recapitata ha un codice suo", {
 rifiuta_a <- function(chi) {
   mandate <- list()
   list(
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list(to = to, subject = subject)
       if (identical(to, chi)) {
         list(ok = FALSE, errors = "TRASPORTO_POSTA_RIFIUTATA")
@@ -3577,7 +3578,7 @@ test_that("il servizio di posta riceve piu' destinatari in un messaggio solo", {
 rifiuta_i_molti <- function(anche_uno = FALSE) {
   mandate <- list()
   list(
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, cc = cc, subject = subject, body = body
       )
@@ -3750,7 +3751,7 @@ posta_a_copione <- function(...) {
   risposte <- list(...)
   mandate <- list()
   list(
-    mailer = function(to, cc, subject, body) {
+    mailer = function(to, cc, subject, body, attachments = NULL) {
       mandate[[length(mandate) + 1L]] <<- list( # nolint: assignment_linter.
         to = to, cc = cc, subject = subject, body = body
       )
@@ -4086,5 +4087,339 @@ test_that("il benvenuto e la mail di accesso non spezzano il saluto", {
         info = format(nome)
       )
     }
+  }
+})
+
+
+# --- gli allegati del benvenuto (0.31.0) ------------------------------------
+
+# What was approved, written here again on purpose and not read from the code:
+# the work instruction on the first sign-in, version 01.00, in the two
+# languages. Changing the attached document asks for changing this table too,
+# in the same commit.
+allegati_approvati <- list(
+  list(
+    file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP.pdf",
+    name = "Istruzioni primo accesso REDCap (UBEP-WI_004b 01.00).pdf",
+    type = "application/pdf",
+    sha256 = paste0(
+      "9cf016b5aece11f7a144bd74d11229d7ee1e6c489eadfc94f7be84c213acbe62"
+    )
+  ),
+  list(
+    file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP-EN.pdf",
+    name = "REDCap first access instructions (UBEP-WI_004b 01.00).pdf",
+    type = "application/pdf",
+    sha256 = paste0(
+      "db83e4121157a8d3794ee15096d0de90cd638e5579304758cd5fa18d5505a370"
+    )
+  )
+)
+
+
+sha256_di <- function(path) {
+  unclass(as.character(
+    openssl::sha256(readBin(path, "raw", file.size(path)))
+  ))
+}
+
+
+# A folder holding the two approved files, copied from the installed ones, to
+# be spoiled one at a time.
+cartella_degli_allegati <- function() {
+  cartella <- withr::local_tempdir(.local_envir = parent.frame())
+  origine <- system.file("extdata", "benvenuto", package = "ubep.azure")
+  file.copy(list.files(origine, full.names = TRUE), cartella)
+  cartella
+}
+
+
+test_that("il benvenuto porta i due allegati approvati, e nessun altro", {
+  # eval
+  messaggio <- mail_welcome_message(
+    riga_di_prova(), upn = "sara.collaudozeta@ubep.unipd.it"
+  )
+  allegati <- messaggio[["attachments"]]
+
+  # test
+  # Name, type and content, one by one: a welcome that leaves without them,
+  # or with another version of the document, is the failure this guards.
+  expect_length(allegati, length(allegati_approvati))
+  for (k in seq_along(allegati_approvati)) {
+    approvato <- allegati_approvati[[k]]
+    expect_identical(allegati[[k]][["name"]], approvato[["name"]])
+    expect_identical(allegati[[k]][["type"]], approvato[["type"]])
+    expect_true(file.exists(allegati[[k]][["path"]]))
+    expect_identical(sha256_di(allegati[[k]][["path"]]), approvato[["sha256"]])
+  }
+})
+
+
+test_that("i file installati sono quelli approvati", {
+  # eval
+  cartella <- system.file("extdata", "benvenuto", package = "ubep.azure")
+
+  # test
+  for (approvato in allegati_approvati) {
+    percorso <- file.path(cartella, approvato[["file"]])
+    expect_true(file.exists(percorso), info = approvato[["file"]])
+    expect_identical(
+      sha256_di(percorso), approvato[["sha256"]], info = approvato[["file"]]
+    )
+  }
+})
+
+
+test_that("la verifica degli allegati passa con i file approvati", {
+  # eval
+  cartella <- cartella_degli_allegati()
+
+  # test
+  expect_no_error(mail_welcome_attachments_check(cartella))
+  expect_no_error(mail_welcome_attachments_check())
+})
+
+
+test_that("la verifica degli allegati nomina il file che manca", {
+  # eval
+  cartella <- cartella_degli_allegati()
+  file.remove(file.path(cartella, allegati_approvati[[2L]][["file"]]))
+
+  # test
+  expect_error(
+    mail_welcome_attachments_check(cartella),
+    allegati_approvati[[2L]][["file"]], fixed = TRUE
+  )
+})
+
+
+test_that("la verifica degli allegati nomina il file diverso dall'approvato", {
+  # eval
+  cartella <- cartella_degli_allegati()
+  percorso <- file.path(cartella, allegati_approvati[[1L]][["file"]])
+  writeBin(
+    c(readBin(percorso, "raw", file.size(percorso)), as.raw(0L)), percorso
+  )
+
+  # test
+  expect_error(
+    mail_welcome_attachments_check(cartella),
+    allegati_approvati[[1L]][["file"]], fixed = TRUE
+  )
+})
+
+
+test_that("senza la cartella installata la verifica si ferma", {
+  # eval
+  vuota <- withr::local_tempdir()
+
+  # test
+  expect_error(
+    mail_welcome_attachments_check(vuota),
+    allegati_approvati[[1L]][["file"]], fixed = TRUE
+  )
+})
+
+
+test_that("il benvenuto nomina gli allegati, in ogni lingua, fuori dai passi", {
+  # eval
+  detto <- mail_welcome_message(
+    riga_di_prova(), upn = "sara.collaudozeta@ubep.unipd.it"
+  )[["body"]]
+
+  # test
+  expect_match(
+    detto,
+    paste0(
+      "In allegato trovi le istruzioni del primo accesso (UBEP-WI_004b), in ",
+      "italiano e in inglese."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    detto,
+    paste0(
+      "Attached you'll find the first access instructions (UBEP-WI_004b), ",
+      "in Italian and English."
+    ),
+    fixed = TRUE
+  )
+  # Not an item of the steps: those stay three per language.
+  righe <- strsplit(detto, "\n", fixed = TRUE)[[1L]]
+  expect_false(any(grepl("^- .*allegato|^- .*Attached", righe)))
+})
+
+
+test_that("le altre mail non portano allegati", {
+  # eval
+  riga <- riga_di_prova()
+
+  # test
+  expect_null(mail_outcome_message(riga)[["attachments"]])
+  expect_null(
+    mail_credential_message(
+      riga, upn = "sara@ubep.unipd.it", credential = finti[["parola"]]
+    )[["attachments"]]
+  )
+  expect_null(mail_access_message(riga)[["attachments"]])
+})
+
+
+test_that("mail_send manda gli allegati in base64, con i loro byte", {
+  # eval
+  catturata <- NULL
+  allegati <- mail_welcome_message(
+    riga_di_prova(), upn = "sara.collaudozeta@ubep.unipd.it"
+  )[["attachments"]]
+  detto <- httr2::with_mocked_responses(
+    function(req) {
+      catturata <<- req # nolint: assignment_linter.
+      httr2::response(status_code = 202L)
+    },
+    mail_send(
+      api_key = finti[["chiave"]], from = "mittente@example.org",
+      to = "uno@example.org", subject = "oggetto", body = "corpo",
+      attachments = allegati
+    )
+  )
+  inviato <- httr2::req_get_body(catturata)
+
+  # test
+  expect_true(detto[["ok"]])
+  expect_length(inviato[["attachments"]], 2L)
+  for (k in 1:2) {
+    mandato <- inviato[["attachments"]][[k]]
+    expect_identical(mandato[["filename"]], allegati[[k]][["name"]])
+    expect_identical(mandato[["type"]], "application/pdf")
+    expect_identical(mandato[["disposition"]], "attachment")
+    expect_identical(
+      as.character(openssl::base64_decode(mandato[["content"]])),
+      as.character(readBin(
+        allegati[[k]][["path"]], "raw", file.size(allegati[[k]][["path"]])
+      ))
+    )
+    expect_false(grepl("[\r\n]", mandato[["content"]]))
+  }
+})
+
+
+test_that("senza allegati il corpo per il servizio di posta non cambia", {
+  # eval
+  prese <- list()
+  httr2::with_mocked_responses(
+    function(req) {
+      prese[[length(prese) + 1L]] <<- req # nolint: assignment_linter.
+      httr2::response(status_code = 202L)
+    },
+    {
+      mail_send(
+        api_key = finti[["chiave"]], from = "mittente@example.org",
+        to = "uno@example.org", subject = "oggetto", body = "corpo"
+      )
+      mail_send(
+        api_key = finti[["chiave"]], from = "mittente@example.org",
+        to = "uno@example.org", subject = "oggetto", body = "corpo",
+        attachments = list()
+      )
+    }
+  )
+
+  # test
+  for (presa in prese) {
+    expect_false("attachments" %in% names(httr2::req_get_body(presa)))
+  }
+  expect_identical(
+    names(httr2::req_get_body(prese[[1L]])),
+    c("personalizations", "from", "subject", "content")
+  )
+})
+
+
+test_that("mail_send non parte con un allegato che non c'e'", {
+  # test
+  expect_error(
+    mail_send(
+      api_key = finti[["chiave"]], from = "mittente@example.org",
+      to = "uno@example.org", subject = "oggetto", body = "corpo",
+      attachments = list(list(
+        path = file.path(withr::local_tempdir(), "manca.pdf"),
+        name = "manca.pdf", type = "application/pdf"
+      ))
+    ),
+    "manca.pdf", fixed = TRUE
+  )
+})
+
+
+nascita_con_allegati <- function(redirect_to = NULL) {
+  registro <- registro_di_prova()
+  posta <- raccoglitore()
+  nati <- list(list(
+    record_id = "16", upn = "sara@ubep.unipd.it",
+    credential = finti[["parola"]]
+  ))
+  mail_round(
+    registro[0, colonne_cambiate, drop = FALSE], registro, born = nati,
+    mailer = posta[["mailer"]], dry_run = FALSE, redirect_to = redirect_to,
+    copy_to = "it@example.org"
+  )
+  posta[["mandate"]]()
+}
+
+
+test_that("il mailer riceve gli allegati col benvenuto, e solo con quello", {
+  # eval
+  mandate <- nascita_con_allegati()
+  del_benvenuto <- Filter(
+    function(m) grepl("Your UBEP account", m[["subject"]], fixed = TRUE),
+    mandate
+  )
+  altre <- setdiff(seq_along(mandate), which(vapply(
+    mandate, function(m) !is.null(m[["attachments"]]), logical(1)
+  )))
+
+  # test
+  expect_length(mandate, 2L)
+  expect_length(del_benvenuto, 1L)
+  expect_identical(
+    vapply(del_benvenuto[[1L]][["attachments"]], `[[`, "", "name"),
+    vapply(allegati_approvati, `[[`, "", "name")
+  )
+  expect_length(altre, 1L)
+  expect_null(mandate[[altre]][["attachments"]])
+})
+
+
+test_that("dirottata, la posta porta gli allegati col benvenuto", {
+  # eval
+  mandate <- nascita_con_allegati(redirect_to = "prova@example.org")
+  con_allegati <- Filter(
+    function(m) !is.null(m[["attachments"]]), mandate
+  )
+
+  # test
+  expect_length(con_allegati, 1L)
+  expect_identical(con_allegati[[1L]][["to"]], "prova@example.org")
+  expect_match(con_allegati[[1L]][["subject"]], "Your UBEP account")
+  expect_length(con_allegati[[1L]][["attachments"]], 2L)
+})
+
+
+test_that("l'esito, l'accesso e il giro dei cambi non portano allegati", {
+  # eval
+  registro <- registro_di_prova()
+  changed <- registro[, colonne_cambiate, drop = FALSE]
+  changed[["outcome"]] <- "applied"
+  posta <- raccoglitore()
+  mail_round(
+    changed, registro, born = list(), mailer = posta[["mailer"]],
+    dry_run = FALSE, copy_to = "it@example.org", granted = "16"
+  )
+
+  # test
+  mandate <- posta[["mandate"]]()
+  expect_gte(length(mandate), 1L)
+  for (m in mandate) {
+    expect_null(m[["attachments"]])
   }
 })

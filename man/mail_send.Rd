@@ -4,7 +4,16 @@
 \alias{mail_send}
 \title{Hand one message to the mail service}
 \usage{
-mail_send(api_key, from, to, subject, body, cc = NULL, reply_to = NULL)
+mail_send(
+  api_key,
+  from,
+  to,
+  subject,
+  body,
+  cc = NULL,
+  reply_to = NULL,
+  attachments = NULL
+)
 }
 \arguments{
 \item{api_key}{The service key, which the runner reads from Key Vault.}
@@ -22,6 +31,12 @@ duplicates first.}
 \item{cc}{Optional address in copy.}
 
 \item{reply_to}{Optional address replies should reach.}
+
+\item{attachments}{\code{NULL} for none, or a list of attachments, each a list
+with \code{path} (the file, read as bytes), \code{name} (the file name the
+recipient sees) and \code{type} (its media type). They go in the JSON as
+base64 with \code{disposition = "attachment"}. Without any, the body is the
+one this function sent before attachments existed: no key \code{attachments}.}
 }
 \value{
 A list with \code{ok} and \code{errors}.
