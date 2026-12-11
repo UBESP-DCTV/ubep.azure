@@ -62,16 +62,18 @@ pair_change(
 - account:
 
   What the identifier on Entra says, `""` when it says nothing:
-  `TRASPORTO_NOME_RIASSEGNATO` or `TRASPORTO_ACCOUNT_RINOMINATO`; or
+  `TRASPORTO_NOME_RIASSEGNATO` or `TRASPORTO_ACCOUNT_RINOMINATO`;
   `TRASPORTO_IDENTITA_CAMBIATA` for a row closed on a person gone from
   Entra and set back to active, whose account the round cannot judge
-  (item 14 of the limits, 0.29.0).
+  (item 14 of the limits, 0.29.0); `TRASPORTO_ACCOUNT_DIVERSO` for a
+  closed row left revoked whose person written resolves to another
+  account (0.31.0).
 
 ## Value
 
-A list with `code`, one of the four codes or `""`, and `changed`, which
+A list with `code`, one of the five codes or `""`, and `changed`, which
 of `"server"`, `"project_id"` and `"person"` moved, or `"account"` for
-the other three.
+the other four.
 
 ## Details
 
@@ -110,6 +112,16 @@ with `changed = "account"`:
 
 - `TRASPORTO_ACCOUNT_RINOMINATO`: nobody carries the username carried
   out, and the account carried out is on Entra under another one.
+
+One more for IT since the 0.31.0 (C2 of the review of the 0.30.2,
+decided on 2026-12-11), handed in the same way:
+
+- `TRASPORTO_ACCOUNT_DIVERSO`: on a closed row left revoked, with the
+  person rewritten, the person written resolves to the name granted,
+  held now by an account with another identifier. Revoked, the row would
+  take that account's name off the project, also an access of its own;
+  the caller says it
+  ([`closed_account_change()`](https://ubesp-dctv.github.io/ubep.azure/reference/closed_account_change.md)).
 
 The identifier only adds stops: one that matches lets nothing through
 that the rest of this function stops.

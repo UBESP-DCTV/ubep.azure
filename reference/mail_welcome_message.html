@@ -19,7 +19,7 @@ log settled, who receives the key, and not requested_by."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,7 +88,9 @@ out.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with <code>subject</code> and <code>body</code>.</p>
+    <p>A list with <code>subject</code>, <code>body</code> and <code>attachments</code>: the two files of
+the work instruction on the first sign-in, as
+<code><a href="mail_welcome_attachments.html">mail_welcome_attachments()</a></code> fixes them (<code>path</code>, <code>name</code>, <code>type</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -114,6 +116,12 @@ the person's own that Entra asks for after Authenticator, to recover the
 password, is said in the first item, with the second factor (decided on
 2026-11-25): the items stay three, as in the work instruction on the
 first sign-in.</p>
+<p>After the items, in a sentence of their own and in each language, it says
+that the work instruction on the first sign-in (UBEP-WI_004b) is attached,
+in Italian and in English (0.31.0): the files are <code>attachments</code> of the
+result, and the sentence is not one of the steps. An attachment does not
+expire and asks for no sign-in, which a link to the shared drive does not
+offer a person who has no account yet.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

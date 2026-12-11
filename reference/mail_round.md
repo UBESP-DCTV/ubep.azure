@@ -44,7 +44,11 @@ mail_round(
 
 - mailer:
 
-  `function(to, cc, subject, body)` returning `ok` and `errors`.
+  `function(to, cc, subject, body, attachments = NULL)` returning `ok`
+  and `errors`. `attachments` is passed only with the welcome, as the
+  message carries it, and is left out of every other call (a mailer that
+  does not take it still serves every other message); it goes also when
+  the post is redirected.
 
 - dry_run:
 

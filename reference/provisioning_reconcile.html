@@ -13,7 +13,7 @@ and the order is the design:"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -113,13 +113,19 @@ fields and declares the substitution.</p></dd>
 
 
 <dt id="arg-mailer">mailer<a class="anchor" aria-label="anchor" href="#arg-mailer"></a></dt>
-<dd><p><code>function(to, cc, subject, body)</code> returning <code>ok</code> and <code>errors</code>,
-or <code>NULL</code> for no post. With no post the round writes what changed and
-sends nothing, as it did before the post existed, and it <strong>creates
-nobody</strong>, even when it writes: the key an account is born with leaves by
-the post and by no other road, so a creation without it would leave an
-account whose key nobody holds. The row waits, and the round's errors
-carry <code>TRASPORTO_CREAZIONE_SENZA_POSTA</code>.</p></dd>
+<dd><p><code>function(to, cc, subject, body, attachments = NULL)</code>
+returning <code>ok</code> and <code>errors</code>, or <code>NULL</code> for no post. <code>attachments</code>, the
+files of a message that carries any, comes with the welcome only. With
+no post the round writes what changed and sends nothing, as it did
+before the post existed, and it <strong>creates nobody</strong>, even when it
+writes: the key an account is born with leaves by the post and by no
+other road, so a creation without it would leave an account whose key
+nobody holds. The row waits, and the round's errors
+carry <code>TRASPORTO_CREAZIONE_SENZA_POSTA</code>. The same holds for a mailer
+that takes neither <code>attachments</code> nor <code>...</code> (a runner older than the
+package), and for a welcome whose attachments are missing or not the
+approved ones (<code><a href="mail_welcome_attachments_check.html">mail_welcome_attachments_check()</a></code>): the welcome would
+fail after the account was born, and with it the key.</p></dd>
 
 
 <dt id="arg-redirect-to">redirect_to<a class="anchor" aria-label="anchor" href="#arg-redirect-to"></a></dt>
@@ -342,7 +348,11 @@ once, or does not say who wrote the identifier, the row stops on
 <code>TRASPORTO_IDENTITA_CAMBIATA</code>, for IT, with a paragraph of its own in the
 message. Left revoked with the person rewritten, the rule of the pair
 reads the name granted too, and the row stops on <code>DATO_COPPIA_CAMBIATA</code>
-instead of revoking the person written, whom it never served.</p>
+instead of revoking the person written, whom it never served. Since the
+0.31.0 (C2 of the review of the 0.30.2), a person written that resolves
+to the name granted, held now by an account with another identifier than
+<code>applied_entra_id</code>, stops the row on <code>TRASPORTO_ACCOUNT_DIVERSO</code>, for IT,
+instead of revoking that account's name (<code><a href="closed_account_change.html">closed_account_change()</a></code>).</p>
 <p><strong>The oldest row of a pair keeps it whether the round serves it or not.</strong>
 A row the round stops (held, blind, on its identity, on a pair that moved)
 still holds its pair, the one carried out when it is known, and a

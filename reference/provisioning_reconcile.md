@@ -69,13 +69,21 @@ provisioning_reconcile(
 
 - mailer:
 
-  `function(to, cc, subject, body)` returning `ok` and `errors`, or
-  `NULL` for no post. With no post the round writes what changed and
-  sends nothing, as it did before the post existed, and it **creates
-  nobody**, even when it writes: the key an account is born with leaves
-  by the post and by no other road, so a creation without it would leave
-  an account whose key nobody holds. The row waits, and the round's
-  errors carry `TRASPORTO_CREAZIONE_SENZA_POSTA`.
+  `function(to, cc, subject, body, attachments = NULL)` returning `ok`
+  and `errors`, or `NULL` for no post. `attachments`, the files of a
+  message that carries any, comes with the welcome only. With no post
+  the round writes what changed and sends nothing, as it did before the
+  post existed, and it **creates nobody**, even when it writes: the key
+  an account is born with leaves by the post and by no other road, so a
+  creation without it would leave an account whose key nobody holds. The
+  row waits, and the round's errors carry
+  `TRASPORTO_CREAZIONE_SENZA_POSTA`. The same holds for a mailer that
+  takes neither `attachments` nor `...` (a runner older than the
+  package), and for a welcome whose attachments are missing or not the
+  approved ones
+  ([`mail_welcome_attachments_check()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_attachments_check.md)):
+  the welcome would fail after the account was born, and with it the
+  key.
 
 - redirect_to:
 
@@ -338,7 +346,12 @@ the row stops on `TRASPORTO_IDENTITA_CAMBIATA`, for IT, with a paragraph
 of its own in the message. Left revoked with the person rewritten, the
 rule of the pair reads the name granted too, and the row stops on
 `DATO_COPPIA_CAMBIATA` instead of revoking the person written, whom it
-never served.
+never served. Since the 0.31.0 (C2 of the review of the 0.30.2), a
+person written that resolves to the name granted, held now by an account
+with another identifier than `applied_entra_id`, stops the row on
+`TRASPORTO_ACCOUNT_DIVERSO`, for IT, instead of revoking that account's
+name
+([`closed_account_change()`](https://ubesp-dctv.github.io/ubep.azure/reference/closed_account_change.md)).
 
 **The oldest row of a pair keeps it whether the round serves it or
 not.** A row the round stops (held, blind, on its identity, on a pair

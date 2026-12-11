@@ -21,7 +21,7 @@ instance, nobody is created, and the row keeps its seal and its owner."></head><
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,16 +111,18 @@ the log does not say who wrote it, which counts as a write.</p></dd>
 <dt id="arg-account">account<a class="anchor" aria-label="anchor" href="#arg-account"></a></dt>
 <dd><p>What the identifier on Entra says, <code>""</code> when it says
 nothing: <code>TRASPORTO_NOME_RIASSEGNATO</code> or <code>TRASPORTO_ACCOUNT_RINOMINATO</code>;
-or <code>TRASPORTO_IDENTITA_CAMBIATA</code> for a row closed on a person gone from
+<code>TRASPORTO_IDENTITA_CAMBIATA</code> for a row closed on a person gone from
 Entra and set back to active, whose account the round cannot judge
-(item 14 of the limits, 0.29.0).</p></dd>
+(item 14 of the limits, 0.29.0); <code>TRASPORTO_ACCOUNT_DIVERSO</code> for a
+closed row left revoked whose person written resolves to another
+account (0.31.0).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with <code>code</code>, one of the four codes or <code>""</code>, and <code>changed</code>,
+    <p>A list with <code>code</code>, one of the five codes or <code>""</code>, and <code>changed</code>,
 which of <code>"server"</code>, <code>"project_id"</code> and <code>"person"</code> moved, or <code>"account"</code>
-for the other three.</p>
+for the other four.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -149,6 +151,12 @@ the same name. The resolution may see nothing, since the name and the
 contact are the same;</p></li>
 <li><p><code>TRASPORTO_ACCOUNT_RINOMINATO</code>: nobody carries the username carried out,
 and the account carried out is on Entra under another one.</p></li>
+</ul><p>One more for IT since the 0.31.0 (C2 of the review of the 0.30.2,
+decided on 2026-12-11), handed in the same way:</p><ul><li><p><code>TRASPORTO_ACCOUNT_DIVERSO</code>: on a closed row left revoked, with the
+person rewritten, the person written resolves to the name granted, held
+now by an account with another identifier. Revoked, the row would take
+that account's name off the project, also an access of its own; the
+caller says it (<code><a href="closed_account_change.html">closed_account_change()</a></code>).</p></li>
 </ul><p>The identifier only adds stops: one that matches lets nothing through
 that the rest of this function stops.</p>
 <p>Who the round would serve is the resolution's to say. A verdict that

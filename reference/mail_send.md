@@ -9,7 +9,16 @@ already uses.
 ## Usage
 
 ``` r
-mail_send(api_key, from, to, subject, body, cc = NULL, reply_to = NULL)
+mail_send(
+  api_key,
+  from,
+  to,
+  subject,
+  body,
+  cc = NULL,
+  reply_to = NULL,
+  attachments = NULL
+)
 ```
 
 ## Arguments
@@ -42,6 +51,14 @@ mail_send(api_key, from, to, subject, body, cc = NULL, reply_to = NULL)
 - reply_to:
 
   Optional address replies should reach.
+
+- attachments:
+
+  `NULL` for none, or a list of attachments, each a list with `path`
+  (the file, read as bytes), `name` (the file name the recipient sees)
+  and `type` (its media type). They go in the JSON as base64 with
+  `disposition = "attachment"`. Without any, the body is the one this
+  function sent before attachments existed: no key `attachments`.
 
 ## Value
 

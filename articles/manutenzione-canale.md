@@ -264,6 +264,65 @@ sola chiave» ma «con il testo pronto qui sotto, che porta la chiave
 senza il nome utente». Dalla 0.30.2 il passo 5 dice anche che cosa fare
 se il codice per l’indirizzo di recupero non arriva.
 
+**Dalla 0.31.0 il benvenuto porta in allegato la WI del primo accesso**
+(UBEP-WI_004b, versione 01.00), in italiano e in inglese, come PDF. Un
+link alla cartella condivisa scade (i link «Chiunque» durano al più 180
+giorni dal 2026-12-10) e chiede un account a chi non ne ha ancora uno;
+un allegato non scade e non chiede niente. Il testo dice, in una frase
+per lingua e fuori dai passi (restano tre), che le istruzioni sono in
+allegato. I due file stanno nel pacchetto, in `inst/extdata/benvenuto/`,
+con i nomi della resa, e arrivano alla persona con i nomi di
+[`mail_welcome_attachments()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_attachments.md):
+«Istruzioni primo accesso REDCap (UBEP-WI_004b 01.00).pdf» e «REDCap
+first access instructions (UBEP-WI_004b 01.00).pdf». Quella funzione
+fissa anche il tipo e lo sha256 di ciascuno: l’approvato sta nel codice,
+non nella cartella. Gli allegati vanno solo con il benvenuto (anche con
+la posta dirottata):
+[`mail_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round.md)
+li passa al `mailer` come argomento `attachments`, e le altre mail lo
+lasciano fuori;
+[`mail_send()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_send.md)
+li legge in binario e li manda in base64, e senza allegati il corpo per
+il servizio di posta è identico a quello di prima.
+
+**All’avvio il giro verifica gli allegati, e senza non parte.** Con la
+posta accesa, `dev/runner-canale.R` chiama
+[`mail_welcome_attachments_check()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_attachments_check.md)
+prima di leggere qualunque segreto, di creare qualunque account e di
+scrivere il record: i due file devono esserci nel pacchetto installato e
+avere lo sha256 approvato. Se no il giro si ferma con un errore che
+nomina il file mancante o diverso. È voluto: un benvenuto perso non si
+ritenta, e un account nato senza le istruzioni costa più di un giro
+saltato, che si vede perché l’allarme `ubep-canale-assenza` suona. Un
+file guasto nell’installazione (un pacchetto costruito da una copia
+senza `inst/extdata/benvenuto/`, o con i PDF cambiati da un filtro di
+fine riga) lo mostra il primo giro. La verifica si ripete dentro il
+giro, prima della prima creazione, insieme al controllo che il `mailer`
+prenda `attachments`: se non passa, il giro non crea nessuno e lo dice
+con `TRASPORTO_CREAZIONE_SENZA_POSTA`. Un file che sparisce o diventa
+illeggibile dopo quel punto (un pacchetto reinstallato mentre il giro
+gira) perde il benvenuto di chi nasce da lì in poi, come ogni benvenuto
+non partito: `POSTA_BENVENUTO_PERSO` e `benvenuti_persi`, con il nome
+del file nel journal («Il benvenuto non e’ partito: allegato non
+trovato: …»). La chiave parte lo stesso, e il giro finisce e scrive il
+suo record.
+
+**Come si cambia la WI allegata.** Un’altra versione è un’altra
+approvazione, e si fa in un rilascio:
+
+1.  la resa della WI in PDF (non si rilancia la resa per
+    «ricontrollare»: ogni resa produce un file con uno sha256 diverso),
+    con il codice e la versione nuovi nel nome;
+2.  i file nuovi in `inst/extdata/benvenuto/` al posto dei vecchi;
+3.  in
+    [`mail_welcome_attachments()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_attachments.md)
+    il nome del file, il nome nella mail e lo sha256; nello stesso
+    commit, in `tests/testthat/test-provisioning-mail.R`, la tabella
+    `allegati_approvati`, che ripete questi valori per conto suo: il
+    test fallisce finché i due posti non coincidono con i file;
+4.  la versione in `DESCRIPTION`, la voce in `NEWS.md` e il rilascio
+    come ogni altro (§9, «La forma del rilascio»).
+
 **La posta è spenta di default**, e la ragione non è intuitiva: con
 «manda prima, scrivi dopo» una posta semplicemente spenta bloccherebbe
 *ogni* scrittura nel registro. Quindi senza la variabile che la accende
@@ -1232,7 +1291,7 @@ decisione.
 
 La regola è
 [`pair_change()`](https://ubesp-dctv.github.io/ubep.azure/reference/pair_change.md),
-con quattro codici:
+con cinque codici:
 
 - **`DATO_COPPIA_CAMBIATA`**, `data_error`: `server` o `project_id`
   diversi da quelli eseguiti, oppure una scrittura dei campi della
@@ -1354,6 +1413,23 @@ con quattro codici:
   login e cancella la riga vecchia quando la revoca è `applied`; senza,
   la riga revocata si chiude e non tiene la coppia contro la richiesta
   nuova.
+- **`TRASPORTO_ACCOUNT_DIVERSO`**, `transport_error`, dalla 0.31.0 (C2
+  della revisione della 0.30.2): sulla riga chiusa rimasta revocata, con
+  la persona riscritta, la persona scritta risolve sul nome concesso,
+  che ora è di un account con un `id` diverso da `applied_entra_id`, di
+  solito un omonimo il cui recapito il referente ha scritto dopo la
+  fermata su `DATO_RECAPITO_NON_IDENTIFICA`, o che un’importazione ha
+  portato. Fino alla 0.30.2 la revoca toglieva quel nome dal progetto,
+  anche un accesso che il nuovo titolare vi aveva per una richiesta sua.
+  Viene dopo `DATO_COPPIA_CAMBIATA`, che resta per un altro nome; lo
+  dice
+  [`closed_account_change()`](https://ubesp-dctv.github.io/ubep.azure/reference/closed_account_change.md).
+  L’esito va al proprietario con IT in copia, e dice di non modificare
+  la riga né il recapito: IT verifica l’account, toglie a mano il
+  vecchio login dal progetto, se c’è ancora, e cancella la riga. Con
+  l’account dell’`id`, una correzione della stessa persona, la revoca va
+  avanti come prima; senza `id` creduto il giro non lo sa dire, e la
+  riga va avanti come prima.
 
 In tutti i casi sull’istanza non si scrive niente, nessuno nasce su
 Entra, il sigillo e il proprietario restano, e dalla 0.26.0 la porta
@@ -1405,30 +1481,35 @@ giro scrive l’`id` nello stesso giro; nato dopo,
 `TRASPORTO_NOME_RIASSEGNATO`; nessun titolare, la regola della coppia
 come prima. Rimasta revocata, la riga chiusa revoca come prima, salvo
 con la persona riscritta su una riga a cui il canale ha concesso un
-nome, che la ferma su `DATO_COPPIA_CAMBIATA`: la riga chiusa che non ha
-mai concesso niente, riscritta mentre è revocata, revoca la persona
-scritta come prima. Il messaggio di ogni fermata della riga chiusa,
-anche rimasta revocata, nomina il nome concesso, dove la coppia del log
-ha il nome vuoto. Dove serve la coppia senza la sostituzione, la si usa:
-`revocation_stays` si calcola sulla coppia del log, e su una riga chiusa
-vale `"yes"`, il che è vero. Un limite resta, nel verso che non concede:
-revocata con un account trovato, la riga chiusa si chiude di nuovo sul
-nome che il giro trova ora, non sul vecchio login, e tiene la coppia
-contro la richiesta nuova (senza account trovato si chiude e non la
-tiene); i messaggi delle sue fermate sull’account (colonna
-`closed_reopened`) dicono che il vecchio login lo toglie IT e che IT
-cancella la riga vecchia quando la revoca è `applied`. Dalla 0.29.1 la
-colonna vale anche su `TRASPORTO_NOME_RIASSEGNATO`, con un testo suo: se
-il nome è passato a un’altra persona, la revoca non tocca l’istanza (sul
-registro di prova la riga revocata si ferma sulla collisione del nome
-composto) e l’accesso rimasto lo toglie IT; con l’account ricreato a
-mano per la persona di prima la revoca toglie l’accesso al nome, e la
-riga revocata tiene la coppia come sopra. Dalla 0.30.2, con un omonimo,
-la riga revocata si ferma su `DATO_RECAPITO_NON_IDENTIFICA`; la colonna
+nome, che la ferma su `DATO_COPPIA_CAMBIATA` (dalla 0.31.0 su
+`TRASPORTO_ACCOUNT_DIVERSO` quando la persona scritta risolve sul nome
+concesso, di un altro account, e la riga porta l’`id` creduto; senza,
+revoca come prima): la riga chiusa che non ha mai concesso niente,
+riscritta mentre è revocata, revoca la persona scritta come prima. Il
+messaggio di ogni fermata della riga chiusa, anche rimasta revocata,
+nomina il nome concesso, dove la coppia del log ha il nome vuoto. Dove
+serve la coppia senza la sostituzione, la si usa: `revocation_stays` si
+calcola sulla coppia del log, e su una riga chiusa vale `"yes"`, il che
+è vero. Un limite resta, nel verso che non concede: revocata con un
+account trovato, la riga chiusa si chiude di nuovo sul nome che il giro
+trova ora, non sul vecchio login, e tiene la coppia contro la richiesta
+nuova (senza account trovato si chiude e non la tiene); i messaggi delle
+sue fermate sull’account (colonna `closed_reopened`) dicono che il
+vecchio login lo toglie IT e che IT cancella la riga vecchia quando la
+revoca è `applied`. Dalla 0.29.1 la colonna vale anche su
+`TRASPORTO_NOME_RIASSEGNATO`, con un testo suo: se il nome è passato a
+un’altra persona, la revoca non tocca l’istanza (sul registro di prova
+la riga revocata si ferma sulla collisione del nome composto) e
+l’accesso rimasto lo toglie IT; con l’account ricreato a mano per la
+persona di prima la revoca toglie l’accesso al nome, e la riga revocata
+tiene la coppia come sopra. Dalla 0.30.2, con un omonimo, la riga
+revocata si ferma su `DATO_RECAPITO_NON_IDENTIFICA`; la colonna
 `closed_revoked` (riga chiusa e revocata) fa dire alla mail di quel
 codice di non cambiare il recapito e di scrivere a IT: col recapito
-dell’omonimo il giro dopo può revocare il nome dal progetto, anche un
-accesso suo (misura della 0.30.2).
+dell’omonimo il giro dopo poteva revocare il nome dal progetto, anche un
+accesso suo (misura della 0.30.2). Dalla 0.31.0 quella riga, se ha
+l’`id` creduto, si ferma invece su `TRASPORTO_ACCOUNT_DIVERSO` (sopra);
+senza, revoca come prima.
 
 Che una persona sia stata scritta si legge dalla versione eseguita:
 nome, cognome o indirizzo di contatto del registro letto diversi da
@@ -1446,6 +1527,8 @@ la riga porta l’`id` dell’account a cui il canale ha dato l’accesso (§4,
 spazzata di Entra. L’ordine dei controlli è
 `TRASPORTO_AUTORE_NON_LEGGIBILE`, `DATO_COPPIA_CAMBIATA`,
 `TRASPORTO_NOME_RIASSEGNATO`, `TRASPORTO_ACCOUNT_RINOMINATO`,
+`TRASPORTO_ACCOUNT_DIVERSO` (dalla 0.31.0, solo sulla riga chiusa
+rimasta revocata con la persona riscritta e l’`id` creduto),
 `TRASPORTO_IDENTITA_CAMBIATA`, `held`, i codici dell’identità. Il
 controllo vale solo sulle righe con la versione eseguita certa, come la
 revoca sul nome eseguito (deciso il 2026-11-14: con un nome eseguito
@@ -2361,7 +2444,8 @@ accesso, la stessa che la chiave ha dato al referente: il giorno in cui
 l’account è nato più 59 giorni (§1). Per sapere perché non è partito,
 guardare la riga nel registro: un `contact_email` vuoto spiega il caso
 da solo; altrimenti il journal della lavorazione riporta la risposta del
-servizio di posta.
+servizio di posta, o, dalla 0.31.0, l’allegato che mancava o non si
+leggeva («Il benvenuto non e’ partito: …»).
 
 **Accesso perso (gravità proposta 2, da fissare nel foglio dei
 parametri).** Una persona ha ricevuto il diritto su un progetto e la
@@ -3412,6 +3496,24 @@ loro primo sigillo prendono l’`id` dal riempimento, senza posta; il
 secondo giro non ne scrive nessuno. L’allarme
 `ubep-canale-scrittura-non-registrata` guadagna
 `TRASPORTO_ENTRA_ID_NON_REGISTRATO` nella query.
+
+**La 0.31.0 tocca il pacchetto e la lavorazione del giro, non il modulo
+né il dizionario né il record.** La chiusura che il giro passa come
+`mailer` prende l’argomento `attachments` (la copia in `/opt` di
+`dev/runner-canale.R` cambia; quella di `dev/runner-rapporto.R` no, il
+rapporto non manda allegati), e il runner del giro verifica i due file
+all’avvio. Si installano insieme, a timer fermo, e se l’ordine sbaglia
+non nasce un account senza il suo benvenuto: il pacchetto nuovo con la
+lavorazione vecchia, che non conosce `attachments`, non crea nessuno
+(prima di ogni creazione il giro chiede che il `mailer` prenda
+l’argomento e che i file siano gli approvati; se no le righe aspettano
+il giro dopo e gli errori portano `TRASPORTO_CREAZIONE_SENZA_POSTA`,
+esiti e mail di accesso partono, e la lavorazione esce con stato 1 come
+per quel codice); la lavorazione nuova con il pacchetto vecchio si ferma
+all’avvio, sulla funzione di verifica che non esiste, e l’allarme
+sull’assenza suona. Il record ha le stesse colonne. Al ritorno, la
+lavorazione e il pacchetto insieme. Dopo l’installazione, un benvenuto
+vero dirottato a IT mostra in Outlook i due allegati e i loro nomi.
 
 ## Che cosa questa guida non copre
 

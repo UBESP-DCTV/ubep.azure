@@ -13,7 +13,7 @@ uses."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,7 +51,16 @@ uses.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mail_send</span><span class="op">(</span><span class="va">api_key</span>, <span class="va">from</span>, <span class="va">to</span>, <span class="va">subject</span>, <span class="va">body</span>, cc <span class="op">=</span> <span class="cn">NULL</span>, reply_to <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mail_send</span><span class="op">(</span></span>
+<span>  <span class="va">api_key</span>,</span>
+<span>  <span class="va">from</span>,</span>
+<span>  <span class="va">to</span>,</span>
+<span>  <span class="va">subject</span>,</span>
+<span>  <span class="va">body</span>,</span>
+<span>  cc <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  reply_to <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  attachments <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -84,6 +93,14 @@ duplicates first.</p></dd>
 
 <dt id="arg-reply-to">reply_to<a class="anchor" aria-label="anchor" href="#arg-reply-to"></a></dt>
 <dd><p>Optional address replies should reach.</p></dd>
+
+
+<dt id="arg-attachments">attachments<a class="anchor" aria-label="anchor" href="#arg-attachments"></a></dt>
+<dd><p><code>NULL</code> for none, or a list of attachments, each a list
+with <code>path</code> (the file, read as bytes), <code>name</code> (the file name the
+recipient sees) and <code>type</code> (its media type). They go in the JSON as
+base64 with <code>disposition = "attachment"</code>. Without any, the body is the
+one this function sent before attachments existed: no key <code>attachments</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

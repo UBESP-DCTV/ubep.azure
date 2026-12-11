@@ -17,6 +17,7 @@
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/change_needs_approval.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/channel_account_valid.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/check_fingerprint.html</loc></url>
+<url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/closed_account_change.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/collision_answered.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/columns_frame.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/compare_dictionary.html</loc></url>
@@ -94,6 +95,7 @@
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/log_wrote.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_access_message.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_access_recipients.html</loc></url>
+<url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_attachment_json.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_credential_message.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_credential_ready_text.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_expiration_reached.html</loc></url>
@@ -112,6 +114,8 @@
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_send.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_status_words.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_timeouts.html</loc></url>
+<url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_attachments.html</loc></url>
+<url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_attachments_check.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_message.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/metadata_frame.html</loc></url>
 <url><loc>https://ubesp-dctv.github.io/ubep.azure/reference/module_accounts.html</loc></url>

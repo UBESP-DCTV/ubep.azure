@@ -13,7 +13,7 @@ to keep aligned. The cost accepted in exchange is a duplicate, never a loss."></
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,7 +87,11 @@ two messages leave without the date.</p></dd>
 
 
 <dt id="arg-mailer">mailer<a class="anchor" aria-label="anchor" href="#arg-mailer"></a></dt>
-<dd><p><code>function(to, cc, subject, body)</code> returning <code>ok</code> and <code>errors</code>.</p></dd>
+<dd><p><code>function(to, cc, subject, body, attachments = NULL)</code>
+returning <code>ok</code> and <code>errors</code>. <code>attachments</code> is passed only with the
+welcome, as the message carries it, and is left out of every other call
+(a mailer that does not take it still serves every other message); it
+goes also when the post is redirected.</p></dd>
 
 
 <dt id="arg-dry-run">dry_run<a class="anchor" aria-label="anchor" href="#arg-dry-run"></a></dt>

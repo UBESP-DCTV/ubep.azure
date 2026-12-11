@@ -40,7 +40,10 @@ mail_welcome_message(row, upn, url = NULL, deadline = NULL)
 
 ## Value
 
-A list with `subject` and `body`.
+A list with `subject`, `body` and `attachments`: the two files of the
+work instruction on the first sign-in, as
+[`mail_welcome_attachments()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_attachments.md)
+fixes them (`path`, `name`, `type`).
 
 ## Details
 
@@ -70,3 +73,10 @@ the person's own that Entra asks for after Authenticator, to recover the
 password, is said in the first item, with the second factor (decided on
 2026-11-25): the items stay three, as in the work instruction on the
 first sign-in.
+
+After the items, in a sentence of their own and in each language, it
+says that the work instruction on the first sign-in (UBEP-WI_004b) is
+attached, in Italian and in English (0.31.0): the files are
+`attachments` of the result, and the sentence is not one of the steps.
+An attachment does not expire and asks for no sign-in, which a link to
+the shared drive does not offer a person who has no account yet.
