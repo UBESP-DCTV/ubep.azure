@@ -1,3 +1,42 @@
+# ubep.azure 0.31.0
+
+The welcome message carries the work instruction on the first sign-in
+(UBEP-WI_004b, version 01.00) as an attachment, in Italian and in English.
+
+* **The welcome attaches the two PDFs.** Since 2026-12-10 the "anyone" links
+  of SharePoint and OneDrive expire after at most 180 days, and a person who
+  has just received the welcome has no account yet to open an internal link;
+  an attachment does not expire and asks for no sign-in. The welcome now has
+  `attachments` (`mail_welcome_message()`): "Istruzioni primo accesso REDCap
+  (UBEP-WI_004b 01.00).pdf" and "REDCap first access instructions
+  (UBEP-WI_004b 01.00).pdf", `application/pdf`. The files are in
+  `inst/extdata/benvenuto/`, and the approved version is fixed in the code
+  (`mail_welcome_attachments()`: file, name in the message, type and SHA-256).
+  A sentence per language, apart from the steps of the first sign-in (which
+  stay three), says they are attached: "In allegato trovi le istruzioni del
+  primo accesso (UBEP-WI_004b), in italiano e in inglese." and "Attached
+  you'll find the first access instructions (UBEP-WI_004b), in Italian and
+  English." The other messages carry nothing.
+
+* **`mail_send()` takes `attachments`.** A list of `path`, `name` and `type`;
+  each file is read as bytes and sent as base64 with `disposition:
+  "attachment"`. Without attachments the JSON body for the mail service is
+  the one of before, with no key `attachments`. The contract of the mailer
+  becomes `function(to, cc, subject, body, attachments = NULL)`:
+  `mail_round()` passes `attachments` only with the welcome, also when the
+  post is redirected, and leaves it out of every other call. The two runners
+  (`dev/runner-canale.R`, `dev/runner-rapporto.R`) take it in their closure.
+
+* **The round of the channel checks the attachments before it starts.** With
+  the post on, `dev/runner-canale.R` calls `mail_welcome_attachments_check()`
+  before reading any secret, creating any account or writing the record of
+  the round: the two files have to be in the installed package with the
+  approved SHA-256, or the runner stops and names the file. A welcome that is
+  lost is not sent again, and an account born without its instructions costs
+  more than a round that did not run, which the alarm on absence reports.
+  The new package needs the new runner and the other way round: they are
+  installed together, with the timer stopped.
+
 # ubep.azure 0.30.2
 
 The ready text in the message with the key now says what the work

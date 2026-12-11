@@ -247,6 +247,47 @@ sola chiave» ma «con il testo pronto qui sotto, che porta la chiave senza il
 nome utente». Dalla 0.30.2 il passo 5 dice anche che cosa fare se il codice per
 l'indirizzo di recupero non arriva.
 
+**Dalla 0.31.0 il benvenuto porta in allegato la WI del primo accesso**
+(UBEP-WI_004b, versione 01.00), in italiano e in inglese, come PDF. Un link
+alla cartella condivisa scade (i link «Chiunque» durano al più 180 giorni dal
+2026-12-10) e chiede un account a chi non ne ha ancora uno; un allegato non
+scade e non chiede niente. Il testo dice, in una frase per lingua e fuori dai
+passi (restano tre), che le istruzioni sono in allegato. I due file stanno nel
+pacchetto, in `inst/extdata/benvenuto/`, con i nomi della resa, e arrivano alla
+persona con i nomi di `mail_welcome_attachments()`: «Istruzioni primo accesso
+REDCap (UBEP-WI_004b 01.00).pdf» e «REDCap first access instructions
+(UBEP-WI_004b 01.00).pdf». Quella funzione fissa anche il tipo e lo sha256 di
+ciascuno: l'approvato sta nel codice, non nella cartella. Gli allegati vanno
+solo con il benvenuto (anche con la posta dirottata): `mail_round()` li passa al
+`mailer` come argomento `attachments`, e le altre mail lo lasciano fuori;
+`mail_send()` li legge in binario e li manda in base64, e senza allegati il
+corpo per il servizio di posta è identico a quello di prima.
+
+**All'avvio il giro verifica gli allegati, e senza non parte.** Con la posta
+accesa, `dev/runner-canale.R` chiama `mail_welcome_attachments_check()` prima
+di leggere qualunque segreto, di creare qualunque account e di scrivere il
+record: i due file devono esserci nel pacchetto installato e avere lo sha256
+approvato. Se no il giro si ferma con un errore che nomina il file mancante o
+diverso. È voluto: un benvenuto perso non si ritenta, e un account nato senza le
+istruzioni costa più di un giro saltato, che si vede perché l'allarme
+`ubep-canale-assenza` suona. Un file guasto nell'installazione (un pacchetto
+costruito da una copia senza `inst/extdata/benvenuto/`, o con i PDF cambiati da
+un filtro di fine riga) lo mostra il primo giro.
+
+**Come si cambia la WI allegata.** Un'altra versione è un'altra approvazione, e
+si fa in un rilascio:
+
+1. la resa della WI in PDF (non si rilancia la resa per «ricontrollare»: ogni
+   resa produce un file con uno sha256 diverso), con il codice e la versione
+   nuovi nel nome;
+2. i file nuovi in `inst/extdata/benvenuto/` al posto dei vecchi;
+3. in `mail_welcome_attachments()` il nome del file, il nome nella mail e lo
+   sha256; nello stesso commit, in `tests/testthat/test-provisioning-mail.R`,
+   la tabella `allegati_approvati`, che ripete questi valori per conto suo: il
+   test fallisce finché i due posti non coincidono con i file;
+4. la versione in `DESCRIPTION`, la voce in `NEWS.md` e il rilascio come ogni
+   altro (§9, «La forma del rilascio»).
+
 **La posta è spenta di default**, e la ragione non è intuitiva: con «manda
 prima, scrivi dopo» una posta semplicemente spenta bloccherebbe *ogni* scrittura
 nel registro. Quindi senza la variabile che la accende il giro fa esattamente
@@ -3069,6 +3110,19 @@ giro le righe sigillate il cui nome eseguito è di un account nato prima del
 loro primo sigillo prendono l'`id` dal riempimento, senza posta; il secondo
 giro non ne scrive nessuno. L'allarme `ubep-canale-scrittura-non-registrata`
 guadagna `TRASPORTO_ENTRA_ID_NON_REGISTRATO` nella query.
+
+**La 0.31.0 tocca il pacchetto e la lavorazione del giro, non il modulo né il
+dizionario né il record.** La chiusura che il giro passa come `mailer` prende
+l'argomento `attachments` (la copia in `/opt` di `dev/runner-canale.R` cambia, e
+così quella di `dev/runner-rapporto.R`, perché il contratto sia uno), e il
+runner del giro verifica i due file all'avvio. L'ordine è un atto unico, a
+timer fermo: il pacchetto nuovo con la lavorazione vecchia fa nascere gli
+account e poi cade sul primo benvenuto (`unused argument`), cioè perde la chiave
+e il benvenuto delle persone create in quel giro; la lavorazione nuova con il
+pacchetto vecchio si ferma subito, sulla funzione di verifica che non esiste, e
+l'allarme sull'assenza suona. Il record ha le stesse colonne. Al ritorno, la
+lavorazione e il pacchetto insieme. Dopo l'installazione, un benvenuto vero
+dirottato a IT mostra in Outlook i due allegati e i loro nomi.
 
 ## Che cosa questa guida non copre
 
