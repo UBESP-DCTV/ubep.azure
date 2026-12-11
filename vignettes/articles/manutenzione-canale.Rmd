@@ -272,7 +272,13 @@ diverso. È voluto: un benvenuto perso non si ritenta, e un account nato senza l
 istruzioni costa più di un giro saltato, che si vede perché l'allarme
 `ubep-canale-assenza` suona. Un file guasto nell'installazione (un pacchetto
 costruito da una copia senza `inst/extdata/benvenuto/`, o con i PDF cambiati da
-un filtro di fine riga) lo mostra il primo giro.
+un filtro di fine riga) lo mostra il primo giro. La verifica si ripete dentro il
+giro, prima della prima creazione, insieme al controllo che il `mailer` prenda
+`attachments`: se non passa, il giro non crea nessuno e lo dice con
+`TRASPORTO_CREAZIONE_SENZA_POSTA`. Un file che sparisce o diventa illeggibile
+dopo quel punto ferma il giro nella posta (`mail_attachment_json()` nomina
+l'allegato): gli account già creati esistono, e benvenuto e chiave di quelle
+persone e delle seguenti si perdono come ogni posta persa.
 
 **Come si cambia la WI allegata.** Un'altra versione è un'altra approvazione, e
 si fa in un rilascio:
@@ -3113,16 +3119,19 @@ guadagna `TRASPORTO_ENTRA_ID_NON_REGISTRATO` nella query.
 
 **La 0.31.0 tocca il pacchetto e la lavorazione del giro, non il modulo né il
 dizionario né il record.** La chiusura che il giro passa come `mailer` prende
-l'argomento `attachments` (la copia in `/opt` di `dev/runner-canale.R` cambia, e
-così quella di `dev/runner-rapporto.R`, perché il contratto sia uno), e il
-runner del giro verifica i due file all'avvio. L'ordine è un atto unico, a
-timer fermo: il pacchetto nuovo con la lavorazione vecchia fa nascere gli
-account e poi cade sul primo benvenuto (`unused argument`), cioè perde la chiave
-e il benvenuto delle persone create in quel giro; la lavorazione nuova con il
-pacchetto vecchio si ferma subito, sulla funzione di verifica che non esiste, e
-l'allarme sull'assenza suona. Il record ha le stesse colonne. Al ritorno, la
-lavorazione e il pacchetto insieme. Dopo l'installazione, un benvenuto vero
-dirottato a IT mostra in Outlook i due allegati e i loro nomi.
+l'argomento `attachments` (la copia in `/opt` di `dev/runner-canale.R` cambia;
+quella di `dev/runner-rapporto.R` no, il rapporto non manda allegati), e il
+runner del giro verifica i due file all'avvio. Si installano insieme, a timer
+fermo, e se l'ordine sbaglia non nasce un account senza il suo benvenuto: il
+pacchetto nuovo con la lavorazione vecchia, che non conosce `attachments`, non
+crea nessuno (prima di ogni creazione il giro chiede che il `mailer` prenda
+l'argomento e che i file siano gli approvati; se no le righe aspettano il giro
+dopo e gli errori portano `TRASPORTO_CREAZIONE_SENZA_POSTA`, esiti e mail di
+accesso partono, e la lavorazione esce con stato 1 come per quel codice); la
+lavorazione nuova con il pacchetto vecchio si ferma all'avvio, sulla funzione di
+verifica che non esiste, e l'allarme sull'assenza suona. Il record ha le stesse
+colonne. Al ritorno, la lavorazione e il pacchetto insieme. Dopo l'installazione,
+un benvenuto vero dirottato a IT mostra in Outlook i due allegati e i loro nomi.
 
 ## Che cosa questa guida non copre
 

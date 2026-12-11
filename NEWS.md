@@ -24,8 +24,10 @@ The welcome message carries the work instruction on the first sign-in
   the one of before, with no key `attachments`. The contract of the mailer
   becomes `function(to, cc, subject, body, attachments = NULL)`:
   `mail_round()` passes `attachments` only with the welcome, also when the
-  post is redirected, and leaves it out of every other call. The two runners
-  (`dev/runner-canale.R`, `dev/runner-rapporto.R`) take it in their closure.
+  post is redirected, and leaves it out of every other call. The runner of
+  the channel (`dev/runner-canale.R`) takes it in its closure and forwards it
+  to `mail_send()`; the one of the report (`dev/runner-rapporto.R`) sends no
+  attachment and stays as it was.
 
 * **The round of the channel checks the attachments before it starts.** With
   the post on, `dev/runner-canale.R` calls `mail_welcome_attachments_check()`
@@ -34,8 +36,26 @@ The welcome message carries the work instruction on the first sign-in
   approved SHA-256, or the runner stops and names the file. A welcome that is
   lost is not sent again, and an account born without its instructions costs
   more than a round that did not run, which the alarm on absence reports.
-  The new package needs the new runner and the other way round: they are
-  installed together, with the timer stopped.
+
+* **The round does not create anybody with a mailer that cannot carry the
+  welcome.** Before the first creation `provisioning_reconcile()` asks that
+  the mailer take `attachments` (or `...`) and that the two files be the
+  approved ones. If not, it creates nobody and the round's errors carry
+  `TRASPORTO_CREAZIONE_SENZA_POSTA`, the code of a post that is off: the
+  outcomes and the access messages leave, the rows wait for the next round,
+  and the runner exits with status 1 as it does for that code. Without it a
+  package of this version with the runner of the previous one created the
+  accounts and then died on the first welcome (`unused argument`), losing
+  welcome and key.
+
+* **The order of installation.** Package and runner are installed together,
+  with the timer stopped. If not: the new package with the old runner creates
+  nobody (code `TRASPORTO_CREAZIONE_SENZA_POSTA`), and the rows wait; the new
+  runner with the old package stops at the start, on the check that the old
+  package does not have, and the alarm on absence rings. In neither case does
+  an account exist without its welcome.
+  `mail_attachment_json()` now names the attachment also when the file exists
+  and cannot be read.
 
 # ubep.azure 0.30.2
 
