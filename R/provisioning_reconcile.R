@@ -285,7 +285,11 @@
 #'   writes: the key an account is born with leaves by the post and by no
 #'   other road, so a creation without it would leave an account whose key
 #'   nobody holds. The row waits, and the round's errors
-#'   carry `TRASPORTO_CREAZIONE_SENZA_POSTA`.
+#'   carry `TRASPORTO_CREAZIONE_SENZA_POSTA`. The same holds for a mailer
+#'   that takes neither `attachments` nor `...` (a runner older than the
+#'   package), and for a welcome whose attachments are missing or not the
+#'   approved ones (`mail_welcome_attachments_check()`): the welcome would
+#'   fail after the account was born, and with it the key.
 #' @inheritParams mail_round
 #' @param approvers The IT accounts whose approval of a change counts on any
 #'   row, as REDCap usernames. Read by the runner from the machine and empty
@@ -2279,7 +2283,22 @@ provisioning_reconcile <- function(register_url,
     record_ids[unchecked_births], "transport_error",
     detail = "TRASPORTO_NOME_NON_VERIFICATO"
   )
-  unposted <- !dry_run && is.null(mailer) && length(creatable) > 0L
+
+  # A post that cannot carry the welcome is no post: the welcome of a creation
+  # has attachments, and a mailer of the previous contract (a runner in
+  # `/opt` that the package has outrun) dies on the first one, after the
+  # account is born, taking the welcome and the key with it. The mailer has
+  # to take `attachments` (or `...`), and the files have to be the approved
+  # ones, asked again here and not only when the runner starts. Otherwise the
+  # round creates nobody and says so as it does for a post that is off.
+  welcome_ready <- function() {
+    !is.null(mailer) &&
+      any(c("attachments", "...") %in% names(formals(mailer))) &&
+      isTRUE(tryCatch(
+        mail_welcome_attachments_check(), error = function(e) FALSE
+      ))
+  }
+  unposted <- !dry_run && length(creatable) > 0L && !welcome_ready()
 
   # One creation per name in a round, `creation_shares()`. The resolution
   # found the name free for every row that waits for it, and a second POST of

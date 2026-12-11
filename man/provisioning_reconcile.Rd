@@ -57,7 +57,11 @@ before the post existed, and it \strong{creates nobody}, even when it
 writes: the key an account is born with leaves by the post and by no
 other road, so a creation without it would leave an account whose key
 nobody holds. The row waits, and the round's errors
-carry \code{TRASPORTO_CREAZIONE_SENZA_POSTA}.}
+carry \code{TRASPORTO_CREAZIONE_SENZA_POSTA}. The same holds for a mailer
+that takes neither \code{attachments} nor \code{...} (a runner older than the
+package), and for a welcome whose attachments are missing or not the
+approved ones (\code{mail_welcome_attachments_check()}): the welcome would
+fail after the account was born, and with it the key.}
 
 \item{redirect_to}{One address replacing every recipient, for a field test.}
 

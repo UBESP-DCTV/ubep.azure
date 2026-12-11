@@ -1580,6 +1580,100 @@ test_that("nobody is created while the post is off, and the round says so", {
 })
 
 
+# A mailer shaped as the one the runner in `/opt` may still be: the package
+# is installed before the runner, or the other way round, and a closure of the
+# previous release does not know `attachments`.
+posta_vecchia <- function(to, cc, subject, body) {
+  list(ok = TRUE, errors = character())
+}
+
+
+test_that("nobody is created when the mailer cannot carry the welcome's attachments", { # nolint: line_length_linter.
+  # eval
+  esito <- giro(
+    registro_doppio(record_json(list())),
+    istanza_doppia(list()),
+    directory_vuota(),
+    dry_run = FALSE,
+    mailer = posta_vecchia
+  )
+  record <- round_record(esito, scrittura = TRUE, posta = TRUE)
+
+  # test
+  # The runner still has `function(to, cc, subject, body)`: the welcome would
+  # die on the unused argument after the account was born, and the welcome
+  # and the key with it. The gate before the creation says so instead, with
+  # the code of a post that is not there.
+  expect_length(creazioni(), 0L)
+  expect_equal(esito[["esiti"]][["outcome"]], "pending")
+  expect_true("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% esito[["errori"]])
+  expect_true("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% record[["errori"]])
+  expect_equal(nrow(esito[["credenziali"]]), 0L)
+})
+
+
+test_that("a mailer that takes `...` is let through the gate", {
+  # eval
+  esito <- giro(
+    registro_doppio(record_json(list())),
+    istanza_doppia(list()),
+    directory_vuota(),
+    dry_run = FALSE,
+    mailer = function(to, cc, subject, body, ...) {
+      list(ok = TRUE, errors = character())
+    }
+  )
+
+  # test
+  expect_length(creazioni(), 1L)
+  expect_false("TRASPORTO_CREAZIONE_SENZA_POSTA" %in% esito[["errori"]])
+})
+
+
+test_that("nobody is created when an attachment of the welcome is missing or is not the approved one", { # nolint: line_length_linter.
+  # eval
+  verifica <- mail_welcome_attachments_check
+  allegati <- mail_welcome_attachments()
+  casi <- list(
+    mancante = function(cartella) NULL,
+    diverso = function(cartella) {
+      for (allegato in allegati) {
+        writeBin(charToRaw("not the approved bytes"), file.path(
+          cartella, allegato[["file"]]
+        ))
+      }
+    }
+  )
+  esiti <- lapply(names(casi), function(caso) {
+    cartella <- withr::local_tempdir()
+    casi[[caso]](cartella)
+    testthat::local_mocked_bindings(
+      mail_welcome_attachments_check = function() verifica(cartella)
+    )
+    esito <- giro(
+      registro_doppio(record_json(list())),
+      istanza_doppia(list()),
+      directory_vuota(),
+      dry_run = FALSE,
+      mailer = posta_accesa
+    )
+    list(esito = esito, nati = length(creazioni()))
+  })
+
+  # test
+  # A welcome lost is not sent again, and the file is the one thing a
+  # runner that starts cannot know has changed since: the round that is about
+  # to create asks again, and waits if the file is not the approved one.
+  for (r in esiti) {
+    expect_equal(r[["nati"]], 0L)
+    expect_equal(r[["esito"]][["esiti"]][["outcome"]], "pending")
+    expect_true(
+      "TRASPORTO_CREAZIONE_SENZA_POSTA" %in% r[["esito"]][["errori"]]
+    )
+  }
+})
+
+
 test_that("a round with nobody to create does not complain about the post", {
   # eval
   esito <- giro(
