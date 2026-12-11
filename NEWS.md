@@ -48,6 +48,15 @@ The welcome message carries the work instruction on the first sign-in
   accounts and then died on the first welcome (`unused argument`), losing
   welcome and key.
 
+* **An attachment that goes away during the round loses the welcome, not the
+  round.** When a file is missing or cannot be read as the welcome leaves,
+  after the check before the first creation (a package reinstalled while the
+  round runs), `mail_round()` counts that welcome lost,
+  `POSTA_BENVENUTO_PERSO`, and writes the error, with the file's name, to the
+  journal; the key and the messages after it leave, and the round writes its
+  record. Before, the round stopped in the mail step, after the accounts were
+  born, with their keys unsent. `mail_send()` called on its own still stops.
+
 * **The order of installation.** Package and runner are installed together,
   with the timer stopped. If not: the new package with the old runner creates
   nobody (code `TRASPORTO_CREAZIONE_SENZA_POSTA`), and the rows wait; the new

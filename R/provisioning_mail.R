@@ -2578,12 +2578,12 @@ mail_timeouts <- function() {
 #' A file that is not there, or is there and cannot be read, is a programming
 #' or installation fault, not an outcome of the post: the call stops with an
 #' error that names the attachment the recipient would have seen, and nothing
-#' is sent for that message. Nothing catches the error further up. In a round
+#' is sent for that message. `mail_send()` lets the error through. In a round
 #' that creates accounts the files are checked right before the first creation
 #' (`mail_welcome_attachments_check()`), so this stop needs a file that
-#' disappears or becomes unreadable in between; when it happens the round dies
-#' in the mail step: the accounts it has already created exist, and their
-#' welcome and key, and those of the people after them in the round, are lost.
+#' disappears or becomes unreadable in between; when it happens `mail_round()`
+#' catches it: that welcome is counted lost (`POSTA_BENVENUTO_PERSO`), the
+#' error goes to the journal, and the key and the messages after it leave.
 #'
 #' @param attachment A list with `path`, `name` and `type`.
 #'
@@ -2964,9 +2964,28 @@ mail_round <- function(changed,
     # welcome has them and nothing else does, redirected or not.
     allegati <- message[["attachments"]]
     if (length(allegati) > 0L) {
-      mailer(
-        to = to, cc = cc, subject = message[["subject"]], body = corpo,
-        attachments = allegati
+      # A send with attachments reads files, and a file can go away or turn
+      # unreadable after the check before the first creation (a package
+      # reinstalled while the round runs). `mail_send()` stops on it, and
+      # here that stop would end the round after the accounts were born,
+      # with the key of this person and of those after unsent and no record.
+      # So it is a message that did not leave: the welcome is counted lost,
+      # the key goes, and the error, naming the file, goes to the journal.
+      # Only here: the welcome is the one message that reads files, and a
+      # stop in any other send is a fault of the code that has to surface.
+      # The code below stays inside the round: the welcome's failure reaches
+      # the record as `POSTA_BENVENUTO_PERSO`, whatever the send said.
+      tryCatch(
+        mailer(
+          to = to, cc = cc, subject = message[["subject"]], body = corpo,
+          attachments = allegati
+        ),
+        error = function(e) {
+          message(
+            "Il benvenuto non e' partito: ", conditionMessage(e)
+          )
+          list(ok = FALSE, errors = "POSTA_ALLEGATI_NON_INVIATI")
+        }
       )
     } else {
       mailer(to = to, cc = cc, subject = message[["subject"]], body = corpo)

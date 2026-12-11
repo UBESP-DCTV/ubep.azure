@@ -4445,3 +4445,58 @@ test_that("l'esito, l'accesso e il giro dei cambi non portano allegati", {
     expect_null(m[["attachments"]])
   }
 })
+
+
+test_that("un allegato sparito dopo il controllo perde il benvenuto, non la chiave", { # nolint: line_length_linter.
+  # eval
+  # The file is checked before the first creation and goes away before the
+  # welcome leaves: a package reinstalled while the round runs. The mailer is
+  # the runner's, `mail_send()` on a mocked service, so the stop is the one
+  # the transport raises.
+  cartella <- cartella_degli_allegati()
+  approvati_in <- mail_welcome_attachments
+  local_mocked_bindings(
+    mail_welcome_attachments = function(dir) approvati_in(cartella)
+  )
+  file.remove(file.path(cartella, allegati_approvati[[2L]][["file"]]))
+  registro <- registro_di_prova()
+  oggetti <- character()
+  mailer <- function(to, cc, subject, body, attachments = NULL) {
+    httr2::with_mocked_responses(
+      function(req) {
+        oggetti <<- c(oggetti, subject) # nolint: assignment_linter.
+        httr2::response(status_code = 202L)
+      },
+      mail_send(
+        api_key = finti[["chiave"]], from = "mittente@example.org",
+        to = to, subject = subject, body = body, cc = cc,
+        attachments = attachments
+      )
+    )
+  }
+  detto <- NULL
+  giornale <- testthat::capture_messages(
+    detto <- mail_round(
+      registro[0, colonne_cambiate, drop = FALSE], registro,
+      born = nascita_di_prova(finti[["parola"]]),
+      mailer = mailer, dry_run = FALSE
+    )
+  )
+
+  # test
+  # The round goes on: the welcome is lost and counted, the key leaves.
+  expect_false(is.null(detto))
+  conto <- detto[["contatori"]]
+  expect_equal(detto[["errori"]], "POSTA_BENVENUTO_PERSO")
+  expect_equal(conto[["benvenuti_persi"]], 1L)
+  expect_equal(conto[["benvenuti_recapitati"]], 0L)
+  expect_equal(conto[["credenziali_recapitate"]], 1L)
+  expect_equal(conto[["credenziali_perse"]], 0L)
+  expect_length(oggetti, 1L)
+  expect_false(grepl("Your UBEP account", oggetti, fixed = TRUE))
+  # Why it was lost goes to the journal, with the file's name.
+  expect_match(
+    paste(giornale, collapse = ""), allegati_approvati[[2L]][["file"]],
+    fixed = TRUE
+  )
+})

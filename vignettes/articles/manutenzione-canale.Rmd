@@ -276,9 +276,11 @@ un filtro di fine riga) lo mostra il primo giro. La verifica si ripete dentro il
 giro, prima della prima creazione, insieme al controllo che il `mailer` prenda
 `attachments`: se non passa, il giro non crea nessuno e lo dice con
 `TRASPORTO_CREAZIONE_SENZA_POSTA`. Un file che sparisce o diventa illeggibile
-dopo quel punto ferma il giro nella posta (`mail_attachment_json()` nomina
-l'allegato): gli account già creati esistono, e benvenuto e chiave di quelle
-persone e delle seguenti si perdono come ogni posta persa.
+dopo quel punto (un pacchetto reinstallato mentre il giro gira) perde il
+benvenuto di chi nasce da lì in poi, come ogni benvenuto non partito:
+`POSTA_BENVENUTO_PERSO` e `benvenuti_persi`, con il nome del file nel journal
+(«Il benvenuto non e' partito: allegato non trovato: ...»). La chiave parte lo
+stesso, e il giro finisce e scrive il suo record.
 
 **Come si cambia la WI allegata.** Un'altra versione è un'altra approvazione, e
 si fa in un rilascio:
@@ -2195,7 +2197,8 @@ accesso, la stessa che la chiave ha dato al referente: il giorno in cui
 l'account è nato più 59 giorni (§1). Per sapere perché non è partito, guardare
 la riga nel registro: un `contact_email` vuoto spiega il caso da solo;
 altrimenti il journal della lavorazione riporta la risposta del servizio di
-posta.
+posta, o, dalla 0.31.0, l'allegato che mancava o non si leggeva («Il benvenuto
+non e' partito: ...»).
 
 **Accesso perso (gravità proposta 2, da fissare nel foglio dei parametri).**
 Una persona ha ricevuto il diritto su un progetto e la mail che glielo dice non
