@@ -248,10 +248,10 @@ registro_token <- segreto_da_keyvault(registro[["segreto"]], token)
 # mai la chiave.
 mailer <- if (POSTA) {
   chiave <- segreto_da_keyvault(registro[["segreto_posta"]], token)
-  function(to, cc, subject, body, attachments = NULL) {
+  function(to, cc, subject, body) {
     ubep.azure:::mail_send(
       api_key = chiave, from = POSTA_DA, to = to, subject = subject,
-      body = body, cc = cc, attachments = attachments,
+      body = body, cc = cc,
       reply_to = if (nzchar(POSTA_RISPOSTE)) POSTA_RISPOSTE else NULL
     )
   }
