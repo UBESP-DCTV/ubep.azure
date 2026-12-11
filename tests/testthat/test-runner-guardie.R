@@ -338,6 +338,16 @@ test_that("con la posta accesa il giro verifica gli allegati prima di creare", {
   expect_gte(length(record), 1L)
   expect_lt(verifica, min(creazione))
   expect_lt(verifica, min(record))
+  # Before any secret is read, as the comment, the NEWS and the vignette say:
+  # a check that ran after the token or the first secret would have read
+  # them for a round that is not going to run.
+  chiamate <- grep(
+    "token_imds\\(|segreto_da_keyvault\\(", righe
+  )
+  chiamate <- chiamate[!grepl("^\\s*#", righe[chiamate])]
+  expect_gte(length(chiamate), 1L)
+  prima_del_segreto <- min(chiamate)
+  expect_lt(verifica, prima_del_segreto)
   # Asked only when the post is on: without it nobody is welcomed.
   expect_match(righe[[verifica - 2L]], "if (POSTA) {", fixed = TRUE)
   # It stops the runner: the error is not caught and let go on.
