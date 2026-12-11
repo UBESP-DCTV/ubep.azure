@@ -358,6 +358,59 @@ test_that("con la posta accesa il giro verifica gli allegati prima di creare", {
 })
 
 
+test_that("la chiusura del mailer del giro inoltra gli allegati a mail_send", {
+  # Same limit as the guards above. The welcome hands its attachments to the
+  # closure the runner passes as `mailer`; a closure that takes them and does
+  # not forward them sends the welcome without the instructions, and nothing
+  # else in the suite would notice: the package tests use their own doubles.
+  script <- testthat::test_path("..", "..", "dev", "runner-canale.R")
+  skip_if_not(file.exists(script), "dev/ is not in the built package")
+  espressioni <- parse(script, keep.source = FALSE)
+
+  assegnazioni <- Filter(function(e) {
+    is.call(e) && identical(e[[1L]], as.name("<-")) &&
+      identical(e[[2L]], as.name("mailer"))
+  }, as.list(espressioni))
+  expect_length(assegnazioni, 1L)
+
+  # `mailer <- if (POSTA) { ...; function(...) ... } else NULL`: the closure
+  # is the `function` expression inside the branch of the post on.
+  trova_chiusure <- function(e) {
+    if (!is.call(e)) {
+      return(list())
+    }
+    if (identical(e[[1L]], as.name("function"))) {
+      return(list(e))
+    }
+    unlist(lapply(as.list(e), trova_chiusure), recursive = FALSE)
+  }
+  chiusure <- trova_chiusure(assegnazioni[[1L]][[3L]])
+  expect_length(chiusure, 1L)
+
+  # test
+  formali <- chiusure[[1L]][[2L]]
+  expect_true("attachments" %in% names(formali))
+  expect_null(formali[["attachments"]])
+
+  trova_chiamate <- function(e) {
+    if (!is.call(e)) {
+      return(list())
+    }
+    qui <- if (identical(
+      e[[1L]], quote(ubep.azure:::mail_send)
+    )) {
+      list(e)
+    } else {
+      list()
+    }
+    c(qui, unlist(lapply(as.list(e), trova_chiamate), recursive = FALSE))
+  }
+  invii <- trova_chiamate(chiusure[[1L]][[3L]])
+  expect_length(invii, 1L)
+  expect_identical(invii[[1L]][["attachments"]], as.name("attachments"))
+})
+
+
 # The write primitives, plus the one deliberate second write path. Read by both
 # guards below rather than written out twice, because what must not drift is
 # the list of what counts as a write: a fourth primitive added to one copy and
