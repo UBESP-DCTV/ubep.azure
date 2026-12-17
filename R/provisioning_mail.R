@@ -1365,11 +1365,11 @@ mail_outcome_message <- function(row) {
     list(
       it = paste0(
         "Account: creato dal canale per questa persona; la chiave ",
-        "d'ingresso parte in una mail a parte al proprietario della prima ",
+        "d'ingresso e' partita in una mail a parte al proprietario della prima ",
         "richiesta."
       ),
       en = paste0(
-        "Account: created by the channel for this person; the sign-in key is ",
+        "Account: created by the channel for this person; the sign-in key was ",
         "sent in a separate mail to the owner of the first request."
       )
     )

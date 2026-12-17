@@ -495,7 +495,7 @@ test_that("l'esito di un account creato dal canale non promette la chiave a chi 
     paste0(
       "Nome utente risolto: sara.collaudozeta@ubep.unipd.it\n",
       "Account: creato dal canale per questa persona; la chiave d'ingresso ",
-      "parte in una mail a parte al proprietario della prima richiesta.\n"
+      "e' partita in una mail a parte al proprietario della prima richiesta.\n"
     ),
     fixed = TRUE
   )
@@ -503,7 +503,7 @@ test_that("l'esito di un account creato dal canale non promette la chiave a chi 
     detto,
     paste0(
       "Resolved user name: sara.collaudozeta@ubep.unipd.it\n",
-      "Account: created by the channel for this person; the sign-in key is ",
+      "Account: created by the channel for this person; the sign-in key was ",
       "sent in a separate mail to the owner of the first request.\n"
     ),
     fixed = TRUE

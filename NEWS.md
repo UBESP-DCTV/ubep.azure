@@ -7,7 +7,7 @@ The outcome message says whether the person already had an account.
   person already had a UBEP account; no sign-in key is sent for this request",
   which answers the referent who waits for a key that never comes for an
   account that was there. `created`: "created by the channel for this person;
-  the sign-in key is sent in a separate mail to the owner of the first
+  the sign-in key was sent in a separate mail to the owner of the first
   request". The row does not say whether the key went to its owner (the oldest
   request that made the account gets it, the others share the creation and
   become `created` too), so the sentence does not promise it to the reader.
