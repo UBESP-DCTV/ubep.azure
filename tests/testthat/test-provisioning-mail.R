@@ -454,6 +454,77 @@ test_that("un campo vuoto cambia la frase invece di lasciare un buco", {
 })
 
 
+test_that("l'esito dice che la persona aveva gia' un account, e che nessuna chiave parte", { # nolint: line_length_linter.
+  # eval
+  detto <- mail_outcome_message(riga_di_prova(identity = "existing"))[["body"]]
+
+  # test
+  # Right after the resolved user name, in both languages.
+  expect_match(
+    detto,
+    paste0(
+      "Nome utente risolto: sara.collaudozeta@ubep.unipd.it\n",
+      "Account: la persona aveva gia' un account UBEP; per questa richiesta ",
+      "non parte nessuna chiave d'ingresso.\n"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    detto,
+    paste0(
+      "Resolved user name: sara.collaudozeta@ubep.unipd.it\n",
+      "Account: the person already had a UBEP account; no sign-in key is ",
+      "sent for this request.\n"
+    ),
+    fixed = TRUE
+  )
+})
+
+
+test_that("l'esito di un account creato dal canale non promette la chiave a chi legge", { # nolint: line_length_linter.
+  # eval
+  # The row alone does not say whose request made the account: the oldest
+  # row of the same person got the key, the others share the creation and
+  # become `created` too, and so does a row whose account appeared by itself.
+  # The sentence says what is certain.
+  detto <- mail_outcome_message(riga_di_prova(identity = "created"))[["body"]]
+
+  # test
+  expect_match(
+    detto,
+    paste0(
+      "Nome utente risolto: sara.collaudozeta@ubep.unipd.it\n",
+      "Account: creato dal canale per questa persona; la chiave d'ingresso ",
+      "parte in una mail a parte al proprietario della prima richiesta.\n"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    detto,
+    paste0(
+      "Resolved user name: sara.collaudozeta@ubep.unipd.it\n",
+      "Account: created by the channel for this person; the sign-in key is ",
+      "sent in a separate mail to the owner of the first request.\n"
+    ),
+    fixed = TRUE
+  )
+  expect_false(grepl("aveva gia' un account", detto, fixed = TRUE))
+})
+
+
+test_that("l'esito non ha la riga dell'account negli altri casi", {
+  for (identita in c("collision", "ambiguous", "disabled", "absent", "", NA)) {
+    # eval
+    detto <- mail_outcome_message(
+      riga_di_prova(identity = identita)
+    )[["body"]]
+
+    # test
+    expect_false(grepl("(^|\n)Account: ", detto), info = identita)
+  }
+})
+
+
 test_that("una riga ferma sul giorno cambiato non dice che l'istanza non ha risposto", { # nolint: line_length_linter.
   # eval
   # The instance answered; the round stopped before writing to it, because

@@ -1341,6 +1341,42 @@ mail_outcome_message <- function(row) {
     list(it = NULL, en = NULL)
   }
 
+  # Whether the person already had an account, from the identity the round
+  # settled on the row. Without it a referent whose person had one wonders why
+  # no key arrives. `existing`: nothing is sent, neither welcome nor key.
+  # `created`: the account was born from a request of the same person. The key
+  # went to the owner of the oldest of those (`creation_shares()`), and the
+  # row does not say whether that was this one: the others share the creation
+  # and become `created` too, so the sentence promises nothing about the
+  # reader. Any other verdict, or none, is explained by the detail.
+  identita <- identity_normalize(mail_said_or(row[["identity"]], ""))
+  esito_account <- if (identical(identita, "existing")) {
+    list(
+      it = paste0(
+        "Account: la persona aveva gia' un account UBEP; per questa ",
+        "richiesta non parte nessuna chiave d'ingresso."
+      ),
+      en = paste0(
+        "Account: the person already had a UBEP account; no sign-in key is ",
+        "sent for this request."
+      )
+    )
+  } else if (identical(identita, "created")) {
+    list(
+      it = paste0(
+        "Account: creato dal canale per questa persona; la chiave ",
+        "d'ingresso parte in una mail a parte al proprietario della prima ",
+        "richiesta."
+      ),
+      en = paste0(
+        "Account: created by the channel for this person; the sign-in key is ",
+        "sent in a separate mail to the owner of the first request."
+      )
+    )
+  } else {
+    list(it = NULL, en = NULL)
+  }
+
   it <- c(
     paste0("La richiesta ", id, " del registro di provisioning ha un esito."),
     senza_referente[["it"]],
@@ -1362,6 +1398,7 @@ mail_outcome_message <- function(row) {
     paste0("Nome utente risolto: ", mail_said_or(
       row[["username"]], "non ancora stabilito dalla lavorazione"
     )),
+    esito_account[["it"]],
     paste0("Letto sull'istanza: ", mail_said_or(
       row[["applied_as"]], letto_vuoto[["it"]]
     )),
@@ -1431,6 +1468,7 @@ mail_outcome_message <- function(row) {
     paste0("Resolved user name: ", mail_said_or(
       row[["username"]], "not established yet"
     )),
+    esito_account[["en"]],
     paste0("Read back on the instance: ", mail_said_or(
       row[["applied_as"]], letto_vuoto[["en"]]
     )),
