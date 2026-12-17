@@ -1,4 +1,4 @@
-# ubep.azure (development version)
+# ubep.azure 0.31.1
 
 The outcome message says whether the person already had an account.
 
