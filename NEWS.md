@@ -1,3 +1,18 @@
+# ubep.azure (development version)
+
+The outcome message says whether the person already had an account.
+
+* **A line "Account" after the resolved user name** (`mail_outcome_message()`),
+  from the `identity` of the register row, in both languages. `existing`: "the
+  person already had a UBEP account; no sign-in key is sent for this request",
+  which answers the referent who waits for a key that never comes for an
+  account that was there. `created`: "created by the channel for this person;
+  the sign-in key is sent in a separate mail to the owner of the first
+  request". The row does not say whether the key went to its owner (the oldest
+  request that made the account gets it, the others share the creation and
+  become `created` too), so the sentence does not promise it to the reader.
+  Any other verdict, or none, has no line: the detail explains those cases.
+
 # ubep.azure 0.31.0
 
 The welcome message carries the work instruction on the first sign-in
