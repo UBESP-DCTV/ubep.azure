@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,12 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.31.1" id="ubepazure-0311">ubep.azure 0.31.1<a class="anchor" aria-label="anchor" href="#ubepazure-0311"></a></h2>
+<p>The outcome message says whether the account was there before the run.</p>
+<ul><li>
+<strong>A line “Account” after the resolved user name</strong> (<code><a href="../reference/mail_outcome_message.html">mail_outcome_message()</a></code>), from the <code>identity</code> of the register row, in both languages. It answers the referent who waits for a key that never comes for an account that was there. The verdict belongs to one run: <code>created</code> means “absent at the previous run, found now”, and the run after turns it into <code>existing</code> even for an account the channel made. So each sentence says only what holds whenever that verdict is given. <code>existing</code>: “it already existed before this run; no sign-in key is sent with this outcome”. <code>created</code>: “it did not exist at the previous run and exists now; if the channel created it, the sign-in key goes in a separate mail to the owner of the oldest request for this person”, without the clause on the key for a row with no owner, where the key is lost. No line when the account under the name changed (<code>TRASPORTO_IDENTITA_CAMBIATA</code>, <code>TRASPORTO_NOME_RIASSEGNATO</code>, <code>TRASPORTO_ACCOUNT_RINOMINATO</code>, <code>TRASPORTO_ACCOUNT_DIVERSO</code>), nor for any other verdict: the detail explains those cases.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.31.0" id="ubepazure-0310">ubep.azure 0.31.0<a class="anchor" aria-label="anchor" href="#ubepazure-0310"></a></h2>
 <p>The welcome message carries the work instruction on the first sign-in (UBEP-WI_004b, version 01.00) as an attachment, in Italian and in English.</p>
