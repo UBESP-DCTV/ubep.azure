@@ -1341,6 +1341,57 @@ mail_outcome_message <- function(row) {
     list(it = NULL, en = NULL)
   }
 
+  # Whether the account was there before this run, from the identity the round
+  # settled on the row. Without it a referent whose person already had an
+  # account wonders why no key arrives. The verdict belongs to this run only:
+  # `created` means "absent at the previous run, found now", and the run after
+  # turns it into `existing` even for an account the channel made. So each
+  # sentence says only what holds whenever the verdict is given. `existing`:
+  # the account was there before this run, and this outcome sends no key.
+  # `created`: the account was not there at the previous run; the key goes to
+  # the owner of the oldest request for the person (`creation_shares()`) only
+  # if the channel made it, and is lost on a row with no owner, so the key is
+  # a rule, not a fact, and is left out where there is no owner. When the
+  # account under the name changed (the four codes below) the paragraph above
+  # says the channel cannot tell whose it is, and no line is added.
+  identita <- identity_normalize(mail_said_or(row[["identity"]], ""))
+  account_incerto <- identita_cambiata || riassegnato || rinominato || diverso
+  con_proprietario <- nzchar(mail_said_or(mail_referent(row), ""))
+  esito_account <- if (account_incerto) {
+    list(it = NULL, en = NULL)
+  } else if (identical(identita, "existing")) {
+    list(
+      it = paste0(
+        "Account: esisteva gia' prima di questa lavorazione; con questo ",
+        "esito non parte nessuna chiave d'ingresso."
+      ),
+      en = paste0(
+        "Account: it already existed before this run; no sign-in key is ",
+        "sent with this outcome."
+      )
+    )
+  } else if (identical(identita, "created") && con_proprietario) {
+    list(
+      it = paste0(
+        "Account: alla lavorazione precedente non c'era, ora c'e'; se l'ha ",
+        "creato il canale, la chiave d'ingresso va in una mail a parte al ",
+        "proprietario della richiesta piu' vecchia per questa persona."
+      ),
+      en = paste0(
+        "Account: it did not exist at the previous run and exists now; if ",
+        "the channel created it, the sign-in key goes in a separate mail to ",
+        "the owner of the oldest request for this person."
+      )
+    )
+  } else if (identical(identita, "created")) {
+    list(
+      it = "Account: alla lavorazione precedente non c'era, ora c'e'.",
+      en = "Account: it did not exist at the previous run and exists now."
+    )
+  } else {
+    list(it = NULL, en = NULL)
+  }
+
   it <- c(
     paste0("La richiesta ", id, " del registro di provisioning ha un esito."),
     senza_referente[["it"]],
@@ -1362,6 +1413,7 @@ mail_outcome_message <- function(row) {
     paste0("Nome utente risolto: ", mail_said_or(
       row[["username"]], "non ancora stabilito dalla lavorazione"
     )),
+    esito_account[["it"]],
     paste0("Letto sull'istanza: ", mail_said_or(
       row[["applied_as"]], letto_vuoto[["it"]]
     )),
@@ -1431,6 +1483,7 @@ mail_outcome_message <- function(row) {
     paste0("Resolved user name: ", mail_said_or(
       row[["username"]], "not established yet"
     )),
+    esito_account[["en"]],
     paste0("Read back on the instance: ", mail_said_or(
       row[["applied_as"]], letto_vuoto[["en"]]
     )),
