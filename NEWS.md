@@ -1,17 +1,22 @@
 # ubep.azure 0.31.1
 
-The outcome message says whether the person already had an account.
+The outcome message says whether the account was there before the run.
 
 * **A line "Account" after the resolved user name** (`mail_outcome_message()`),
-  from the `identity` of the register row, in both languages. `existing`: "the
-  person already had a UBEP account; no sign-in key is sent for this request",
-  which answers the referent who waits for a key that never comes for an
-  account that was there. `created`: "created by the channel for this person;
-  the sign-in key was sent in a separate mail to the owner of the first
-  request". The row does not say whether the key went to its owner (the oldest
-  request that made the account gets it, the others share the creation and
-  become `created` too), so the sentence does not promise it to the reader.
-  Any other verdict, or none, has no line: the detail explains those cases.
+  from the `identity` of the register row, in both languages. It answers the
+  referent who waits for a key that never comes for an account that was
+  there. The verdict belongs to one run: `created` means "absent at the
+  previous run, found now", and the run after turns it into `existing` even
+  for an account the channel made. So each sentence says only what holds
+  whenever that verdict is given. `existing`: "it already existed before this
+  run; no sign-in key is sent with this outcome". `created`: "it did not exist
+  at the previous run and exists now; if the channel created it, the sign-in
+  key goes in a separate mail to the owner of the oldest request for this
+  person", without the clause on the key for a row with no owner, where the
+  key is lost. No line when the account under the name changed
+  (`TRASPORTO_IDENTITA_CAMBIATA`, `TRASPORTO_NOME_RIASSEGNATO`,
+  `TRASPORTO_ACCOUNT_RINOMINATO`, `TRASPORTO_ACCOUNT_DIVERSO`), nor for any
+  other verdict: the detail explains those cases.
 
 # ubep.azure 0.31.0
 

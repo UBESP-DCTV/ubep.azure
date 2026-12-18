@@ -454,17 +454,19 @@ test_that("un campo vuoto cambia la frase invece di lasciare un buco", {
 })
 
 
-test_that("l'esito dice che la persona aveva gia' un account, e che nessuna chiave parte", { # nolint: line_length_linter.
+test_that("l'esito dice che l'account c'era gia' e che con l'esito non parte nessuna chiave", { # nolint: line_length_linter.
   # eval
   detto <- mail_outcome_message(riga_di_prova(identity = "existing"))[["body"]]
 
   # test
-  # Right after the resolved user name, in both languages.
+  # Right after the resolved user name, in both languages. The verdict is of
+  # this run only, so the sentence holds also for an account the channel made
+  # at an earlier run of the same request.
   expect_match(
     detto,
     paste0(
       "Nome utente risolto: sara.collaudozeta@ubep.unipd.it\n",
-      "Account: la persona aveva gia' un account UBEP; per questa richiesta ",
+      "Account: esisteva gia' prima di questa lavorazione; con questo esito ",
       "non parte nessuna chiave d'ingresso.\n"
     ),
     fixed = TRUE
@@ -473,20 +475,20 @@ test_that("l'esito dice che la persona aveva gia' un account, e che nessuna chia
     detto,
     paste0(
       "Resolved user name: sara.collaudozeta@ubep.unipd.it\n",
-      "Account: the person already had a UBEP account; no sign-in key is ",
-      "sent for this request.\n"
+      "Account: it already existed before this run; no sign-in key is sent ",
+      "with this outcome.\n"
     ),
     fixed = TRUE
   )
+  expect_false(grepl("aveva gia' un account", detto, fixed = TRUE))
 })
 
 
-test_that("l'esito di un account creato dal canale non promette la chiave a chi legge", { # nolint: line_length_linter.
+test_that("l'esito di un account comparso ora non dice che l'ha creato il canale ne' che la chiave e' partita", { # nolint: line_length_linter.
   # eval
-  # The row alone does not say whose request made the account: the oldest
-  # row of the same person got the key, the others share the creation and
-  # become `created` too, and so does a row whose account appeared by itself.
-  # The sentence says what is certain.
+  # `created` means only "absent at the previous run, found now": an account
+  # made by hand meanwhile is `created` too, and a key can be lost. The key
+  # is given as the rule, conditioned on the channel having made the account.
   detto <- mail_outcome_message(riga_di_prova(identity = "created"))[["body"]]
 
   # test
@@ -494,8 +496,9 @@ test_that("l'esito di un account creato dal canale non promette la chiave a chi 
     detto,
     paste0(
       "Nome utente risolto: sara.collaudozeta@ubep.unipd.it\n",
-      "Account: creato dal canale per questa persona; la chiave d'ingresso ",
-      "e' partita in una mail a parte al proprietario della prima richiesta.\n"
+      "Account: alla lavorazione precedente non c'era, ora c'e'; se l'ha ",
+      "creato il canale, la chiave d'ingresso va in una mail a parte al ",
+      "proprietario della richiesta piu' vecchia per questa persona.\n"
     ),
     fixed = TRUE
   )
@@ -503,12 +506,59 @@ test_that("l'esito di un account creato dal canale non promette la chiave a chi 
     detto,
     paste0(
       "Resolved user name: sara.collaudozeta@ubep.unipd.it\n",
-      "Account: created by the channel for this person; the sign-in key was ",
-      "sent in a separate mail to the owner of the first request.\n"
+      "Account: it did not exist at the previous run and exists now; if the ",
+      "channel created it, the sign-in key goes in a separate mail to the ",
+      "owner of the oldest request for this person.\n"
     ),
     fixed = TRUE
   )
-  expect_false(grepl("aveva gia' un account", detto, fixed = TRUE))
+  expect_false(grepl("e' partita", detto, fixed = TRUE))
+  expect_false(grepl("creato dal canale", detto, fixed = TRUE))
+})
+
+
+test_that("senza proprietario la riga dell'account comparso non parla della chiave", { # nolint: line_length_linter.
+  # eval
+  # With no owner the key has nowhere to go and is lost.
+  detto <- mail_outcome_message(
+    riga_di_prova(identity = "created", owner = "", requested_by = "")
+  )[["body"]]
+
+  # test
+  expect_match(
+    detto,
+    "Account: alla lavorazione precedente non c'era, ora c'e'.\n",
+    fixed = TRUE
+  )
+  expect_match(
+    detto,
+    "Account: it did not exist at the previous run and exists now.\n",
+    fixed = TRUE
+  )
+  expect_false(grepl("chiave d'ingresso va", detto, fixed = TRUE))
+})
+
+
+test_that("con l'account sotto il nome cambiato l'esito non ha la riga dell'account", { # nolint: line_length_linter.
+  codici <- c(
+    "TRASPORTO_IDENTITA_CAMBIATA", "TRASPORTO_NOME_RIASSEGNATO",
+    "TRASPORTO_ACCOUNT_RINOMINATO", "TRASPORTO_ACCOUNT_DIVERSO"
+  )
+  for (codice in codici) {
+    for (identita in c("existing", "created")) {
+      # eval
+      detto <- mail_outcome_message(riga_di_prova(
+        identity = identita, outcome = "transport_error",
+        outcome_detail = codice
+      ))[["body"]]
+
+      # test
+      expect_false(
+        grepl("(^|\n)Account: ", detto),
+        info = paste(codice, identita)
+      )
+    }
+  }
 })
 
 
