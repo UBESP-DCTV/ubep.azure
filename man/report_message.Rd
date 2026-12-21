@@ -17,7 +17,8 @@ A list with \code{subject}, \code{body}, \code{forma} (\code{in_ordine} or
 }
 \description{
 Two forms, told apart by the \strong{first word of the subject}, which is what
-shows in a list of mail without opening anything: \verb{Tutto in ordine: ...}
+shows in a list of mail without opening anything (after the \verb{[REDCap] }
+tag every subject of the channel carries): \verb{Tutto in ordine: ...}
 when there is nobody to look at, \verb{Da guardare (N): ...} otherwise, with N
 in brackets so that the subject does not carry two colons in a row. The
 mail is plain text, so the verdict is said again on the first line of the

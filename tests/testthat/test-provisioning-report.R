@@ -1748,8 +1748,21 @@ rapporto_di <- function(attivati = attivati_di(richiesta())[0, ],
 
 parti <- function(messaggio) {
   testo <- strsplit(messaggio[["body"]], "\n", fixed = TRUE)[[1L]]
-  taglio <- which(testo == "---")
-  list(it = testo[seq_len(taglio - 1L)], en = testo[-seq_len(taglio)])
+  inizio <- which(testo == "=== ENGLISH START ===")
+  fine <- which(testo == "=== ENGLISH END ===")
+  list(
+    it = testo[seq_len(inizio - 2L)],
+    en = testo[seq(inizio + 2L, fine - 3L)]
+  )
+}
+
+# The body is the bilingual one: the English between its two markers, and
+# no line of dashes between the languages.
+bilingue_ok <- function(corpo) {
+  righe <- strsplit(corpo, "\n", fixed = TRUE)[[1L]]
+  testthat::expect_true("=== ENGLISH START ===" %in% righe)
+  testthat::expect_true("=== ENGLISH END ===" %in% righe)
+  testthat::expect_false("---" %in% righe)
 }
 
 
@@ -1773,10 +1786,11 @@ test_that("an all-clear report says so in the first word of the subject", {
   expect_equal(
     messaggio[["subject"]],
     paste0(
-      "Tutto in ordine: accessi REDCap, ottobre 2026 / ",
+      "[REDCap] Tutto in ordine: accessi REDCap, ottobre 2026 // ",
       "All clear: REDCap access, October 2026"
     )
   )
+  bilingue_ok(messaggio[["body"]])
   # A mail of plain text, so the verdict is said again on the first line.
   expect_equal(testo[["it"]][[1L]], "TUTTO IN ORDINE")
   expect_equal(testo[["en"]][[2L]], "ALL CLEAR")
@@ -1875,7 +1889,7 @@ test_that("a report to review counts the people, and puts them first", {
   expect_equal(
     messaggio[["subject"]],
     paste0(
-      "Da guardare (2): accessi REDCap, ottobre 2026 / ",
+      "[REDCap] Da guardare (2): accessi REDCap, ottobre 2026 // ",
       "To review (2): REDCap access, October 2026"
     )
   )
@@ -1986,7 +2000,10 @@ test_that("le persone dell'oggetto sono distinte, anche fra voce B e C", {
 
   # test
   expect_equal(due_server[["n"]], 1L)
-  expect_match(due_server[["subject"]], "^Da guardare [(]1[)]: accessi")
+  expect_match(
+    due_server[["subject"]],
+    "^\\[REDCap\\] Da guardare [(]1[)]: accessi"
+  )
   expect_equal(due_voci[["n"]], 1L)
   expect_equal(due_persone[["n"]], 2L)
   expect_equal(parti(due_persone)[["it"]][[1L]], "DA GUARDARE: 2")
@@ -2225,10 +2242,11 @@ test_that("the mail to IT says what has no referent, by section", {
   expect_equal(
     messaggio[["subject"]],
     paste0(
-      "Da guardare (3): rapporto REDCap per IT, ottobre 2026 / ",
+      "[REDCap] Da guardare (3): rapporto REDCap per IT, ottobre 2026 // ",
       "To review (3): REDCap report for IT, October 2026"
     )
   )
+  bilingue_ok(messaggio[["body"]])
   expect_equal(testo[["it"]][[1L]], "DA GUARDARE: 3")
   expect_true(
     "1. Richieste senza un referente a cui mandare il rapporto (2)" %in%
@@ -2405,7 +2423,7 @@ test_that("la mail a IT ha la forma da guardare col numero dopo i due punti", {
   expect_equal(
     m[["subject"]],
     paste0(
-      "Da guardare (4): rapporto REDCap per IT, ottobre 2026 / ",
+      "[REDCap] Da guardare (4): rapporto REDCap per IT, ottobre 2026 // ",
       "To review (4): REDCap report for IT, October 2026"
     )
   )
@@ -2424,7 +2442,10 @@ test_that("il solo server non letto fa partire IT con la sua sezione", {
 
   # test
   expect_equal(m[["n"]], 1L)
-  expect_match(m[["subject"]], "^Da guardare [(]1[)]: rapporto REDCap per IT")
+  expect_match(
+    m[["subject"]],
+    "^\\[REDCap\\] Da guardare [(]1[)]: rapporto REDCap per IT"
+  )
   expect_equal(testo[["it"]][[1L]], "DA GUARDARE: 1")
   expect_true("1. Server non letti (1)" %in% testo[["it"]])
   expect_false(any(grepl("Richieste ferme", testo[["it"]], fixed = TRUE)))
@@ -2782,10 +2803,11 @@ test_that("the first run sends to the referent and to IT, and keeps track", {
   expect_equal(mail[[1L]][["cc"]], it_prova)
   expect_null(mail[[2L]][["cc"]])
   expect_match(
-    mail[[1L]][["subject"]], "^Da guardare [(]1[)]: accessi REDCap"
+    mail[[1L]][["subject"]], "^\\[REDCap\\] Da guardare [(]1[)]: accessi REDCap"
   )
   expect_match(
-    mail[[2L]][["subject"]], "^Da guardare [(]1[)]: rapporto REDCap"
+    mail[[2L]][["subject"]],
+    "^\\[REDCap\\] Da guardare [(]1[)]: rapporto REDCap"
   )
 
   invii <- report_ledger_read(cartella, "2026-10")[["invii"]]
@@ -2851,7 +2873,8 @@ test_that("IT riceve la mail per una riga ferma, anche senza altro", {
   mail <- posta[["inviate"]][["mail"]]
   expect_equal(vapply(mail, `[[`, "", "to"), c(referente, it_prova))
   expect_match(
-    mail[[2L]][["subject"]], "^Da guardare [(]1[)]: rapporto REDCap per IT"
+    mail[[2L]][["subject"]],
+    "^\\[REDCap\\] Da guardare [(]1[)]: rapporto REDCap per IT"
   )
   expect_true(grepl(
     "Richiesta 51: Elena Supposta, elena.supposta@ubep.unipd.it: edc10, ",
@@ -3059,7 +3082,8 @@ test_that("una persona su due server conta due volte, e il registro lo sa", {
     coppie(c(carla, carla), c("edc10", "edc12"))
   )
   expect_match(
-    posta[["inviate"]][["mail"]][[1L]][["subject"]], "^Da guardare [(]1[)]"
+    posta[["inviate"]][["mail"]][[1L]][["subject"]],
+    "^\\[REDCap\\] Da guardare [(]1[)]"
   )
 })
 
@@ -3563,7 +3587,7 @@ test_that("a referent is told how many of theirs went to IT unjudged", {
   # judged, and an all-clear that kept quiet about them would say too much.
   # The verdict and the number in the subject stay what was measured.
   expect_equal(rapporto[["referenti"]][[referente]][["non_giudicati"]], 2L)
-  expect_match(messaggio[["subject"]], "^Tutto in ordine")
+  expect_match(messaggio[["subject"]], "^\\[REDCap\\] Tutto in ordine")
   expect_true(
     "Persone non giudicabili, segnalate a IT: 2." %in% testo[["it"]]
   )
@@ -3582,7 +3606,7 @@ test_that("a person not judged is counted in a report to review too", {
   testo <- parti(messaggio)
 
   # test
-  expect_match(messaggio[["subject"]], "^Da guardare [(]1[)]")
+  expect_match(messaggio[["subject"]], "^\\[REDCap\\] Da guardare [(]1[)]")
   expect_true(
     "   Persone non giudicabili, segnalate a IT: 1." %in% testo[["it"]]
   )
@@ -3780,10 +3804,11 @@ test_that("il primo giro che riesce manda il mese perso prima del corrente", {
   expect_equal(
     oggetti[[1L]],
     paste0(
-      "In ritardo, ottobre 2026: accessi REDCap / ",
+      "[REDCap] In ritardo, ottobre 2026: accessi REDCap // ",
       "Late, October 2026: REDCap access"
     )
   )
+  bilingue_ok(mail[[1L]][["body"]])
   expect_match(oggetti[[2L]], "novembre 2026")
   expect_equal(vapply(mail, `[[`, "", "to"), c(referente, referente, it_prova))
   expect_equal(mail[[1L]][["cc"]], it_prova)
@@ -3937,7 +3962,7 @@ test_that("un mese senza dovuti salvati usa quelli di oggi, e li salva", {
 
   # test
   oggetti <- vapply(posta[["inviate"]][["mail"]], `[[`, "", "subject")
-  expect_match(oggetti[[1L]], "^In ritardo, ottobre 2026")
+  expect_match(oggetti[[1L]], "^\\[REDCap\\] In ritardo, ottobre 2026")
   expect_equal(report_due_read(cartella, "2026-10")[["dovuti"]], referente)
   invii <- report_ledger_read(cartella, "2026-10")[["invii"]]
   expect_equal(
@@ -3983,7 +4008,7 @@ test_that("un mese intero mancante fra due mesi con file si recupera", {
 
   # test
   oggetti <- vapply(posta[["inviate"]][["mail"]], `[[`, "", "subject")
-  expect_match(oggetti[[1L]], "^In ritardo, novembre 2026")
+  expect_match(oggetti[[1L]], "^\\[REDCap\\] In ritardo, novembre 2026")
   expect_false(any(grepl("ottobre", oggetti)))
   expect_equal(esito[["recuperati"]][["mese"]], "2026-11")
   expect_equal(esito[["mesi_persi"]], character())
@@ -4012,7 +4037,10 @@ test_that("il recupero manda solo a chi non e' nel registro del mese perso", {
 
   # test
   mail <- posta[["inviate"]][["mail"]]
-  in_ritardo <- Filter(function(m) grepl("^In ritardo", m[["subject"]]), mail)
+  in_ritardo <- Filter(
+    function(m) grepl("^\\[REDCap\\] In ritardo", m[["subject"]]),
+    mail
+  )
   expect_equal(vapply(in_ritardo, `[[`, "", "to"), referente)
   expect_equal(esito[["recuperati"]][["destinatario"]], referente)
   invii <- report_ledger_read(cartella, "2026-10")[["invii"]]
@@ -4056,7 +4084,10 @@ test_that("un registro non scrivibile ferma il recupero, senza perdite", {
 
   # test
   mail <- posta[["inviate"]][["mail"]]
-  in_ritardo <- Filter(function(m) grepl("^In ritardo", m[["subject"]]), mail)
+  in_ritardo <- Filter(
+    function(m) grepl("^\\[REDCap\\] In ritardo", m[["subject"]]),
+    mail
+  )
   # The first left, and the write failed: the second is not tried.
   expect_equal(vapply(in_ritardo, `[[`, "", "to"), referente)
   expect_equal(esito[["recuperati"]][["destinatario"]], c(referente, bruno))
@@ -4169,7 +4200,7 @@ test_that("il rapporto in ritardo dice il mese e rimanda a quello corrente", {
   expect_equal(
     messaggio[["subject"]],
     paste0(
-      "In ritardo, settembre 2026: accessi REDCap / ",
+      "[REDCap] In ritardo, settembre 2026: accessi REDCap // ",
       "Late, September 2026: REDCap access"
     )
   )
@@ -5285,7 +5316,7 @@ test_that("a row in two sections of the mail to IT counts once", {
   expect_equal(nrow(rapporto[["it"]][["ferme"]]), 2L)
   expect_equal(messaggio[["n"]], 2L)
   expect_equal(testo[["it"]][[1L]], "DA GUARDARE: 2")
-  expect_match(messaggio[["subject"]], "^Da guardare [(]2[)]: ")
+  expect_match(messaggio[["subject"]], "^\\[REDCap\\] Da guardare [(]2[)]: ")
   # The sections still list what they list.
   expect_true(any(grepl(
     "Richieste ferme con un accesso eseguito (2)", testo[["it"]],
@@ -5793,8 +5824,14 @@ test_that("the mail to IT lists the recipients suppressed", {
     paste0(carla_fuori, " on Bounces since 31 October 2026."),
     testo[["en"]], fixed = TRUE
   )))
-  expect_match(a_chi(posta, it_prova)[["subject"]], "^Da guardare [(]2[)]")
-  expect_match(a_chi(senza, it_prova)[["subject"]], "^Da guardare [(]1[)]")
+  expect_match(
+    a_chi(posta, it_prova)[["subject"]],
+    "^\\[REDCap\\] Da guardare [(]2[)]"
+  )
+  expect_match(
+    a_chi(senza, it_prova)[["subject"]],
+    "^\\[REDCap\\] Da guardare [(]1[)]"
+  )
   expect_false(grepl(
     "soppressione", a_chi(senza, it_prova)[["body"]], fixed = TRUE
   ))
@@ -6051,7 +6088,10 @@ test_that("the rule's reset reaches the referent after the reports", {
   mail <- posta[["inviate"]][["mail"]]
   expect_equal(vapply(mail, `[[`, "", "to"), c(referente, it_prova, referente))
   expect_null(mail[[3L]][["cc"]])
-  expect_match(mail[[3L]][["subject"]], "^Chiave d'ingresso non piu' valida")
+  expect_match(
+    mail[[3L]][["subject"]],
+    "^\\[REDCap\\] Chiave d'ingresso non pi\u00f9 valida"
+  )
   expect_match(
     mail[[3L]][["body"]], "- carla.inventata@ubep.unipd.it\n", fixed = TRUE
   )
@@ -6090,7 +6130,7 @@ test_that("a forced month sends no notice", {
   # test
   expect_equal(esito[["avvisi"]][["esito"]], "non_mandato")
   expect_false(any(grepl(
-    "^Chiave d'ingresso",
+    "^\\[REDCap\\] Chiave d'ingresso",
     vapply(posta[["inviate"]][["mail"]], `[[`, "", "subject")
   )))
 })

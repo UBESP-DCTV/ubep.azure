@@ -22,6 +22,6 @@ that creates accounts the files are checked right before the first creation
 (\code{mail_welcome_attachments_check()}), so this stop needs a file that
 disappears or becomes unreadable in between; when it happens \code{mail_round()}
 catches it: that welcome is counted lost (\code{POSTA_BENVENUTO_PERSO}), the
-error goes to the journal, and the key and the messages after it leave.
+error goes to the journal, and the keys and the messages after it leave.
 }
 \keyword{internal}

@@ -1,3 +1,81 @@
+# ubep.azure 0.32.0
+
+Fewer and shorter mails for the owner of a request: one mail per round with
+all the requests, one mail with all the keys, and no more codes or raw words
+in the text.
+
+* **One mail per round and per owner** (`mail_round_message()`,
+  `mail_round_line()`), in place of one outcome mail per request. It lists
+  all the requests of the owner that changed in the round, in three groups:
+  "Serve un tuo intervento" (what the owner has to do, with the value to
+  paste when there is one), "In corso" (nothing to do now) and "Fatto". The
+  subject takes one of three forms, from the groups: "[REDCap] Serve un tuo
+  intervento: 2 richieste su 91 // Action needed: 2 requests of 91",
+  "[REDCap] In corso: ..." and "[REDCap] Fatto: ...". IT stays in copy. The
+  rows without an owner go in one mail to IT alone, with "Senza proprietario,"
+  at the start of the subject. Two spellings of one address, differing only in
+  case or surrounding space, make one owner. The rows of an owner are written
+  to the register if and only if their mail left; a mail that did not leave
+  holds back all its rows and only those, each counted in `posta_fallite`.
+  `mail_round()` takes `at` (`NULL` by default), the time of the round, passed
+  by `provisioning_reconcile()`: the TL;DR and the mail of the keys show it
+  also when no row changed. The TL;DR adds a line when some request waits
+  for a check by IT ("1 richiesta aspetta un controllo di IT."), and the
+  subtitle of "In corso" says that nothing is asked of the reader: "Non
+  serve fare niente da parte tua: ci pensano il canale o IT." The lines that
+  ask for a revocation name the field and its value (set Requested state to
+  revoked), and those whose old row keeps the pair against the new request say
+  that the new request starts once IT has deleted the old one.
+
+* **One mail of the keys per owner** (`mail_keys_message()`), in place of one
+  key mail per person. It carries, for every account born in the round from
+  the owner's rows, name, username, key and date of the first sign-in, and
+  nothing else: no server, project, role or request number. Nobody in copy,
+  not even IT. Up to three people, a ready text already compiled for each;
+  from four, one ready text with two placeholders (the name of the person
+  and the key) and a list below, one person per line. The mail leaves after
+  the mail of the round and the welcomes. As before, it holds back no row,
+  and a key whose row has no owner goes nowhere and is counted.
+
+* **Welcome and access to the person** (`mail_welcome_message()`,
+  `mail_access_message()`) in the new bilingual form: greeting "Ciao // Hi
+  (English below)", the Italian text, the English between
+  `=== ENGLISH START ===` and `=== ENGLISH END ===`, and a closing
+  line; the welcome also has a TL;DR, the access message has none. The
+  subjects are "[REDCap] Il tuo account UBEP // Your UBEP account:
+  ..." and "[REDCap] Hai accesso al progetto ... // You have access to
+  project ...". The welcome keeps its two attachments. An access the person
+  cannot receive (the account has no mailbox and no external address) is no
+  longer a separate mail to the owner or to IT: it is a line of the "Serve un
+  tuo intervento" group of the round mail, with the address of REDCap and the
+  last day of access, for the owner to pass on.
+
+* **The mails of the report job** (the monthly report, the late alert and the
+  two rules on the first sign-in) have a "[REDCap] " subject and the same
+  separator between the languages. Only the subjects and the separator
+  change; the content does not.
+
+* **What leaves the mail to the owner.** The `DATO_`, `TRASPORTO_`, `POSTA_`
+  and `SIGILLO_` codes, the raw outcome words in brackets (for example
+  `(pending)`), the lines "Letto sull'istanza", "Nome utente risolto" and
+  "Stato richiesto", the "Account" line of 0.31.1 (its information is now a
+  sentence of the row: the account was created, or it was already there) and
+  the paragraph on the prefixes. The details stay in the register, in
+  `outcome_detail`, and in the work instruction. The sentence "the account
+  was already there, so no key" appears only for a row never worked before
+  (identity `existing` and no outcome in the register read at the start of
+  the round).
+
+* **Counters, telemetry record and register do not change.** `posta_partite`
+  and `posta_fallite` still count the rows announced and not announced;
+  `credenziali_*`, `benvenuti_*`, `accessi_*` and `posta_dirottata` keep their
+  meaning; the record of the round takes no new column; `redirect_to`,
+  `dry_run` and the `text/plain` format stay as they are.
+
+* **Removed internal functions.** `mail_outcome_message()` and
+  `mail_credential_message()`, replaced by `mail_round_message()` and
+  `mail_keys_message()`; `mail_status_words()` goes with them.
+
 # ubep.azure 0.31.1
 
 The outcome message says whether the account was there before the run.

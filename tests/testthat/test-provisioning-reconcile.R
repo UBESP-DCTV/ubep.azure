@@ -2067,7 +2067,7 @@ test_that("la stessa persona nuova su due progetti nasce una volta sola", {
   expect_length(creazioni(), 1L)
   expect_equal(esito[["posta"]][["benvenuti_recapitati"]], 1L)
   expect_equal(esito[["posta"]][["credenziali_recapitate"]], 1L)
-  expect_equal(sum(startsWith(oggetti, "Il tuo account UBEP")), 1L)
+  expect_equal(sum(startsWith(oggetti, "[REDCap] Il tuo account UBEP")), 1L)
   expect_equal(esiti[["outcome"]], c("pending", "pending"))
   expect_equal(esiti[["outcome_detail"]], c("", ""))
   expect_equal(identita_scritte()[["identity"]], c("absent", "absent"))
@@ -2131,7 +2131,7 @@ test_that("due persone nuove con lo stesso nome non fanno due POST dello stesso 
   )
   esiti <- esito[["esiti"]]
   benvenuti <- Filter(
-    function(m) startsWith(m[["subject"]], "Il tuo account UBEP"),
+    function(m) startsWith(m[["subject"]], "[REDCap] Il tuo account UBEP"),
     posta[["mandate"]]()
   )
 
@@ -2379,7 +2379,7 @@ test_that("una mail partita apre la strada alla scrittura della sua riga", {
     dry_run = FALSE,
     mailer = function(to, cc, subject, body, attachments = NULL) {
       # The grant also sends the access message, which has no row to open.
-      if (!startsWith(subject, "Accesso a REDCap")) {
+      if (!e_di_accesso(subject)) {
         mandate <<- mandate + 1L # nolint: assignment_linter.
       }
       list(ok = TRUE, errors = character())
@@ -2402,7 +2402,7 @@ test_that("il messaggio nomina l'identita' che questo giro ha stabilito", {
     dry_run = FALSE,
     mailer = function(to, cc, subject, body, attachments = NULL) {
       # The outcome message, not the access message the grant also sends.
-      if (!startsWith(subject, "Accesso a REDCap")) {
+      if (!e_di_accesso(subject)) {
         corpo <<- body # nolint: assignment_linter.
       }
       list(ok = TRUE, errors = character())
@@ -2410,13 +2410,15 @@ test_that("il messaggio nomina l'identita' che questo giro ha stabilito", {
   )
 
   # test
-  # The fixture files the row the way a referent does, with `username` blank.
-  # The round resolves it and writes it through the identity door *before* the
-  # mail leaves, so by the time the referent reads the message the register
-  # already carries the UPN. A message that says it is not established yet is
-  # contradicting a value this same round produced.
-  expect_match(corpo, "mario.rossi@ubep.unipd.it", fixed = TRUE)
-  expect_false(grepl("non ancora stabilito", corpo, fixed = TRUE))
+  # The fixture files the row the way a referent does, with `username` and
+  # `identity` blank. The round resolves them and writes them through the
+  # identity door *before* the mail leaves, so the entry speaks of the
+  # identity this same round produced: an account found, on a row never
+  # worked, so no key comes.
+  expect_match(
+    corpo, "accesso concesso. L'account c'era gi\u00e0, quindi nessuna chiave.",
+    fixed = TRUE
+  )
 })
 
 
@@ -2447,7 +2449,7 @@ test_that("il giro passa al benvenuto l'host dell'istanza della riga", {
   # that it hands it on. Forgetting to would cost nothing visible -- the
   # welcome leaves without the two lines -- which is why it is pinned here.
   benvenuto <- a("mario.rossi@example.org", "Il tuo account UBEP")
-  chiave <- a("anna.bianchi@ubep.unipd.it", "Accesso al nuovo account")
+  chiave <- a("anna.bianchi@ubep.unipd.it", "Chiave d'ingresso da consegnare")
   expect_length(benvenuto, 1L)
   expect_length(chiave, 1L)
   expect_match(
@@ -3853,8 +3855,8 @@ test_that("la riga trattenuta si annuncia a chi l'ha creata, non a chi la riga n
   expect_equal(destinatari, anna)
   # And it names who changed the row, read from the row's log.
   expect_match(
-    posta[["mandate"]]()[[1L]][["body"]], paste("Modificata da:", bruno),
-    fixed = TRUE
+    posta[["mandate"]]()[[1L]][["body"]],
+    paste(bruno, "ha modificato la richiesta"), fixed = TRUE
   )
 })
 
@@ -3971,9 +3973,13 @@ test_that("senza il creatore la riga cambiata non chiede un'approvazione", {
   )
   mandate <- posta[["mandate"]]()
   expect_equal(vapply(mandate, `[[`, "", "to"), "it@example.org")
-  expect_no_match(mandate[[1L]][["body"]], "approved_seal", fixed = TRUE)
-  expect_match(mandate[[1L]][["body"]], "Referente della riga non stabilito",
-               fixed = TRUE)
+  expect_no_match(
+    mandate[[1L]][["body"]], "Approve this change", fixed = TRUE
+  )
+  expect_match(
+    mandate[[1L]][["body"]], "Il canale non ha stabilito il proprietario",
+    fixed = TRUE
+  )
 })
 
 
@@ -3992,9 +3998,13 @@ test_that("la mail di un log illeggibile non chiede di incollare un sigillo", {
 
   # test
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
-  expect_match(corpo, "TRASPORTO_AUTORE_NON_LEGGIBILE", fixed = TRUE)
-  expect_no_match(corpo, "approved_seal", fixed = TRUE)
-  expect_no_match(corpo, "Modificata da", fixed = TRUE)
+  # The entry of `TRASPORTO_AUTORE_NON_LEGGIBILE`, without a seal to paste.
+  expect_match(
+    corpo, "il registro degli eventi non dice chi \u00e8 il proprietario",
+    fixed = TRUE
+  )
+  expect_no_match(corpo, "Approve this change", fixed = TRUE)
+  expect_no_match(corpo, "ha modificato la richiesta", fixed = TRUE)
 })
 
 
@@ -4151,15 +4161,15 @@ giro_importato <- function(requested_by) {
   mandate <- posta[["mandate"]]()
   a <- function(oggetto) {
     vapply(
-      Filter(function(m) grepl(oggetto, m[["subject"]], fixed = TRUE), mandate),
+      Filter(function(m) grepl(oggetto, m[["subject"]]), mandate),
       function(m) m[["to"]], character(1)
     )
   }
   list(
     esito = esito,
     tutti = vapply(mandate, function(m) m[["to"]], character(1)),
-    chiave = a("Accesso al nuovo account"),
-    richiesta = a("Richiesta 1")
+    chiave = a("^\\[REDCap\\] Chiave d'ingresso da consegnare"),
+    richiesta = a("^\\[REDCap\\] (Serve un tuo intervento|In corso|Fatto)")
   )
 }
 
@@ -4376,7 +4386,7 @@ test_that("il valore di owned_by nel registro non si crede", {
   # sends goes to the person the row names, and Bruno gets nothing at all.
   mandate <- posta[["mandate"]]()
   di_accesso <- vapply(
-    mandate, function(m) startsWith(m[["subject"]], "Accesso a REDCap"), NA
+    mandate, function(m) e_di_accesso(m[["subject"]]), NA
   )
   expect_length(scritture(), 1L)
   expect_equal(vapply(mandate[!di_accesso], `[[`, "", "to"), anna)
@@ -4587,7 +4597,7 @@ test_that("chi importa owned_by su una riga nuova non la prende", {
   expect_equal(proprietari_scritti()[["owned_by"]], anna)
   mandate <- posta[["mandate"]]()
   di_accesso <- vapply(
-    mandate, function(m) startsWith(m[["subject"]], "Accesso a REDCap"), NA
+    mandate, function(m) e_di_accesso(m[["subject"]]), NA
   )
   expect_equal(unique(vapply(mandate[!di_accesso], `[[`, "", "to")), anna)
   expect_false(bruno %in% vapply(mandate, `[[`, "", "to"))
@@ -4612,10 +4622,11 @@ test_that("una spazzata fallita manda l'esito a IT, con il referente non stabili
   mandate <- posta[["mandate"]]()
   expect_equal(vapply(mandate, `[[`, "", "to"), "it@example.org")
   expect_match(
-    mandate[[1L]][["body"]], "Referente della riga non stabilito", fixed = TRUE
+    mandate[[1L]][["body"]], "Il canale non ha stabilito il proprietario",
+    fixed = TRUE
   )
   expect_match(
-    mandate[[1L]][["body"]], "Whoever owns the row is not established",
+    mandate[[1L]][["body"]], "The channel couldn't establish who owns",
     fixed = TRUE
   )
 })
@@ -4648,11 +4659,9 @@ test_that("l'esito di un account disattivato va al proprietario con IT in copia"
   )
   mandate <- posta[["mandate"]]()
   della_riga <- Filter(function(m) {
-    startsWith(m[["subject"]], "Richiesta 1:")
+    grepl("\n- Richiesta 1:", m[["body"]], fixed = TRUE)
   }, mandate)
-  di_accesso <- Filter(function(m) {
-    startsWith(m[["subject"]], "Accesso")
-  }, mandate)
+  di_accesso <- Filter(function(m) e_di_accesso(m[["subject"]]), mandate)
 
   # test
   # The row's owner is its creator, Anna, who reads the outcome with IT in
@@ -4667,7 +4676,7 @@ test_that("l'esito di un account disattivato va al proprietario con IT in copia"
   expect_equal(della_riga[[1L]][["to"]], "anna.bianchi@ubep.unipd.it")
   expect_equal(della_riga[[1L]][["cc"]], "it@example.org")
   expect_no_match(
-    della_riga[[1L]][["body"]], "Referente della riga non stabilito",
+    della_riga[[1L]][["body"]], "Il canale non ha stabilito il proprietario",
     fixed = TRUE
   )
   expect_false("mario.rossi@example.org" %in% vapply(mandate, `[[`, "", "to"))
@@ -4695,11 +4704,11 @@ test_that("senza il log l'esito di un account disattivato va solo a IT", {
   expect_equal(mandate[[1L]][["to"]], "it@example.org")
   expect_null(mandate[[1L]][["cc"]])
   expect_match(
-    mandate[[1L]][["body"]], "Referente della riga non stabilito",
+    mandate[[1L]][["body"]], "Il canale non ha stabilito il proprietario",
     fixed = TRUE
   )
   expect_match(
-    mandate[[1L]][["body"]], "TRASPORTO_ACCOUNT_DISATTIVATO", fixed = TRUE
+    mandate[[1L]][["body"]], "il suo account \u00e8 disattivato", fixed = TRUE
   )
 })
 
@@ -4731,7 +4740,8 @@ test_that("una riga cambiata senza proprietario stabilito non si trattiene", {
   mandate <- posta[["mandate"]]()
   expect_equal(vapply(mandate, `[[`, "", "to"), "it@example.org")
   expect_match(
-    mandate[[1L]][["body"]], "Referente della riga non stabilito", fixed = TRUE
+    mandate[[1L]][["body"]], "Il canale non ha stabilito il proprietario",
+    fixed = TRUE
   )
   expect_no_match(
     mandate[[1L]][["body"]], "va al referente della riga", fixed = TRUE
@@ -4876,11 +4886,13 @@ test_that("la modifica approvata ed eseguita passa la riga a chi l'ha scritta", 
   # The outcome goes to the new owner, and tells them the row is theirs.
   expect_equal(proprietari_scritti()[["owned_by"]], bruno)
   esito <- Filter(
-    function(m) grepl("Richiesta 1", m[["subject"]], fixed = TRUE),
+    function(m) grepl("\n- Richiesta 1:", m[["body"]], fixed = TRUE),
     posta[["mandate"]]()
   )
   expect_equal(vapply(esito, `[[`, "", "to"), bruno)
-  expect_match(esito[[1L]][["body"]], "la riga e' tua", fixed = TRUE)
+  expect_match(
+    esito[[1L]][["body"]], "Da ora la richiesta \u00e8 tua", fixed = TRUE
+  )
 })
 
 
@@ -5036,12 +5048,14 @@ test_that("una porta del proprietario rifiutata arriva al record del giro, e il 
 })
 
 
+# nolint start: object_usage_linter. The helper lives in helper-finti.R.
 accessi <- function(posta) {
   Filter(
-    function(m) grepl("Accesso a REDCap", m[["subject"]], fixed = TRUE),
+    function(m) e_di_accesso(m[["subject"]]),
     posta[["mandate"]]()
   )
 }
+# nolint end
 
 
 test_that("la concessione confermata manda la mail di accesso", {
@@ -5556,8 +5570,10 @@ test_that("chi riporta sopra il sigillo il valore di una scrittura scoperta ferm
   expect_length(scritture(), 0L)
   mandate <- posta[["mandate"]]()
   expect_equal(vapply(mandate, `[[`, "", "to"), anna)
-  expect_match(mandate[[1L]][["body"]], paste0("Modificata da: ", bruno),
-               fixed = TRUE)
+  expect_match(
+    mandate[[1L]][["body"]], paste0(bruno, " ha modificato la richiesta"),
+    fixed = TRUE
+  )
 })
 
 
@@ -5690,15 +5706,15 @@ test_that("la chiave va al proprietario e il benvenuto al recapito", {
   posta <- posta_raccolta()
   esito <- giro_collisione(dry_run = FALSE, mailer = posta[["mailer"]])
   mandate <- posta[["mandate"]]()
-  benvenuto <- Filter(
-    function(m) startsWith(m[["subject"]], "Il tuo account UBEP"), mandate
-  )
+  benvenuto <- Filter(function(m) {
+    startsWith(m[["subject"]], "[REDCap] Il tuo account UBEP")
+  }, mandate)
 
   # test
   # As for a person `absent`: the outcome and the key to whoever owns the
   # row, the welcome to the person, under the name created.
-  expect_equal(destinatari(mandate, "Accesso al nuovo account"), anna)
-  expect_equal(destinatari(mandate, "Richiesta 1"), anna)
+  expect_equal(destinatari(mandate, "Chiave d'ingresso da consegnare"), anna)
+  expect_equal(destinatari(mandate, "[REDCap] In corso"), anna)
   expect_equal(
     destinatari(mandate, "Il tuo account UBEP"), "mario.rossi@example.org"
   )
@@ -5984,12 +6000,12 @@ test_that("il messaggio di una collisione dal giro nomina il nome occupato", {
   expect_match(
     corpo,
     paste0(
-      "Il nome utente composto da nome e cognome della riga, ",
-      "mario.rossi@ubep.unipd.it, e' di un account"
+      "il nome utente mario.rossi@ubep.unipd.it \u00e8 gi\u00e0 di un ",
+      "account con un altro nome o cognome"
     ),
     fixed = TRUE
   )
-  expect_match(corpo, "\n    mario.rossi.2@ubep.unipd.it\n", fixed = TRUE)
+  expect_match(corpo, "\n      mario.rossi.2@ubep.unipd.it\n", fixed = TRUE)
 })
 
 
@@ -6013,8 +6029,10 @@ test_that("il messaggio di una collisione su una riga eseguita dal giro non invi
   # test
   expect_false(grepl("incolla", corpo, ignore.case = TRUE))
   expect_false(grepl("distinct_username", corpo, fixed = TRUE))
-  expect_match(corpo, "La richiesta e' gia' stata eseguita", fixed = TRUE)
-  expect_match(corpo, "scrivi a IT", fixed = TRUE)
+  expect_match(
+    corpo, "e la richiesta \u00e8 gi\u00e0 stata eseguita", fixed = TRUE
+  )
+  expect_match(corpo, "IT verifica l'account", fixed = TRUE)
 })
 
 
@@ -6573,8 +6591,35 @@ test_that("la riga eseguita in ordine tiene la coppia e la piu' recente resta do
 })
 
 
+# What the round settled about each row and handed to `mail_round()`, as
+# `identified` (the name carried out, `executed_*`, who changed the row,
+# `edited_by`, the account found, `username`). Since the 0.32.0 the entry of
+# the mail of the round names less of it than the outcome message did, so a
+# test on what the round settles reads it here and not in a body. Returns a
+# function that gives the last `identified` seen in the test.
+identified_del_giro <- function(env = parent.frame()) {
+  visto <- new.env()
+  reale <- mail_round
+  testthat::local_mocked_bindings(
+    mail_round = function(...) {
+      visto[["identified"]] <- list(...)[["identified"]]
+      reale(...)
+    },
+    .env = env
+  )
+  function() visto[["identified"]]
+}
+
+
+# The field `campo` of `identified` for the row `id`.
+stabilito <- function(identified, campo, id = "1") {
+  as.character(identified[[campo]][identified[["record_id"]] == id])
+}
+
+
 test_that("una riga ferma per cambio di coppia scrive al proprietario che cosa era eseguito", { # nolint: line_length_linter.
   # eval
+  identified <- identified_del_giro()
   posta <- posta_raccolta()
   giro_coppia(
     list(server = "edc12"), list(cambio(bruno, "server = 'edc12'")),
@@ -6583,28 +6628,28 @@ test_that("una riga ferma per cambio di coppia scrive al proprietario che cosa e
   mandate <- posta[["mandate"]]()
 
   # test
-  # To the owner, IT in copy, as every outcome; with the pair carried out,
-  # which is what the fields go back to, and who wrote the change.
+  # To the owner, IT in copy, as every mail of the round; with the pair
+  # carried out, which is what the fields go back to. Who wrote the change
+  # the round still reads from the row's log; the entry of a pair no longer
+  # names it (task 3 of the 0.32.0).
+  expect_equal(stabilito(identified(), "edited_by"), bruno)
   expect_length(mandate, 1L)
   expect_equal(mandate[[1L]][["to"]], anna)
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
   expect_match(
     mandate[[1L]][["body"]],
-    "Eseguita su: edc10, progetto 9003, per mario.rossi@ubep.unipd.it.",
+    "(edc10, progetto 9003, per mario.rossi@ubep.unipd.it)",
     fixed = TRUE
   )
   expect_match(
-    mandate[[1L]][["body"]], "la riga ora chiede un'altra istanza",
-    fixed = TRUE
-  )
-  expect_match(
-    mandate[[1L]][["body"]], paste("Modificata da:", bruno), fixed = TRUE
+    mandate[[1L]][["body"]], "ora chiede un'altra istanza", fixed = TRUE
   )
 })
 
 
 test_that("un account rinominato su Entra si annuncia al proprietario con IT in copia", { # nolint: line_length_linter.
   # eval
+  identified <- identified_del_giro()
   posta <- posta_raccolta()
   giro_coppia(
     directory = directory_doppia(
@@ -6618,14 +6663,24 @@ test_that("un account rinominato su Entra si annuncia al proprietario con IT in 
   expect_length(mandate, 1L)
   expect_equal(mandate[[1L]][["to"]], anna)
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
-  expect_match(
-    mandate[[1L]][["body"]],
-    "Eseguita per: mario.rossi@ubep.unipd.it, su edc10, progetto 9003.",
-    fixed = TRUE
+  # What the round settles for IT: the pair carried out and the account
+  # found now, which the outcome message printed and the entry no longer
+  # names (task 3 of the 0.32.0).
+  visto <- identified()
+  expect_equal(stabilito(visto, "executed_username"), mario)
+  expect_equal(stabilito(visto, "executed_server"), "edc10")
+  expect_equal(stabilito(visto, "executed_project_id"), "9003")
+  expect_equal(
+    stabilito(visto, "username"), "mario.rossi.nuovo@ubep.unipd.it"
   )
+  # The entry of `TRASPORTO_IDENTITA_CAMBIATA`: IT checks the account.
   expect_match(
     mandate[[1L]][["body"]],
-    "Account trovato ora: mario.rossi.nuovo@ubep.unipd.it", fixed = TRUE
+    paste0(
+      "su Entra il suo account non corrisponde pi\u00f9 a quello a cui il ",
+      "canale aveva dato l'accesso"
+    ),
+    fixed = TRUE
   )
 })
 
@@ -7056,7 +7111,14 @@ test_that("una riga eseguita e scaduta con la persona tolta a mano si chiude app
   # access has been granted.
   expect_equal(a_chi_e_arrivata(posta), anna)
   corpo <- posta[["mandate"]]()[[1]][["body"]]
-  expect_match(corpo, "Letto sull'istanza: absent", fixed = TRUE)
+  expect_match(
+    corpo,
+    paste0(
+      "l'ultimo giorno di accesso \u00e8 passato e la persona non \u00e8 ",
+      "pi\u00f9 sul progetto"
+    ),
+    fixed = TRUE
+  )
   expect_no_match(corpo, "concesso", fixed = TRUE)
   expect_no_match(corpo, "granted", fixed = TRUE)
 })
@@ -7146,16 +7208,19 @@ dice_ultimo_giorno_passato <- function(posta) {
   testthat::expect_equal(a_chi_e_arrivata(posta), anna)
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
   testthat::expect_match(
-    corpo, "l'ultimo giorno di accesso della richiesta e' passato",
+    corpo,
+    paste0(
+      "la persona \u00e8 sul progetto, ma l'ultimo giorno di accesso \u00e8 ",
+      "passato e REDCap non la fa entrare"
+    ),
     fixed = TRUE
   )
   testthat::expect_match(
-    corpo, "the last day of access of the request has passed", fixed = TRUE
+    corpo, "the last day of access has passed and REDCap doesn't let them in",
+    fixed = TRUE
   )
-  testthat::expect_no_match(
-    corpo, "l'accesso e' stato concesso", fixed = TRUE
-  )
-  testthat::expect_no_match(corpo, "has been granted", fixed = TRUE)
+  testthat::expect_no_match(corpo, "accesso concesso", fixed = TRUE)
+  testthat::expect_no_match(corpo, "access granted", fixed = TRUE)
 }
 
 
@@ -7420,12 +7485,15 @@ test_that("la mail di una riga ferma sul giorno cambiato dice che l'istanza ha r
     esito_di(alla_creazione, "1")[["detail"]], "TRASPORTO_GIORNO_CAMBIATO"
   )
   for (corpo in list(dell_istanza, della_creazione)) {
-    esito <- grep("TRASPORTO_GIORNO_CAMBIATO", corpo, value = TRUE)
+    # The mail of the round, with the entry of `TRASPORTO_GIORNO_CAMBIATO`:
+    # the round stopped on the date, and not "technical problem", the entry
+    # of an instance that did not answer.
+    esito <- grep("\n- Richiesta 1:", corpo, value = TRUE, fixed = TRUE)
     expect_length(esito, 1L)
-    expect_false(grepl("l'istanza non ha risposto", esito, fixed = TRUE))
-    expect_false(grepl("the instance did not answer", esito, fixed = TRUE))
-    expect_match(esito, "La data di Roma e' cambiata", fixed = TRUE)
-    expect_match(esito, "The date in Rome changed", fixed = TRUE)
+    expect_false(grepl("problema tecnico", esito, fixed = TRUE))
+    expect_false(grepl("technical problem", esito, fixed = TRUE))
+    expect_match(esito, "la data di Roma \u00e8 cambiata", fixed = TRUE)
+    expect_match(esito, "the date in Rome changed", fixed = TRUE)
   }
 })
 
@@ -8211,11 +8279,13 @@ istanza_che_concede_esatta <- function(tenuto = mario,
   }
 }
 
+# nolint start: object_usage_linter. The helper lives in helper-finti.R.
 accessi_mandati <- function(posta) {
   Filter(function(m) {
-    startsWith(m[["subject"]], "Accesso a REDCap")
+    e_di_accesso(m[["subject"]])
   }, posta[["mandate"]]())
 }
+# nolint end
 
 
 test_that("una concessione su un nome che l'istanza tiene con altre maiuscole non parte come creazione", { # nolint: line_length_linter.
@@ -8417,10 +8487,12 @@ accesso_di_un_interno <- function(...) {
     mailer = posta[["mailer"]]
   )
   mandate <- posta[["mandate"]]()
+  # nolint start: object_usage_linter. The helper lives in helper-finti.R.
   di_accesso <- vapply(
-    mandate, function(m) startsWith(m[["subject"]], "Accesso a REDCap"), NA
+    mandate, function(m) e_di_accesso(m[["subject"]]), NA
   )
-  list(esito = esito, accesso = mandate[di_accesso])
+  # nolint end
+  list(esito = esito, accesso = mandate[di_accesso], tutte = mandate)
 }
 
 
@@ -8447,12 +8519,18 @@ test_that("nel giro un account senza casella ne' esterno fa avvisare il referent
   giro_fatto <- accesso_di_un_interno(officeLocation = "Stanza 3")
 
   # test
+  # No access message: the access is an entry of the owner's mail of the
+  # round, which asks the owner to tell the person.
   expect_length(scritture(), 1L)
-  expect_length(giro_fatto[["accesso"]], 1L)
-  expect_equal(
-    giro_fatto[["accesso"]][[1L]][["to"]], "anna.bianchi@ubep.unipd.it"
+  expect_length(giro_fatto[["accesso"]], 0L)
+  al_referente <- Filter(
+    function(m) identical(m[["to"]], "anna.bianchi@ubep.unipd.it"),
+    giro_fatto[["tutte"]]
   )
-  expect_match(giro_fatto[["accesso"]][[1L]][["body"]], "^Avvisa tu ")
+  expect_length(al_referente, 1L)
+  expect_match(
+    al_referente[[1L]][["body"]], "  Avvisa tu la persona: ", fixed = TRUE
+  )
   expect_identical(giro_fatto[["esito"]][["posta"]][["accessi_recapitati"]], 1L)
 })
 
@@ -8513,7 +8591,7 @@ test_that("nel giro un rifiuto dei due destinatari ritenta la casella", {
     }
   )
   accesso <- Filter(
-    function(m) startsWith(m[["subject"]], "Accesso a REDCap"), mandate
+    function(m) e_di_accesso(m[["subject"]]), mandate
   )
 
   # test
@@ -9984,8 +10062,8 @@ test_that("la mail di una collisione su un nome noto a REDCap lo dice", {
   corpo <- posta[["mandate"]]()[[1]][["body"]]
 
   # test
-  expect_match(corpo, "REDCap ricorda", fixed = TRUE)
-  expect_no_match(corpo, "nome o cognome diversi", fixed = TRUE)
+  expect_match(corpo, "e REDCap lo ricorda", fixed = TRUE)
+  expect_no_match(corpo, "con un altro nome o cognome", fixed = TRUE)
   expect_match(corpo, paste0("    ", suffisso(2)), fixed = TRUE)
 })
 
@@ -10067,8 +10145,7 @@ test_that("con un'altra riga ammessa la collisione su un nome noto arriva al ref
     dry_run = FALSE, mailer = posta[["mailer"]]
   )
   per_mario <- Filter(function(m) {
-    grepl("Request 1 ", m[["body"]], fixed = TRUE) ||
-      grepl("Richiesta 1 ", m[["body"]], fixed = TRUE)
+    grepl("\n- Richiesta 1:", m[["body"]], fixed = TRUE)
   }, posta[["mandate"]]())
 
   # test
@@ -10929,10 +11006,12 @@ test_that("un account rinominato col recapito esterno ferma la riga sulla rinomi
   expect_null(identita_scritte())
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
   expect_match(
-    corpo, paste0("Nome utente dell'account ora: ", rinominato), fixed = TRUE
+    corpo, paste0("ora ha un altro nome utente su Entra, ", rinominato, "."),
+    fixed = TRUE
   )
   expect_match(
-    corpo, paste0("Username of the account now: ", rinominato), fixed = TRUE
+    corpo, paste0("now has another username on Entra, ", rinominato, "."),
+    fixed = TRUE
   )
 })
 
@@ -11286,8 +11365,22 @@ istanza_con_giulia <- function() {
 }
 
 # The words of the paragraph of the reopened row the guard could not judge.
-paragrafo_riattivata <- "era stata revocata e chiusa quando la persona"
-paragraph_reopened <- "had been revoked and closed when the person"
+paragrafo_riattivata <- paste0(
+  "chiusa quando la persona non era pi\u00f9 su Entra, \u00e8 stata riattivata"
+)
+paragraph_reopened <- paste0(
+  "closed when the person was no longer on Entra, was set back to active"
+)
+# The sentence of an entry on a reassigned name that the round marks as a
+# closed row set back to active (`closed_reopened`), in each language.
+revoca_riattivata_it <- paste0(
+  "Su questa richiesta, riattivata dopo la chiusura, la revoca ",
+  "pu\u00f2 non togliere l'accesso: lo toglie IT."
+)
+revoca_riattivata_en <- paste0(
+  "On this request, set back to active after its closure, the ",
+  "revocation may not remove the access: IT removes it."
+)
 
 
 test_that("una riga senza id chiusa su una persona assente e riattivata non concede al nome ridato (T1)", { # nolint: line_length_linter.
@@ -11312,9 +11405,18 @@ test_that("una riga senza id chiusa su una persona assente e riattivata non conc
   expect_length(mandate, 1L)
   expect_equal(mandate[[1L]][["to"]], anna)
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
+  # The name carried out is in the register, not in the entry (task 3 of
+  # the 0.32.0); the entry is the one of a reassigned name on a closed row
+  # set back to active, which the round tells the mail.
   expect_match(
-    mandate[[1L]][["body"]], paste0("Eseguita per: ", mario), fixed = TRUE
+    mandate[[1L]][["body"]],
+    paste0(
+      "il nome utente a cui il canale aveva dato l'accesso ora \u00e8 di un ",
+      "altro account su Entra"
+    ),
+    fixed = TRUE
   )
+  expect_match(mandate[[1L]][["body"]], revoca_riattivata_it, fixed = TRUE)
 })
 
 
@@ -11423,11 +11525,14 @@ test_that("una riga chiusa, riscritta su un'altra persona e col nome ridato dice
 })
 
 
-test_that("la mail della riga riattivata sul nome ridato nomina il nome eseguito (T6)", { # nolint: line_length_linter.
+test_that("sulla riga riattivata sul nome ridato il giro stabilisce come eseguito il nome concesso (T6)", { # nolint: line_length_linter.
   # eval
   # M1 of the review: the name carried out came from the last seal, the
-  # closure's, and the message said "non noto" to IT, who has to look the
-  # name up on Entra.
+  # closure's, empty, and the message said "non noto" to IT, who has to look
+  # the name up on Entra. The round now takes the last name granted; since
+  # the 0.32.0 the entry does not print it, so the test reads what the round
+  # settles, `executed_username`.
+  identified <- identified_del_giro()
   posta <- posta_raccolta()
   esito <- giro_chiusa_assente(
     directory_doppia(mario_b()), istanza_che_scrive(),
@@ -11436,12 +11541,16 @@ test_that("la mail della riga riattivata sul nome ridato nomina il nome eseguito
 
   # test
   expect_equal(dettaglio_uno(esito), "TRASPORTO_NOME_RIASSEGNATO")
+  expect_equal(stabilito(identified(), "executed_username"), mario)
   mandate <- posta[["mandate"]]()
   expect_length(mandate, 1L)
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
+  # The entry names the case, and says nothing is unknown.
   corpo <- mandate[[1L]][["body"]]
-  expect_match(corpo, paste0("Eseguita per: ", mario), fixed = TRUE)
-  expect_match(corpo, paste0("Applied for: ", mario), fixed = TRUE)
+  expect_match(
+    corpo, "ora \u00e8 di un altro account su Entra", fixed = TRUE
+  )
+  expect_match(corpo, "now belongs to another account on Entra", fixed = TRUE)
   expect_false(grepl("non noto", corpo, fixed = TRUE))
 })
 
@@ -11472,25 +11581,8 @@ test_that("la mail della riga riattivata sul nome ridato dice che la revoca puo'
 
   # test
   for (corpo in corpi) {
-    expect_match(
-      corpo,
-      paste0(
-        "se il nome e' passato a un'altra persona, la revoca non toglie ",
-        "l'accesso a quel nome"
-      ),
-      fixed = TRUE
-    )
-    expect_match(
-      corpo,
-      paste0(
-        "if the name went to somebody else, the revocation does not take the ",
-        "access away from that name"
-      ),
-      fixed = TRUE
-    )
-    expect_false(grepl(
-      "e la revoca toglie l'accesso a quel nome", corpo, fixed = TRUE
-    ))
+    expect_match(corpo, revoca_riattivata_it, fixed = TRUE)
+    expect_match(corpo, revoca_riattivata_en, fixed = TRUE)
   }
 })
 
@@ -11506,14 +11598,20 @@ test_that("la mail del nome ridato su una riga mai chiusa dice che la revoca tog
   expect_equal(dettaglio_uno(esito), "TRASPORTO_NOME_RIASSEGNATO")
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
   expect_match(
-    corpo, "e la revoca toglie l'accesso a quel nome", fixed = TRUE
-  )
-  expect_match(
-    corpo, "and the revocation takes the access away from that name",
+    corpo,
+    paste0(
+      "porta solo Requested state a revoked, perch\u00e9 con quel nome ",
+      "l'accesso ora \u00e8 di un altro account"
+    ),
     fixed = TRUE
   )
-  expect_false(grepl("passato a un'altra persona", corpo, fixed = TRUE))
-  expect_false(grepl("era stata revocata e chiusa", corpo, fixed = TRUE))
+  expect_match(
+    corpo,
+    "only set Requested state to revoked, since with that name the access now belongs", # nolint: line_length_linter.
+    fixed = TRUE
+  )
+  expect_false(grepl(revoca_riattivata_it, corpo, fixed = TRUE))
+  expect_false(grepl(revoca_riattivata_en, corpo, fixed = TRUE))
 })
 
 
@@ -11547,22 +11645,23 @@ test_that("la riga chiusa, riscritta su un'altra persona e riattivata resta ferm
   expect_equal(dettaglio_uno(primo), "DATO_COPPIA_CAMBIATA")
   expect_length(scritte_primo, 0L)
   expect_match(
-    corpo_primo, "Revocata senza riportare i campi, la riga resta ferma qui.",
+    corpo_primo,
+    "Revocata senza riportare i campi, la richiesta resta ferma.",
     fixed = TRUE
   )
   expect_match(
     corpo_primo,
-    "Revoked without setting the fields back, the row stays stopped here.",
+    "Revoked without setting the fields back, the request stays stopped.",
     fixed = TRUE
   )
-  expect_match(corpo_primo, paste0("per ", mario, "."), fixed = TRUE)
+  expect_match(corpo_primo, paste0("per ", mario, ")"), fixed = TRUE)
   expect_equal(dettaglio_uno(secondo), "DATO_COPPIA_CAMBIATA")
   expect_false(giulia_upn %in% revocati())
   expect_length(scritture_per(giulia_upn), 0L)
   expect_length(scritture(), 0L)
   corpo_secondo <- posta2[["mandate"]]()[[1L]][["body"]]
-  expect_match(corpo_secondo, paste0("per ", mario, "."), fixed = TRUE)
-  expect_match(corpo_secondo, "la riga resta ferma qui", fixed = TRUE)
+  expect_match(corpo_secondo, paste0("per ", mario, ")"), fixed = TRUE)
+  expect_match(corpo_secondo, "la richiesta resta ferma.", fixed = TRUE)
 })
 
 
@@ -11588,8 +11687,8 @@ test_that("la riga chiusa e riscritta su un'altra persona mentre e' revocata non
   expect_false(giulia_upn %in% revocati())
   expect_length(scritture(), 0L)
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
-  expect_match(corpo, paste0("per ", mario, "."), fixed = TRUE)
-  expect_match(corpo, "la riga resta ferma qui", fixed = TRUE)
+  expect_match(corpo, paste0("per ", mario, ")"), fixed = TRUE)
+  expect_match(corpo, "la richiesta resta ferma.", fixed = TRUE)
 })
 
 
@@ -11763,8 +11862,14 @@ test_that("una riga chiusa e riattivata con l'id scritto senza autore si ferma p
   expect_length(scritture(), 0L)
   expect_null(entra_scritti())
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
+  # The name carried out stays in the register (task 3 of the 0.32.0); the
+  # entry sends the referent to revoke and file anew.
   expect_match(corpo, paragrafo_riattivata, fixed = TRUE)
-  expect_match(corpo, paste0("Eseguita per: ", mario), fixed = TRUE)
+  expect_match(
+    corpo,
+    "Non cambiare gli altri campi: porta solo Requested state a revoked. Poi compila una richiesta", # nolint: line_length_linter.
+    fixed = TRUE
+  )
 })
 
 
@@ -11790,10 +11895,15 @@ test_that("una riga senza id riattivata col titolare del nome nato in una data i
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
   expect_match(mandate[[1L]][["body"]], paragrafo_riattivata, fixed = TRUE)
   expect_false(grepl("non serve modificare", mandate[[1L]][["body"]]))
-  # One way out, the one of the line on the TRASPORTO_ codes (RV11).
+  # One way out (RV11): revoke and file anew, not "it starts again".
   expect_false(grepl("riparte da sola", mandate[[1L]][["body"]], fixed = TRUE))
   expect_match(
-    mandate[[1L]][["body"]], "questo non si risolve da solo", fixed = TRUE
+    mandate[[1L]][["body"]],
+    paste0(
+      "Non cambiare gli altri campi: porta solo Requested state a revoked. ",
+      "Poi compila una richiesta nuova."
+    ),
+    fixed = TRUE
   )
 })
 
@@ -11888,7 +11998,13 @@ test_that("una riga chiusa e riattivata con la persona ancora assente si ferma c
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
   expect_false(grepl(paragrafo_riattivata, corpo, fixed = TRUE))
   expect_match(
-    corpo, "La persona di questa richiesta non corrisponde piu'", fixed = TRUE
+    corpo,
+    paste0(
+      "su Entra il suo account non corrisponde pi\u00f9 a quello a cui il ",
+      "canale aveva dato l'accesso (rinominato, cancellato, o con un altro ",
+      "nome o cognome): IT verifica l'account"
+    ),
+    fixed = TRUE
   )
 })
 
@@ -11953,13 +12069,15 @@ test_that("una riga chiusa e riattivata con l'id scritto senza autore e la perso
   expect_length(creazioni(), 1L)
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
   expect_match(corpo, paragrafo_riattivata, fixed = TRUE)
-  expect_false(grepl("IT toglie a mano il vecchio login", corpo, fixed = TRUE))
-  expect_false(grepl("IT takes the old login off by hand", corpo, fixed = TRUE))
-  expect_match(corpo, "senza tenere la coppia contro la richiesta nuova",
-               fixed = TRUE)
-  expect_false(grepl(
-    "tiene la coppia contro la richiesta nuova", corpo, fixed = TRUE
-  ))
+  expect_false(grepl("removes the old login", corpo, fixed = TRUE))
+  # With no account found the entry asks for a revocation and a new
+  # request, and does not say IT removes an old login or an old request.
+  expect_match(
+    corpo,
+    "Poi compila una richiesta nuova. IT verifica l'account.\n",
+    fixed = TRUE
+  )
+  expect_false(grepl("toglie il vecchio login", corpo, fixed = TRUE))
   # What the message says: the old row holds no pair, and the new request
   # creates the person.
   expect_equal(esito_di(secondo, "1")[["detail"]], "")
@@ -11999,8 +12117,8 @@ test_that("la mail della riga chiusa e rimasta revocata, ferma sull'istanza camb
   expect_equal(dettaglio_uno(esito), "DATO_COPPIA_CAMBIATA")
   expect_length(revocati(), 0L)
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
-  expect_match(corpo, paste0("per ", mario, "."), fixed = TRUE)
-  expect_match(corpo, paste0("for ", mario, "."), fixed = TRUE)
+  expect_match(corpo, paste0("per ", mario, ")"), fixed = TRUE)
+  expect_match(corpo, paste0("for ", mario, ")"), fixed = TRUE)
   expect_false(grepl("per non noto", corpo, fixed = TRUE))
 })
 
@@ -12028,7 +12146,13 @@ test_that("una riga senza id chiusa su una persona assente e riattivata con la p
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
   expect_false(grepl(paragrafo_riattivata, corpo, fixed = TRUE))
   expect_match(
-    corpo, "La persona di questa richiesta non corrisponde piu'", fixed = TRUE
+    corpo,
+    paste0(
+      "su Entra il suo account non corrisponde pi\u00f9 a quello a cui il ",
+      "canale aveva dato l'accesso (rinominato, cancellato, o con un altro ",
+      "nome o cognome): IT verifica l'account"
+    ),
+    fixed = TRUE
   )
 })
 
@@ -12051,8 +12175,12 @@ test_that("la riga chiusa e riattivata con l'id, ferma su un altro account trova
   expect_equal(dettaglio_uno(esito), "TRASPORTO_IDENTITA_CAMBIATA")
   expect_length(scritture(), 0L)
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
-  expect_match(corpo, "IT toglie a mano il vecchio login", fixed = TRUE)
-  expect_match(corpo, "IT takes the old login off by hand", fixed = TRUE)
+  expect_match(
+    corpo, "il vecchio login e la richiesta vecchia li toglie IT", fixed = TRUE
+  )
+  expect_match(
+    corpo, "IT removes the old login and the old request", fixed = TRUE
+  )
 })
 
 
@@ -12067,8 +12195,8 @@ test_that("la mail dell'account rinominato su una riga mai chiusa non dice la fr
   # test
   expect_equal(dettaglio_uno(esito), "TRASPORTO_ACCOUNT_RINOMINATO")
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
-  expect_false(grepl("IT toglie a mano il vecchio login", corpo, fixed = TRUE))
-  expect_match(corpo, "che toglie l'accesso al nome di allora", fixed = TRUE)
+  expect_false(grepl("li toglie IT", corpo, fixed = TRUE))
+  expect_match(corpo, "che toglie l'accesso al nome di prima", fixed = TRUE)
 })
 
 
@@ -12339,8 +12467,12 @@ test_that("la riga chiusa con l'account rinominato, revocata, lascia il vecchio 
 
   # test
   expect_equal(dettaglio_uno(primo), "TRASPORTO_ACCOUNT_RINOMINATO")
-  expect_match(corpo, "IT toglie a mano il vecchio login", fixed = TRUE)
-  expect_match(corpo, "IT takes the old login off by hand", fixed = TRUE)
+  expect_match(
+    corpo, "il vecchio login e la richiesta vecchia li toglie IT", fixed = TRUE
+  )
+  expect_match(
+    corpo, "IT removes the old login and the old request", fixed = TRUE
+  )
   # The limit, as the 0.29.0 leaves it.
   expect_equal(esito_di(secondo, "2")[["detail"]], "DATO_COPPIA_DUPLICATA")
   expect_false(mario %in% revocati())
@@ -12514,18 +12646,33 @@ test_that("la riga riattivata sul nome dato a un omonimo, revocata, si ferma sul
   expect_length(creazioni(), 0L)
   expect_equal(esito_di(secondo, "1"), recapito)
   expect_equal(esito_di(secondo, "2"), recapito)
-  expect_length(mandate, 2L)
-  revocata <- mandate[[1L]][["body"]]
+  # One mail of the round to Anna, IT in copy, with the two rows.
+  expect_length(mandate, 1L)
   expect_equal(mandate[[1L]][["to"]], anna)
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
-  expect_match(revocata, "Dettaglio: DATO_RECAPITO_NON_IDENTIFICA",
-               fixed = TRUE)
-  expect_match(revocata, "Stato richiesto: revoked", fixed = TRUE)
-  expect_match(revocata, "Non cambiare il recapito", fixed = TRUE)
-  expect_match(revocata, "Do not change the contact", fixed = TRUE)
-  # The new request is no closed row: its message stays the plain one.
-  expect_no_match(mandate[[2L]][["body"]], "Non cambiare il recapito",
-                  fixed = TRUE)
+  corpo <- mandate[[1L]][["body"]]
+  voci <- strsplit(corpo, "\n- (Richiesta|Request) ")[[1L]]
+  revocata <- grep("^1:", voci, value = TRUE)
+  nuova <- grep("^2:", voci, value = TRUE)
+  expect_length(revocata, 2L)
+  expect_length(nuova, 2L)
+  expect_match(
+    revocata[[1L]],
+    paste0(
+      "la richiesta era stata chiusa quando la persona non era pi\u00f9 su ",
+      "Entra, e il recapito non dice quale account revocare"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    revocata[[1L]], "Non cambiare il campo Contact e-mail", fixed = TRUE
+  )
+  expect_match(
+    revocata[[2L]], "Don't change the Contact e-mail field", fixed = TRUE
+  )
+  # The new request is no closed row: its entry stays the plain one.
+  expect_no_match(nuova[[1L]], "Non cambiare il campo", fixed = TRUE)
+  expect_no_match(nuova[[2L]], "Don't change the Contact", fixed = TRUE)
 })
 
 
@@ -12603,21 +12750,37 @@ test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritt
   corpo <- mandate[[1L]][["body"]]
   expect_equal(mandate[[1L]][["to"]], anna)
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
-  expect_match(corpo, "Dettaglio: TRASPORTO_ACCOUNT_DIVERSO", fixed = TRUE)
-  expect_match(corpo, "Stato richiesto: revoked", fixed = TRUE)
-  expect_match(corpo, paste0("Eseguita per: ", mario, ","), fixed = TRUE)
+  # The entry of `TRASPORTO_ACCOUNT_DIVERSO`: the channel does not revoke,
+  # IT takes the old login off by hand, and the contact is not to be
+  # changed again.
   expect_match(
-    corpo, "a un account diverso da quello a cui il canale aveva dato",
+    corpo,
+    paste0(
+      "la persona scritta ora corrisponde a un altro account con lo stesso ",
+      "nome utente, di solito un omonimo"
+    ),
     fixed = TRUE
   )
   expect_match(
-    corpo, "an account other than the one the channel had given", fixed = TRUE
+    corpo,
+    paste0(
+      "the person written now matches another account with the same ",
+      "username, usually a namesake"
+    ),
+    fixed = TRUE
   )
-  expect_match(corpo, "Il canale non revoca", fixed = TRUE)
-  expect_match(corpo, "The channel does not revoke", fixed = TRUE)
-  expect_match(corpo, "questo non si risolve da solo", fixed = TRUE)
-  expect_match(corpo, "this one does not clear by itself", fixed = TRUE)
-  expect_no_match(corpo, "la riga torna in coda da sola", fixed = TRUE)
+  expect_match(
+    corpo,
+    paste0(
+      "IT verifica l'account, toglie a mano il vecchio login dal progetto e ",
+      "cancella la richiesta"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    corpo, "il campo Contact e-mail non va cambiato", fixed = TRUE
+  )
+  expect_no_match(corpo, "torna in coda", fixed = TRUE)
 })
 
 
@@ -12673,7 +12836,7 @@ test_that("la riga mai chiusa sul nome ridato alla persona di prima, revocata, t
 })
 
 
-test_that("la mail del nome ridato dice che la riga revocata tiene la coppia se il titolare e' la persona di prima, riattivata o no (0.29.1)", { # nolint: line_length_linter.
+test_that("la mail del nome ridato chiede la revoca e poi una richiesta nuova, riattivata o no (0.29.1)", { # nolint: line_length_linter.
   # eval
   corpi <- lapply(
     list(
@@ -12695,23 +12858,31 @@ test_that("la mail del nome ridato dice che la riga revocata tiene la coppia se 
   )
 
   # test
+  # The sentence on the pair the revoked row holds against the new request
+  # left the mail with the 0.32.0 (it was text, not something the round
+  # computes); the pair itself is pinned by the two tests of the 0.29.1 on
+  # the revoked row below. The entry asks, reactivated or not, for the
+  # revocation and then a new request.
   for (corpo in corpi) {
     expect_match(
       corpo,
       paste0(
-        "Se il nuovo titolare e' la persona di prima, con l'account ",
-        "ricreato a mano, la riga revocata tiene la coppia contro la ",
-        "richiesta nuova: IT la cancella quando la revoca e' applicata"
+        "Non cambiare gli altri campi: porta solo Requested state a ",
+        "revoked, perch\u00e9 con quel nome l'accesso ora \u00e8 di un altro ",
+        "account. IT verifica chi porta il nome."
       ),
       fixed = TRUE
     )
     expect_match(
       corpo,
       paste0(
-        "If the new holder is the person of then, with the account made ",
-        "again by hand, the revoked row holds the pair against the new ",
-        "request: IT deletes it once the revocation is applied"
+        "Se alla persona l'accesso serve ancora, compila poi una richiesta ",
+        "nuova."
       ),
+      fixed = TRUE
+    )
+    expect_match(
+      corpo, "If the person still needs the access, then file a new request.",
       fixed = TRUE
     )
   }
@@ -12755,12 +12926,12 @@ test_that("una riga riscritta su una persona da creare dice che la revoca senza 
   # would create: the sentence the item 39 took away is true here.
   expect_equal(dettaglio_uno(primo), "DATO_COPPIA_CAMBIATA")
   expect_match(
-    corpo, "Revocata senza riportare i campi, la riga resta ferma qui.",
+    corpo, "Revocata senza riportare i campi, la richiesta resta ferma.",
     fixed = TRUE
   )
   expect_match(
     corpo,
-    "Revoked without setting the fields back, the row stays stopped here.",
+    "Revoked without setting the fields back, the request stays stopped.",
     fixed = TRUE
   )
   expect_equal(dettaglio_uno(secondo), "DATO_COPPIA_CAMBIATA")
@@ -12838,7 +13009,8 @@ test_that("un cognome riscritto sul nome nuovo dell'account eseguito ferma la ri
   corpo <- posta[["mandate"]]()[[1L]][["body"]]
   expect_false(grepl("un'altra persona", corpo, fixed = TRUE))
   expect_match(
-    corpo, paste0("Nome utente dell'account ora: ", neri), fixed = TRUE
+    corpo, paste0("ora ha un altro nome utente su Entra, ", neri, "."),
+    fixed = TRUE
   )
 })
 
@@ -13389,10 +13561,12 @@ test_that("la mail di una riga ferma che non nomina nessuno non dice la proposta
 
   # test
   # A row stopped on its pair whose resolution names nobody has no account
-  # found: the proposal is a name for somebody to create.
-  expect_true(any(grepl("TRASPORTO_IDENTITA_CAMBIATA", corpi, fixed = TRUE)))
+  # found: the proposal is a name for somebody to create, and the entry of
+  # `TRASPORTO_IDENTITA_CAMBIATA` does not name it.
+  expect_true(any(grepl(
+    "su Entra il suo account non corrisponde pi\u00f9", corpi, fixed = TRUE
+  )))
   expect_false(any(grepl("mario.rossi.2@", corpi, fixed = TRUE)))
-  expect_true(any(grepl("Account trovato ora: nessuno", corpi, fixed = TRUE)))
 })
 
 
@@ -13663,8 +13837,10 @@ test_that("il giro con la directory piegata una volta fa quel che faceva main pi
   # attributes included. First made on `main` at `3ec6ae5`; made again when
   # the folds joined the 0.29.0, on the 0.29.0 without them, because the
   # 0.28.0 and the 0.29.0 had changed the messages (the outcome, the
-  # requests and the creations were the same). To be made again only by a
-  # change that means to change what the round does.
+  # requests and the creations were the same). Made again for the 0.32.0,
+  # whose mails are one per owner and round (the return of the round, the
+  # requests and the creations the same). To be made again only by a change
+  # that means to change what the round does.
   local_mocked_bindings(
     directory_credential = function(length = 24L) "Fissa-0000-aA1!"
   )
@@ -13850,9 +14026,11 @@ attesa_concessione <- function(giri, fermo, nome) {
   primo <- giri[["primo"]]
   secondo <- giri[["secondo"]]
   terzo <- giri[["terzo"]]
+  # nolint start: object_usage_linter. The helper lives in helper-finti.R.
   accessi <- function(posta) {
-    Filter(function(m) grepl("^Accesso a REDCap", m[["subject"]]), posta)
+    Filter(function(m) e_di_accesso(m[["subject"]]), posta)
   }
+  # nolint end
   testthat::expect_equal(
     dettaglio_uno(primo[["esito"]]), codice_fermo[[fermo]]
   )
@@ -14122,7 +14300,7 @@ attesa_revoca_chiusa <- function(giri, fermo, nome) {
     any(grepl("^TRASPORTO_", secondo[["esito"]][["errori"]]))
   )
   corpi <- vapply(secondo[["posta"]], function(m) m[["body"]], character(1))
-  testthat::expect_false(any(grepl("approved_seal", corpi, fixed = TRUE)))
+  testthat::expect_false(any(grepl("Approve this change", corpi, fixed = TRUE)))
 
   testthat::expect_false(any(esiti_del_giro(terzo) %in% "held"))
   testthat::expect_length(terzo[["revocati"]], 0L)
@@ -14359,7 +14537,7 @@ test_that("la riga chiusa e revocata il cui nome arriva al registro senza rispos
   ))
   expect_length(secondo[["revocati"]], 0L)
   corpi <- vapply(secondo[["posta"]], function(m) m[["body"]], character(1))
-  expect_false(any(grepl("approved_seal", corpi, fixed = TRUE)))
+  expect_false(any(grepl("Approve this change", corpi, fixed = TRUE)))
 })
 
 
@@ -14404,7 +14582,7 @@ scrive_nel_registro <- function(reg, chi, campi, ora) {
 # Whether any message of a round asks for an approval.
 chiede_approvazione <- function(giro_letto) {
   corpi <- vapply(giro_letto[["posta"]], function(m) m[["body"]], character(1))
-  any(grepl("approved_seal", corpi, fixed = TRUE))
+  any(grepl("Approve this change", corpi, fixed = TRUE))
 }
 
 # The closed row with the identifier, left revoked, whose name the channel

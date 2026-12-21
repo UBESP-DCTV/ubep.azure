@@ -33,3 +33,11 @@ riga_di_prova <- function(...) {
     list(...)
   )
 }
+
+
+# Whether an e-mail subject is that of an access message to the person,
+# "[REDCap] Hai accesso al progetto ...". An access the person cannot be
+# told by mail is an entry of the owner's mail of the round, not a message.
+e_di_accesso <- function(subject) {
+  grepl("^\\[REDCap\\] Hai accesso al progetto", subject)
+}

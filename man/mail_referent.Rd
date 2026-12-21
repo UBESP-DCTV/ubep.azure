@@ -21,7 +21,8 @@ from the log and passes it on as \code{owner}. It is the only one whose
 approval of a change counts, IT aside; the scope gate judges whoever wrote
 what the round carries out, which is the owner only when nobody else
 changed the row. Every message the round sends to whoever asked goes
-there: the outcome, whatever it is, and the key of an account just made.
+there: the mail of the round, with the row's outcome whatever it is, and
+the mail of the keys, with the key of an account just made.
 }
 \details{
 Not \code{requested_by}. On the form \verb{@USERNAME} fills it in and the two agree;
@@ -34,7 +35,8 @@ the file said so, against the rule that the key stays with the referent.
 And there is no fallback to it. Once a row can change hands, a fallback
 would write to a former owner, the one person who should no longer hear
 about the row. An empty owner means the round could not settle it, and
-the outcome then goes to IT alone and says so (see \code{mail_round()}). That
+the row then goes in the mail of the round to IT alone, which says so
+(see \code{mail_round()}). That
 happens on a sweep of the tenant that failed, which asks no log; on a
 creation log or an owners' log that could not be read; on a round with no
 row to judge, which asks neither; on a creation log that does not name the
