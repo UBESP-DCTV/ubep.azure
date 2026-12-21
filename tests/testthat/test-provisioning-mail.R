@@ -3725,6 +3725,82 @@ test_that("an account the channel made in an earlier round is not said to have b
 })
 
 
+test_that("an owner of only spaces loses its keys and stops nobody else's", {
+  # eval
+  vuoto <- registro_di_molti(1L, owner = "   ")
+  altro <- registro_di_molti(
+    1L, owner = "referente.due@ubep.example", inizio = 2001L
+  )
+  registro <- rbind(vuoto, altro)
+  posta <- raccoglitore()
+  detto <- mail_round(
+    cambiate_in(registro, "pending"), registro,
+    born = nascite_di(registro), mailer = posta[["mailer"]],
+    dry_run = FALSE, copy_to = "it@ubep.example"
+  )
+  mandate <- posta[["mandate"]]()
+  oggetti <- vapply(mandate, `[[`, "", "subject")
+  a <- destinatari_di(mandate)
+
+  # test
+  expect_equal(sum(e_di_chiavi(oggetti)), 1L)
+  expect_identical(a[e_di_chiavi(oggetti)], "referente.due@ubep.example")
+  expect_equal(detto[["contatori"]][["credenziali_recapitate"]], 1L)
+  expect_equal(detto[["contatori"]][["credenziali_perse"]], 1L)
+  expect_equal(sum(detto[["errori"]] == "POSTA_CREDENZIALE_PERSA"), 1L)
+  # The row of the blank owner goes to IT's mail, as a row with no owner.
+  senza <- mandate[[which(grepl("Senza proprietario", oggetti, fixed = TRUE))]]
+  expect_identical(senza[["to"]], "it@ubep.example")
+  expect_match(senza[["body"]], "Richiesta 1001:", fixed = TRUE)
+  expect_equal(nrow(detto[["recapitate"]]), 2L)
+})
+
+
+test_that("a birth with no key to send loses it and stops no other key", {
+  # eval
+  registro <- registro_di_molti(3L, owner = "referente.uno@ubep.example")
+  for (guasto in c("credential", "upn")) {
+    nati <- nascite_di(registro)
+    if (identical(guasto, "credential")) {
+      nati[[2L]][["credential"]] <- ""
+    } else {
+      nati[[2L]][["upn"]] <- NULL
+    }
+    posta <- raccoglitore()
+    detto <- mail_round(
+      cambiate_in(registro, "pending"), registro, born = nati,
+      mailer = posta[["mailer"]], dry_run = FALSE, copy_to = "it@ubep.example"
+    )
+    mandate <- posta[["mandate"]]()
+    chiavi <- Filter(function(m) e_di_chiavi(m[["subject"]]), mandate)
+
+    # test
+    expect_equal(length(chiavi), 1L, label = guasto)
+    expect_match(chiavi[[1L]][["body"]], "persona.1001@ubep.example",
+                 fixed = TRUE, label = guasto)
+    expect_match(chiavi[[1L]][["body"]], "persona.1003@ubep.example",
+                 fixed = TRUE, label = guasto)
+    expect_no_match(chiavi[[1L]][["body"]], "persona.1002@ubep.example",
+                    fixed = TRUE, label = guasto)
+    expect_equal(
+      detto[["contatori"]][["credenziali_recapitate"]], 2L, label = guasto
+    )
+    expect_equal(
+      detto[["contatori"]][["credenziali_perse"]], 1L, label = guasto
+    )
+    expect_equal(
+      sum(detto[["errori"]] == "POSTA_CREDENZIALE_PERSA"), 1L, label = guasto
+    )
+    expect_equal(nrow(detto[["recapitate"]]), 3L, label = guasto)
+    # The welcome names the account: without an upn it is lost too.
+    expect_equal(
+      detto[["contatori"]][["benvenuti_persi"]], as.integer(guasto == "upn"),
+      label = guasto
+    )
+  }
+})
+
+
 test_that("a row sharing a creation names the row that made the account", {
   # eval
   # Rows 1001 and 1002 are one person on two projects; 1003 waits for the

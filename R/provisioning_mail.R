@@ -1727,15 +1727,26 @@ mail_round <- function(changed,
   )
   gruppi <- chiave_di(proprietari)
 
+  # A birth whose upn or key is not one non-empty string has no key to hand
+  # over: it is lost and counted below, and it must not stop the keys of the
+  # others, which the keys mail would do (it refuses an empty key).
+  stringa_piena <- function(x) {
+    is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+  }
+  nascita_valida <- function(nato) {
+    stringa_piena(nato[["upn"]]) && stringa_piena(nato[["credential"]])
+  }
+
   # The keys each owner receives, counted now: the mail of the round says
-  # how many come apart.
+  # how many come apart. One "no owner" predicate for collecting and for
+  # counting the lost ones: the trimmed key, as the grouping above.
   chiavi <- list()
   for (nato in born) {
     riga <- riga_di(nato[["record_id"]])
     if (is.null(riga)) next
     proprietario <- mail_referent(riga)
-    if (!nzchar(proprietario)) next
     k <- chiave_di(proprietario)
+    if (!nzchar(k) || !nascita_valida(nato)) next
     if (is.null(chiavi[[k]])) {
       chiavi[[k]] <- list(a = proprietario, righe = list())
     }
@@ -1813,6 +1824,13 @@ mail_round <- function(changed,
       conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + 1L
       next
     }
+    if (!stringa_piena(nato[["upn"]])) {
+      # The welcome names the account: with no upn it cannot be composed,
+      # and the stop would end the round after the births.
+      errori <- c(errori, "POSTA_BENVENUTO_PERSO")
+      conto[["benvenuti_persi"]] <- conto[["benvenuti_persi"]] + 1L
+      next
+    }
     benvenuto <- consegna(
       riga[["contact_email"]], NULL,
       mail_welcome_message(
@@ -1831,10 +1849,12 @@ mail_round <- function(changed,
   # --- the keys, one mail per owner ---
   # To the owner, and not to the `requested_by` the row carries: an import
   # writes that one as it likes. With no owner the key has nowhere to go and
-  # is lost and counted: not even IT receives it.
+  # is lost and counted: not even IT receives it. So is a birth with no key
+  # to send, whoever its owner is.
   for (nato in born) {
     riga <- riga_di(nato[["record_id"]])
-    if (!is.null(riga) && !nzchar(mail_referent(riga))) {
+    if (!is.null(riga) &&
+          (!nzchar(chiave_di(mail_referent(riga))) || !nascita_valida(nato))) {
       conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + 1L
       errori <- c(errori, "POSTA_CREDENZIALE_PERSA")
     }
