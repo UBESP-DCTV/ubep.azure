@@ -1829,7 +1829,7 @@ report_people_lines <- function(people, period, to_it = 0L) {
             "     Non e' mai entrata con l'account UBEP: la data per il ",
             "primo accesso (", limit, ") e' passata e la chiave consegnata ",
             "puo' non valere piu'. Per averne una nuova, rispondi alla mail ",
-            "delle chiavi."
+            "delle chiavi, senza le chiavi."
           )
         } else if (nzchar(limit)) {
           paste0(
@@ -1866,7 +1866,7 @@ report_people_lines <- function(people, period, to_it = 0L) {
             "     Has never signed in with the UBEP account: the date for ",
             "the first sign-in (", limit, ") has passed and the key that was ",
             "handed over may no longer be valid. To get a new one, reply to ",
-            "the keys e-mail."
+            "the keys e-mail, without the keys."
           )
         } else if (nzchar(limit)) {
           paste0(

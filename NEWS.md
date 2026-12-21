@@ -18,9 +18,10 @@ of the mails.
 
 * **The monthly report sends to the keys e-mail.** For a person whose date of
   the first sign-in has passed, the report says to reply to the mail of the
-  keys for a new key ("rispondi alla mail delle chiavi" // "reply to the keys
-  e-mail"), the mail the key comes in since the 0.32.0, and no longer to "the
-  mail of the key".
+  keys for a new key, without quoting the keys ("rispondi alla mail delle
+  chiavi, senza le chiavi" // "reply to the keys e-mail, without the keys"),
+  the mail the key comes in since the 0.32.0, and no longer to "the mail of
+  the key".
 
 * **A collision among more causes names the username to look up.** In the
   mail of the round, a request stopped on a username taken and on another
