@@ -4,7 +4,7 @@
 \alias{mail_round_account_changed}
 \title{The entry of a row whose account changed on Entra}
 \usage{
-mail_round_account_changed(row, id, nomi)
+mail_round_account_changed(row, nomi)
 }
 \arguments{
 \item{row}{One register row as a list, as \code{mail_round()} composes it: the
@@ -12,8 +12,6 @@ register as read, the fields of \code{identified}, those of \code{changed} and
 \code{seal_now}; plus \code{outcome_before}, the row's outcome in the register read
 at the start of the round, empty or \code{NA} when there was none. A row with
 no \code{outcome_before} at all counts as worked before.}
-
-\item{id}{The row's \code{record_id}, as the entry writes it.}
 }
 \value{
 A list with \code{group}, \code{it} and \code{en}, or \code{NULL} when the row
@@ -26,12 +24,20 @@ not the one Entra shows now: the person matches another account
 (\code{TRASPORTO_NOME_RIASSEGNATO}), the account carries another username
 (\code{TRASPORTO_ACCOUNT_RINOMINATO}), or a closed row revoked names another
 account with the same username (\code{TRASPORTO_ACCOUNT_DIVERSO}). None clears
-by itself, and nothing changed on the instance. Each goes to
-\code{intervento}: the referent does not edit the row and writes to IT, which
-checks the account; where today's text asks for a revocation and a new
-request, the entry says so. On a row closed and set back to active
-(\code{closed_reopened}) the revocation may leave the old login on the project,
-and IT takes it off; on one whose account the round could not judge
-(\code{reopened_undecided}) the way out is a revocation and a new request.
+by itself, and nothing changed on the instance.
+}
+\details{
+The group follows today's text, as the design's rule says. Where it asks
+the referent nothing but to leave the row alone while IT, in copy, checks
+the account, the entry is \code{in_corso} and says that IT is checking and the
+row stays stopped until then: a changed identity on a row never closed,
+and another account under the name of a closed row. Where it asks for
+something, the entry is \code{intervento} with that action: a revocation, and
+a new request if the access is still needed, for a username given again;
+a revocation and a new request if the new name of a renamed account
+stays; on a closed row set back to active (\code{closed_reopened}), a
+revocation and a new request if IT concludes the account is not the one
+of then, and IT takes off the old login; on one whose account the round
+could not judge (\code{reopened_undecided}), a revocation and a new request.
 }
 \keyword{internal}

@@ -1382,39 +1382,39 @@ test_that("round line: a collision with no proposal asks IT for one", {
 })
 
 
-test_that("round line: an account changed on Entra stops and goes to IT", {
+test_that("round line: an account changed on Entra that IT checks is in progress", { # nolint: line_length_linter.
   # eval
   x <- riga_altra("identita")
 
   # test
-  expect_identical(x$group, "intervento")
-  expect_match(
-    x$it[[1L]],
-    paste0(
-      "ferma, perch\u00e9 su Entra il suo account non corrisponde pi\u00f9 ",
-      "a quello a cui il canale aveva dato l'accesso"
-    ),
-    fixed = TRUE
-  )
-  expect_match(
-    x$it[[1L]], "Sull'istanza non \u00e8 cambiato niente.", fixed = TRUE
-  )
+  # Today's text asks the referent nothing: IT, in copy, checks the account.
+  expect_identical(x$group, "in_corso")
   expect_identical(
-    x$it[[2L]],
+    x$it,
     paste0(
-      "  Non modificare la richiesta: rispondi a questa mail indicando la ",
-      "richiesta 16, e IT verifica l'account."
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "su Entra il suo account non corrisponde pi\u00f9 a quello a cui il ",
+      "canale aveva dato l'accesso (rinominato, cancellato, o con un altro ",
+      "nome o cognome): IT verifica l'account, e fino ad allora la ",
+      "richiesta resta ferma."
     )
   )
   expect_identical(
-    x$en[[2L]],
+    x$en,
     paste0(
-      "  Don't edit the request: reply to this e-mail and mention request ",
-      "16, and IT checks the account."
+      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "on Entra the account no longer matches the one the channel had given ",
+      "the access to (renamed, deleted, or with another first or last ",
+      "name): IT is checking the account, and the request stays stopped ",
+      "until then."
     )
   )
-  expect_no_match(testo_it(x), "revoca", fixed = TRUE)
-  expect_no_match(testo_it(x), "riprova da solo", fixed = TRUE)
+  # A closed row set back to active with no account found asks nothing
+  # either: the revocation hangs on an account IT has to find first.
+  nessuno <- mail_round_line(riga_trasporto(
+    "TRASPORTO_IDENTITA_CAMBIATA", username = "", closed_reopened = "yes"
+  ))
+  expect_identical(nessuno$group, "in_corso")
 })
 
 
@@ -1550,25 +1550,61 @@ test_that("round line: an account renamed on Entra names the new name", {
 })
 
 
-test_that("round line: an account other than the one granted on a closed row goes to IT", { # nolint: line_length_linter.
+test_that("round line: an account other than the one granted on a closed row is IT's, in progress", { # nolint: line_length_linter.
   # eval
   x <- riga_altra("diverso")
 
   # test
-  expect_identical(x$group, "intervento")
+  # Today's text asks the referent only to leave the row alone: IT checks
+  # the account, takes the old login off and deletes the row.
+  expect_identical(x$group, "in_corso")
+  expect_length(x$it, 1L)
   expect_match(x$it[[1L]], "di solito un omonimo", fixed = TRUE)
   expect_match(
-    testo_it(x),
+    x$it[[1L]],
     paste0(
-      "Non modificare la richiesta e non cambiare di nuovo il campo Contact ",
-      "e-mail: rispondi a questa mail indicando la richiesta 16."
+      "IT verifica l'account, toglie a mano il vecchio login dal progetto ",
+      "e cancella la richiesta, e fino ad allora la richiesta resta ferma."
     ),
     fixed = TRUE
   )
   expect_match(
-    testo_en(x),
-    "Don't edit the request and don't change the Contact e-mail field again",
-    fixed = TRUE
+    x$en[[1L]], "IT is checking the account", fixed = TRUE
+  )
+  expect_match(
+    x$en[[1L]], "the request stays stopped until then.", fixed = TRUE
+  )
+})
+
+
+test_that("round line: the account-changed lines ask only what today's text asks", { # nolint: line_length_linter.
+  for (nome in c(
+    "identita", "identita_chiusa", "identita_indecisa",
+    "identita_indecisa_nessuno", "riassegnato", "riassegnato_chiuso",
+    "rinominato", "rinominato_chiuso", "diverso"
+  )) {
+    # eval
+    x <- riga_altra(nome)
+
+    # test
+    # Today's text never asks the referent to write to IT for these codes.
+    expect_no_match(testo_it(x), "rispondi a questa mail", label = nome)
+    expect_no_match(testo_en(x), "reply to this e-mail", label = nome)
+    # An entry in progress has no line of what to do.
+    if (identical(x$group, "in_corso")) {
+      expect_length(x$it, 1L)
+    } else {
+      expect_match(x$it[[2L]], "^  Non modificare la richiesta", label = nome)
+    }
+  }
+  gruppi <- vapply(
+    c("identita", "diverso", "identita_chiusa", "identita_indecisa",
+      "riassegnato", "rinominato"),
+    function(nome) riga_altra(nome)$group, character(1L)
+  )
+  expect_identical(
+    unname(gruppi),
+    c("in_corso", "in_corso", rep("intervento", 4L))
   )
 })
 
