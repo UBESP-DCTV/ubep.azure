@@ -833,6 +833,69 @@ test_that("round line: group not in the project", {
 })
 
 
+test_that("round line: a group not in the project with no name still reads", {
+  # eval
+  riga <- casi_giro[["gruppo"]][["row"]]
+  x <- lapply(list("", NA_character_, "  "), function(gruppo) {
+    riga[["dag_name"]] <- gruppo
+    mail_round_line(riga)
+  })
+
+  # test
+  for (voce in x) {
+    expect_identical(
+      voce$it[[1L]],
+      paste0(
+        "- Richiesta 1047: Giulia Ferri, mst01 progetto 9812, Studente: ",
+        "ferma, perch\u00e9 il gruppo della richiesta non c'\u00e8 nel ",
+        "progetto."
+      )
+    )
+    expect_identical(
+      voce$en[[1L]],
+      paste0(
+        "- Request 1047: Giulia Ferri, mst01 project 9812, Studente: ",
+        "stopped, because the request's group is not in the project."
+      )
+    )
+    expect_no_match(paste(voce$it, collapse = "\n"), "\"\"", fixed = TRUE)
+  }
+})
+
+
+test_that("round line: a name REDCap remembers with no proposal asks IT, and keeps the warning", { # nolint: line_length_linter.
+  # eval
+  riga <- casi_giro[["collisione_ricordata"]][["row"]]
+  riga[["outcome_detail"]] <- "DATO_IDENTITA_IN_COLLISIONE"
+  riga[["username"]] <- ""
+  x <- mail_round_line(riga)
+
+  # test
+  # No empty value to paste: IT gives the name, and the warning on the old
+  # login's projects stays.
+  expect_identical(x$group, "intervento")
+  expect_identical(
+    x$it[-1L],
+    paste0(
+      "  Rispondi a questa mail indicando la richiesta 1088: IT ti dice il ",
+      "nome da incollare nel campo Another person: create this username. ",
+      "Se \u00e8 la persona che aveva quel nome, con il nome nuovo non ",
+      "ritrova i progetti del vecchio login: chiedili di nuovo per il nome ",
+      "nuovo."
+    )
+  )
+  expect_identical(
+    x$en[-1L],
+    paste0(
+      "  Reply to this e-mail and mention request 1088: IT tells you the ",
+      "name to paste into the Another person: create this username field. ",
+      "If it's the person who had that name, with the new name they won't ",
+      "find the old login's projects: ask for them again for the new name."
+    )
+  )
+})
+
+
 test_that("round line: an outcome the package never writes asks for a reply", { # nolint: line_length_linter.
   # eval
   x <- mail_round_line(riga_giro(outcome = "inventato"))
