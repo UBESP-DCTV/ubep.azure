@@ -18,7 +18,7 @@ A list of attachments, each a list with \code{file}, \code{path}, \code{name},
 it is there (\code{mail_welcome_attachments_check()} says that).
 }
 \description{
-The work instruction on the first sign-in (UBEP-WI_004b, version 01.00), in
+The work instruction on the first sign-in (UBEP-WI_004b, version 01.01), in
 Italian and in English, as PDF. They sit in \verb{inst/extdata/benvenuto/}, and
 this is where the approved version is fixed: the file in the package, the
 name the recipient sees, the media type and the SHA-256 of the bytes.

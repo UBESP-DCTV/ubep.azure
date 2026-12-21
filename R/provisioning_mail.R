@@ -458,7 +458,7 @@ mail_has_deadline <- function(deadline) {
 
 #' The attachments the welcome carries, as approved
 #'
-#' The work instruction on the first sign-in (UBEP-WI_004b, version 01.00), in
+#' The work instruction on the first sign-in (UBEP-WI_004b, version 01.01), in
 #' Italian and in English, as PDF. They sit in `inst/extdata/benvenuto/`, and
 #' this is where the approved version is fixed: the file in the package, the
 #' name the recipient sees, the media type and the SHA-256 of the bytes.
@@ -479,19 +479,19 @@ mail_welcome_attachments <- function(
 ) {
   approvati <- list(
     list(
-      file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP.pdf",
-      name = "Istruzioni primo accesso REDCap (UBEP-WI_004b 01.00).pdf",
+      file = "UBEP-WI_004b_01.01-PRIMO_ACCESSO_REDCAP.pdf",
+      name = "Istruzioni primo accesso REDCap (UBEP-WI_004b 01.01).pdf",
       type = "application/pdf",
       sha256 = paste0(
-        "9cf016b5aece11f7a144bd74d11229d7ee1e6c489eadfc94f7be84c213acbe62"
+        "461046ff725f025819fca4c1f88b2d9f2eda121d7b60d7c358783583ca02e6f5"
       )
     ),
     list(
-      file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP-EN.pdf",
-      name = "REDCap first access instructions (UBEP-WI_004b 01.00).pdf",
+      file = "UBEP-WI_004b_01.01-PRIMO_ACCESSO_REDCAP-EN.pdf",
+      name = "REDCap first access instructions (UBEP-WI_004b 01.01).pdf",
       type = "application/pdf",
       sha256 = paste0(
-        "db83e4121157a8d3794ee15096d0de90cd638e5579304758cd5fa18d5505a370"
+        "a4b8cd0169c0e06a82e4df99438dd093625052f9b4f25ee8d1ba827f47b277ba"
       )
     )
   )

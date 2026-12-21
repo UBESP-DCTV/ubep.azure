@@ -282,15 +282,16 @@ nome utente». Dalla 0.30.2 il passo 5 dice anche che cosa fare se il codice per
 l'indirizzo di recupero non arriva.
 
 **Dalla 0.31.0 il benvenuto porta in allegato la WI del primo accesso**
-(UBEP-WI_004b, versione 01.00), in italiano e in inglese, come PDF. Un link
+(UBEP-WI_004b, versione 01.00, dalla 0.32.1 la 01.01), in italiano e in
+inglese, come PDF. Un link
 alla cartella condivisa scade (i link «Chiunque» durano al più 180 giorni dal
 2026-12-10) e chiede un account a chi non ne ha ancora uno; un allegato non
 scade e non chiede niente. Il testo dice, in una frase per lingua e fuori dai
 passi (restano tre), che le istruzioni sono in allegato. I due file stanno nel
 pacchetto, in `inst/extdata/benvenuto/`, con i nomi della resa, e arrivano alla
 persona con i nomi di `mail_welcome_attachments()`: «Istruzioni primo accesso
-REDCap (UBEP-WI_004b 01.00).pdf» e «REDCap first access instructions
-(UBEP-WI_004b 01.00).pdf». Quella funzione fissa anche il tipo e lo sha256 di
+REDCap (UBEP-WI_004b 01.01).pdf» e «REDCap first access instructions
+(UBEP-WI_004b 01.01).pdf». Quella funzione fissa anche il tipo e lo sha256 di
 ciascuno: l'approvato sta nel codice, non nella cartella. Gli allegati vanno
 solo con il benvenuto (anche con la posta dirottata): `mail_round()` li passa al
 `mailer` come argomento `attachments`, e le altre mail lo lasciano fuori;

@@ -1,8 +1,20 @@
 # ubep.azure 0.32.1
 
-The minor points left by the review of the 0.32.0: one sentence of the
-monthly report, one line of the mail of the round, the order and the dates of
-the mail of the keys, and the documentation of the mails.
+The welcome carries the first access instructions at version 01.01, which
+quote the subjects of the 0.32.0; and the minor points left by the review of
+the 0.32.0: one sentence of the monthly report, one line of the mail of the
+round, the order and the dates of the mail of the keys, and the documentation
+of the mails.
+
+* **The welcome attaches UBEP-WI_004b 01.01** ("Istruzioni primo accesso
+  REDCap (UBEP-WI_004b 01.01).pdf" and "REDCap first access instructions
+  (UBEP-WI_004b 01.01).pdf"), in place of the 01.00. The new version quotes
+  the subjects of the welcome and of the access mail as they are since the
+  0.32.0 ("[REDCap] Il tuo account UBEP // Your UBEP account: ..." and
+  "[REDCap] Hai accesso al progetto ... // You have access to project ..."),
+  and the attachments by their new names. `mail_welcome_attachments()` fixes
+  the new files and their SHA-256; as before, a round does not start if the
+  installed files are not those.
 
 * **The monthly report sends to the keys e-mail.** For a person whose date of
   the first sign-in has passed, the report says to reply to the mail of the
@@ -30,8 +42,6 @@ the mail of the keys, and the documentation of the mails.
   of `mail_frame()` no longer renders as HTML tags; `mail_round()` says which
   spelling of the owner's address the mail of the keys goes to. The article on
   the maintenance of the channel calls the mail of the keys by its name.
-
-* WI_004b 01.01 attachments: TODO
 
 # ubep.azure 0.32.0
 
