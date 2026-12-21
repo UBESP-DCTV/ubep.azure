@@ -3886,16 +3886,23 @@ test_that("no code reaches a round mail", {
   registro[["request_status"]][[length(codici) + 2L]] <- "revoked"
   changed <- cambiate_in(registro, esiti)
   changed[["outcome_detail"]] <- dettagli
+  # The first applied row is granted, and its account has no mailbox and no
+  # external address: its access is a line to relay in the round mail.
+  da_girare <- registro[["record_id"]][[length(codici) + 1L]]
+  contatti <- registro[["contact_email"]]
+  contatti[[length(codici) + 1L]] <- "sara.collaudozeta@ubep.unipd.it"
   posta <- raccoglitore()
   mail_round(
     changed, registro, born = list(), mailer = posta[["mailer"]],
-    dry_run = FALSE, copy_to = "it@ubep.example",
+    dry_run = FALSE, copy_to = "it@ubep.example", granted = da_girare,
+    hosts = c(edc10 = "edc10.example.org"),
     identified = data.frame(
       record_id = registro[["record_id"]],
       owner = rep(
         c("referente.uno@ubep.example", ""), length.out = nrow(registro)
       ),
       passed = rep(c(FALSE, TRUE), length.out = nrow(registro)),
+      contact_email = contatti, mailbox = "", external = "",
       stringsAsFactors = FALSE
     )
   )
@@ -3905,6 +3912,10 @@ test_that("no code reaches a round mail", {
 
   # test
   expect_length(per_giro, 2L)
+  # The relay line is in one of the mails the loop below scans.
+  expect_equal(
+    sum(grepl("Avvisa tu la persona", vapply(per_giro, `[[`, "", "body"))), 1L
+  )
   for (m in per_giro) {
     expect_no_match(m[["body"]], "(DATO|TRASPORTO|POSTA|SIGILLO)_")
     expect_no_match(m[["subject"]], "(DATO|TRASPORTO|POSTA|SIGILLO)_")
