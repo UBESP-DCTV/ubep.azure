@@ -1578,6 +1578,8 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
   )
   keys <- as.integer(keys)
   gruppo <- vapply(lines, function(x) x[["group"]], character(1L))
+  # A group outside the three would leave its entries out of every section.
+  stopifnot(all(gruppo %in% c("intervento", "in_corso", "fatto")))
   n <- length(lines)
   a <- sum(gruppo == "intervento")
   p <- sum(gruppo == "in_corso")
@@ -1591,10 +1593,9 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
 
   # --- subject ---
   testa <- if (a > 0L) {
-    c(it = paste0("Serve un tuo intervento: ", a, " ",
-                  if (a == 1L) "richiesta" else "richieste", " su ", n),
-      en = paste0("Action needed: ", a, " ",
-                  if (a == 1L) "request" else "requests", " of ", n))
+    c(it = paste0("Serve un tuo intervento: ", richieste(a)[["it"]],
+                  " su ", n),
+      en = paste0("Action needed: ", richieste(a)[["en"]], " of ", n))
   } else if (p > 0L) {
     c(it = paste0("In corso: ", richieste(n)[["it"]]),
       en = paste0("In progress: ", richieste(n)[["en"]]))
@@ -1719,9 +1720,13 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
     chiave <- function(f) {
       vapply(voci, function(x) as.character(x[["order"]][[f]]), character(1L))
     }
+    # `mail_round_line()` already made the project an integer, NA when not
+    # one: taken as it is, so 57 comes before 812.
+    progetto <- vapply(
+      voci, function(x) as.integer(x[["order"]][["project_id"]]), integer(1L)
+    )
     ordine <- order(
-      tolower(chiave("server")),
-      suppressWarnings(as.integer(chiave("project_id"))),
+      tolower(chiave("server")), progetto,
       tolower(chiave("last_name")), tolower(chiave("first_name")),
       method = "radix"
     )

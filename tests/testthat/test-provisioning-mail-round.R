@@ -2914,7 +2914,22 @@ test_that("round message: no time, no round clause", {
   )
   expect_identical(righe_tldr(nota$body), righe_tldr(senza$body))
   expect_length(righe_tldr(con_chiavi$body), 2L)
-  expect_false(grepl("Giro del|Round of|NA", senza$body))
+  # A missing time printed as such would read "NA" as a word of its own.
+  for (corpo in c(senza$body, nota$body, con_chiavi$body)) {
+    expect_false(grepl("Giro del|Round of", corpo))
+    expect_false(grepl("\\bNA\\b", corpo))
+  }
+})
+
+
+test_that("round message: an entry outside the three groups stops the mail", {
+  # eval
+  linee <- linee_gruppo("fatto", 2L)
+  linee[[2L]][["group"]] <- "altro"
+
+  # test
+  # An entry of an unknown group would fall out of every section unseen.
+  expect_error(mail_round_message(linee))
 })
 
 
