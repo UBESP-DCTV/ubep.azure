@@ -5,7 +5,7 @@ entry says what the row asks for now, the values it was carried out on
 (the referent sets the fields back to them) and the two ways out. A
 revocation with the fields not set back stays stopped when the round
 says so (`revocation_stays`); without it, when the instance or the
-project moved, as in today's text.
+project moved.
 
 ## Usage
 

@@ -145,8 +145,11 @@ From the 0.32.0 the round sends, in this order:
 3.  **One mail of the keys per owner**
     ([`mail_keys_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_keys_message.md)),
     with the keys of all the accounts born in the round from the owner's
-    rows, nobody in copy, not even IT. A key whose row has no owner goes
-    nowhere.
+    rows, nobody in copy, not even IT. The owner is grouped as for the
+    mail of the round, and the mail goes to the spelling of the owner's
+    first valid birth in `born` (one with a key, a user name and a row),
+    which may differ from the one the mail of the round went to. A key
+    whose row has no owner goes nowhere.
 
 4.  **The access message**, one per right granted, to the person
     ([`mail_access_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_access_message.md)),

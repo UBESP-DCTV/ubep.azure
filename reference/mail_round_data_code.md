@@ -12,7 +12,7 @@ so the line says not to and sends the referent to IT.
 ## Usage
 
 ``` r
-mail_round_data_code(row, id, codice, nome)
+mail_round_data_code(row, id, codice, nome, solo = TRUE)
 ```
 
 ## Arguments
@@ -40,6 +40,12 @@ mail_round_data_code(row, id, codice, nome)
 - nome:
 
   The code's name, without what follows a colon.
+
+- solo:
+
+  `TRUE` when the code is the row's only data code, so that the lines of
+  what to do come right after its cause; with `FALSE` the lines of a
+  collision name the username they are about.
 
 ## Value
 

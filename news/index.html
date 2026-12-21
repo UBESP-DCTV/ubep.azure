@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,16 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.32.1" id="ubepazure-0321">ubep.azure 0.32.1<a class="anchor" aria-label="anchor" href="#ubepazure-0321"></a></h2>
+<p>The welcome carries the first access instructions at version 01.01, which quote the subjects of the 0.32.0; and the minor points left by the review of the 0.32.0: one sentence of the monthly report, one line of the mail of the round, the order and the dates of the mail of the keys, and the documentation of the mails.</p>
+<ul><li><p><strong>The welcome attaches UBEP-WI_004b 01.01</strong> (“Istruzioni primo accesso REDCap (UBEP-WI_004b 01.01).pdf” and “REDCap first access instructions (UBEP-WI_004b 01.01).pdf”), in place of the 01.00. The new version quotes the subjects of the welcome and of the access mail as they are since the 0.32.0 (“[REDCap] Il tuo account UBEP // Your UBEP account: …” and “[REDCap] Hai accesso al progetto … // You have access to project …”), and the attachments by their new names. <code><a href="../reference/mail_welcome_attachments.html">mail_welcome_attachments()</a></code> fixes the new files and their SHA-256; as before, a round does not start if the installed files are not those.</p></li>
+<li><p><strong>The monthly report sends to the keys e-mail.</strong> For a person whose date of the first sign-in has passed, the report says to reply to the mail of the keys for a new key, without quoting the keys (“rispondi alla mail delle chiavi, senza le chiavi” // “reply to the keys e-mail, without the keys”), the mail the key comes in since the 0.32.0, and no longer to “the mail of the key”.</p></li>
+<li><p><strong>A collision among more causes names the username to look up.</strong> In the mail of the round, a request stopped on a username taken and on another field says “Cerca in rubrica il nome utente …” // “Look up the username … in the directory” instead of “Cercalo in rubrica” // “Look it up in the directory”, whose pronoun had nothing right above it. With the collision as the only cause the line is as before.</p></li>
+<li><p><strong>The mail of the keys sorts namesakes by username</strong> and takes as the nearest date only a real day written <code>YYYY-MM-DD</code>: a date in another form counts as not known instead of being compared as text.</p></li>
+<li><p><strong>Lost keys are counted in one place</strong> in <code><a href="../reference/mail_round.html">mail_round()</a></code>; the counters and the codes are the same. <code><a href="../reference/mail_frame.html">mail_frame()</a></code> stops with the number of a TL;DR entry that lacks <code>it</code> or <code>en</code>, instead of “subscript out of bounds”.</p></li>
+<li><p><strong>Documentation.</strong> The help pages of the mails describe what the code does, without referring to drafts or to the text of earlier versions; the greeting of <code><a href="../reference/mail_frame.html">mail_frame()</a></code> no longer renders as HTML tags; <code><a href="../reference/mail_round.html">mail_round()</a></code> says which spelling of the owner’s address the mail of the keys goes to. The article on the maintenance of the channel calls the mail of the keys by its name.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.32.0" id="ubepazure-0320">ubep.azure 0.32.0<a class="anchor" aria-label="anchor" href="#ubepazure-0320"></a></h2>
 <p>Fewer and shorter mails for the owner of a request: one mail per round with all the requests, one mail with all the keys, and no more codes or raw words in the text.</p>

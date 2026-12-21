@@ -18,8 +18,9 @@ mail_keys_message(keys, at = NULL)
 
   A data frame with one row per person and the columns `first_name`,
   `last_name`, `upn`, `credential` and `deadline`, the last one a
-  character `"YYYY-MM-DD"`, or `""` (or `NA`) when it is not known.
-  Other columns are ignored and never reach the mail.
+  character `"YYYY-MM-DD"`, or `""` (or `NA`) when it is not known; a
+  value that is not a real day in that form counts as not known. Other
+  columns are ignored and never reach the mail.
 
 - at:
 
@@ -32,13 +33,14 @@ A list with `subject` and `body`.
 
 ## Details
 
-The people are sorted by last name and first name, whatever the case. Up
-to three, the mail holds a ready text already compiled for each of them,
-under a line with their name and username. From four on it holds the
-ready text once, with `<<NOME>>` and `<<CHIAVE>>` (in English `<<NAME>>`
-and `<<KEY>>`) where the referent puts what the list at the end says,
-and that list: name, username, key and, when known, the date by which to
-sign in. The ready text is
+The people are sorted by last name and first name, whatever the case,
+and namesakes by username. A person with neither name is named by the
+username. Up to three, the mail holds a ready text already compiled for
+each of them, under a line with their name and username. From four on it
+holds the ready text once, with `<<NOME>>` and `<<CHIAVE>>` (in English
+`<<NAME>>` and `<<KEY>>`) where the referent puts what the list at the
+end says, and that list: name, username, key and, when known, the date
+by which to sign in. The ready text is
 [`mail_credential_ready_text()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_credential_ready_text.md),
 which the owner copies into a new mail.
 

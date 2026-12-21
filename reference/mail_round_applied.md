@@ -2,19 +2,19 @@
 
 A revocation says the access was removed. A row whose last day passed
 with the person gone from the project says so, and so does one whose
-person is still on the project but whom REDCap no longer lets in: the
-text of today asks nothing of the referent in either case, so both are
-done. A grant says it was granted; when the round found the account
-already there on a row never worked before, it adds that no key comes.
-Only then: the round after a creation says `existing` of the account the
-channel made, and the row worked before (a creation, a transport error)
-may have had its key already. With the strict rule the sentence is
-missing in some true case, and never appears in a false one. The same
-for an account the register already had as created: a birth round whose
-round mail failed left no outcome behind, but the key went out. A row
-with no `outcome_before` or no `identity_before` at all is taken as
-worked, so that a caller that does not pass them cannot make the line
-say something false.
+person is still on the project but whom REDCap no longer lets in:
+neither asks anything of the referent, so both are done. A grant says it
+was granted; when the round found the account already there on a row
+never worked before, it adds that no key comes. Only then: the round
+after a creation says `existing` of the account the channel made, and
+the row worked before (a creation, a transport error) may have had its
+key already. With the strict rule the sentence is missing in some true
+case, and never appears in a false one. The same for an account the
+register already had as created: a birth round whose round mail failed
+left no outcome behind, but the key went out. A row with no
+`outcome_before` or no `identity_before` at all is taken as worked, so
+that a caller that does not pass them cannot make the line say something
+false.
 
 ## Usage
 

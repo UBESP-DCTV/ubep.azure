@@ -3,16 +3,16 @@
 is the one the code carries, or the row's username when the code carries
 none. A name Entra no longer holds and REDCap remembers (known_to_redcap)
 has nobody to look up in the directory, so the entry asks only for the
-proposal, and keeps the one warning of today's text: the person who had
-that name does not find the old login's projects under the new one. With
+proposal, and keeps one warning: the person who had that name does not
+find the old login's projects under the new one. With
 no proposal at all IT gives the name, rather than an empty value to paste.
 A row the channel has already carried out takes no such answer: a name
 pasted there creates nothing, and the referent is sent to IT."><meta property="og:description" content="The name taken is the one the round composed (composed); the proposal
 is the one the code carries, or the row's username when the code carries
 none. A name Entra no longer holds and REDCap remembers (known_to_redcap)
 has nobody to look up in the directory, so the entry asks only for the
-proposal, and keeps the one warning of today's text: the person who had
-that name does not find the old login's projects under the new one. With
+proposal, and keeps one warning: the person who had that name does not
+find the old login's projects under the new one. With
 no proposal at all IT gives the name, rather than an empty value to paste.
 A row the channel has already carried out takes no such answer: a name
 pasted there creates nothing, and the referent is sent to IT."></head><body>
@@ -23,7 +23,7 @@ pasted there creates nothing, and the referent is sent to IT."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,8 +57,8 @@ pasted there creates nothing, and the referent is sent to IT."></head><body>
 is the one the code carries, or the row's username when the code carries
 none. A name Entra no longer holds and REDCap remembers (<code>known_to_redcap</code>)
 has nobody to look up in the directory, so the entry asks only for the
-proposal, and keeps the one warning of today's text: the person who had
-that name does not find the old login's projects under the new one. With
+proposal, and keeps one warning: the person who had that name does not
+find the old login's projects under the new one. With
 no proposal at all IT gives the name, rather than an empty value to paste.
 A row the channel has already carried out takes no such answer: a name
 pasted there creates nothing, and the referent is sent to IT.</p>
@@ -66,7 +66,7 @@ pasted there creates nothing, and the referent is sent to IT.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mail_round_collision</span><span class="op">(</span><span class="va">row</span>, <span class="va">id</span>, <span class="va">codice</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mail_round_collision</span><span class="op">(</span><span class="va">row</span>, <span class="va">id</span>, <span class="va">codice</span>, solo <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -91,10 +91,22 @@ as created.</p></dd>
 <dt id="arg-codice">codice<a class="anchor" aria-label="anchor" href="#arg-codice"></a></dt>
 <dd><p>The code as <code>outcome_detail</code> carries it.</p></dd>
 
+
+<dt id="arg-solo">solo<a class="anchor" aria-label="anchor" href="#arg-solo"></a></dt>
+<dd><p><code>TRUE</code> when the code is the row's only data code, so that the
+lines of what to do come right after its cause; with <code>FALSE</code> the lines
+of a collision name the username they are about.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>As <code><a href="mail_round_data_code.html">mail_round_data_code()</a></code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The line that asks to look the name up in the directory says "Cercalo"
+("Look it up") when the collision is the row's one cause, right above it;
+among more causes it names the username again.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

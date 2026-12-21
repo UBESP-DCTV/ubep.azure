@@ -6,7 +6,7 @@ Access are in the work instruction, not here. `seal_now` is the seal
 [`mail_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round.md)
 computes on the row; without it the referent is sent to IT for one,
 rather than given an empty value to paste. A row closed and set back to
-active is held the same way: today's text says nothing else for it.
+active is held the same way, with nothing more to say.
 
 ## Usage
 

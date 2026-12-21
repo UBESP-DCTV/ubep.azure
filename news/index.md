@@ -1,5 +1,59 @@
 # Changelog
 
+## ubep.azure 0.32.1
+
+The welcome carries the first access instructions at version 01.01,
+which quote the subjects of the 0.32.0; and the minor points left by the
+review of the 0.32.0: one sentence of the monthly report, one line of
+the mail of the round, the order and the dates of the mail of the keys,
+and the documentation of the mails.
+
+- **The welcome attaches UBEP-WI_004b 01.01** (“Istruzioni primo accesso
+  REDCap (UBEP-WI_004b 01.01).pdf” and “REDCap first access instructions
+  (UBEP-WI_004b 01.01).pdf”), in place of the 01.00. The new version
+  quotes the subjects of the welcome and of the access mail as they are
+  since the 0.32.0 (“\[REDCap\] Il tuo account UBEP // Your UBEP
+  account: …” and “\[REDCap\] Hai accesso al progetto … // You have
+  access to project …”), and the attachments by their new names.
+  [`mail_welcome_attachments()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_attachments.md)
+  fixes the new files and their SHA-256; as before, a round does not
+  start if the installed files are not those.
+
+- **The monthly report sends to the keys e-mail.** For a person whose
+  date of the first sign-in has passed, the report says to reply to the
+  mail of the keys for a new key, without quoting the keys (“rispondi
+  alla mail delle chiavi, senza le chiavi” // “reply to the keys e-mail,
+  without the keys”), the mail the key comes in since the 0.32.0, and no
+  longer to “the mail of the key”.
+
+- **A collision among more causes names the username to look up.** In
+  the mail of the round, a request stopped on a username taken and on
+  another field says “Cerca in rubrica il nome utente …” // “Look up the
+  username … in the directory” instead of “Cercalo in rubrica” // “Look
+  it up in the directory”, whose pronoun had nothing right above it.
+  With the collision as the only cause the line is as before.
+
+- **The mail of the keys sorts namesakes by username** and takes as the
+  nearest date only a real day written `YYYY-MM-DD`: a date in another
+  form counts as not known instead of being compared as text.
+
+- **Lost keys are counted in one place** in
+  [`mail_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round.md);
+  the counters and the codes are the same.
+  [`mail_frame()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_frame.md)
+  stops with the number of a TL;DR entry that lacks `it` or `en`,
+  instead of “subscript out of bounds”.
+
+- **Documentation.** The help pages of the mails describe what the code
+  does, without referring to drafts or to the text of earlier versions;
+  the greeting of
+  [`mail_frame()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_frame.md)
+  no longer renders as HTML tags;
+  [`mail_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round.md)
+  says which spelling of the owner’s address the mail of the keys goes
+  to. The article on the maintenance of the channel calls the mail of
+  the keys by its name.
+
 ## ubep.azure 0.32.0
 
 Fewer and shorter mails for the owner of a request: one mail per round

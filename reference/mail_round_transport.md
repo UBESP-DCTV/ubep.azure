@@ -1,15 +1,19 @@
 # The entry of a row stopped on the channel's side
 
-A deactivated account is the one transport code the referent clears,
-with a reply naming the request, since the mail carries several. An
-account changed on Entra under a row carried out does not clear by
-itself either
-([`mail_round_account_changed()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round_account_changed.md)).
-A data code travelling with a transport one asks for its correction, as
-today's text does. An owner the event log does not name leaves the row
-untouched until the next round; a round stopped because the date in Rome
-turned did nothing, and the next round judges the row on its own day.
-Any other transport code is a problem the channel retries by itself.
+The codes are looked at in this order, and the first that applies writes
+the entry. A deactivated account asks the referent for a reply naming
+the request, since the mail carries several, and IT reactivates the
+account. An account changed on Entra under a row carried out does not
+clear by itself either:
+[`mail_round_account_changed()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round_account_changed.md)
+writes the entry, in `intervento` or in `in_corso` as the case asks. A
+data code travelling with a transport one asks for its correction, as
+[`mail_round_data_error()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round_data_error.md)
+writes it. An owner the event log does not name leaves the row untouched
+until the next round; a round stopped because the date in Rome turned
+did nothing, and the next round judges the row on its own day. Any other
+transport code is a problem the channel retries by itself, and the entry
+asks the referent to write to IT if it lasts a day.
 
 ## Usage
 

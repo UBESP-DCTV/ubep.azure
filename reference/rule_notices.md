@@ -74,8 +74,8 @@ resets first, then by referent.
   a key reset by IT has its own date, which IT writes to the referent)
   and no first visit on any server that was read. The date said is
   [`mail_first_signin_deadline()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_first_signin_deadline.md),
-  the one of the mail with the key. An account the rule has just reset
-  is not warned.
+  the one of the mail of the keys. An account the rule has just reset is
+  not warned.
 
 A notice goes only to a referent the directory says is active (enabled),
 as the monthly report does: a referent disabled, or not in the

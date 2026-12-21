@@ -9,7 +9,7 @@ later, the account is deactivated: on that day the rule on the accounts
 never used replaces the key, and the deactivation comes after (D-31,
 sentence decided on 2026-12-02); when that day is already past, that the
 key handed over may no longer be valid and that a new one is asked for
-by replying to the mail of the key, which is what the D-31 rule has for
+by replying to the mail of the keys, which is what the D-31 rule has for
 an expired key; without a `limite`, only that the person never entered
 the server, since the dates on Entra no longer tell whether they use the
 account. An entry read from Entra, because the server did not answer,

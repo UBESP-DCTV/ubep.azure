@@ -15,7 +15,7 @@ that context: it says until when a key is any use."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,7 +64,8 @@ that context: it says until when a key is any use.</p>
 <dl><dt id="arg-keys">keys<a class="anchor" aria-label="anchor" href="#arg-keys"></a></dt>
 <dd><p>A data frame with one row per person and the columns
 <code>first_name</code>, <code>last_name</code>, <code>upn</code>, <code>credential</code> and <code>deadline</code>, the last
-one a character <code>"YYYY-MM-DD"</code>, or <code>""</code> (or <code>NA</code>) when it is not known.
+one a character <code>"YYYY-MM-DD"</code>, or <code>""</code> (or <code>NA</code>) when it is not known;
+a value that is not a real day in that form counts as not known.
 Other columns are ignored and never reach the mail.</p></dd>
 
 
@@ -79,7 +80,9 @@ unparseable leaves the round clause out.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The people are sorted by last name and first name, whatever the case. Up to
+    <p>The people are sorted by last name and first name, whatever the case, and
+namesakes by username. A person with neither name is named by the
+username. Up to
 three, the mail holds a ready text already compiled for each of them, under
 a line with their name and username. From four on it holds the ready text
 once, with <code>&lt;&lt;NOME&gt;&gt;</code> and <code>&lt;&lt;CHIAVE&gt;&gt;</code> (in English <code>&lt;&lt;NAME&gt;&gt;</code> and <code>&lt;&lt;KEY&gt;&gt;</code>)

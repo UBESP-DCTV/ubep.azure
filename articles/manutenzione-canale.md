@@ -253,9 +253,10 @@ viene disattivato, mai cancellato. Il benvenuto dice «Primo accesso
 entro il .», che dopo quella data la chiave non vale più, che senza
 primo accesso l’account viene disattivato, e come farlo riattivare:
 prima il referente, poi una risposta al benvenuto, che arriva a IT. La
-mail della chiave chiede al referente di consegnarla subito, entro la
+mail delle chiavi (dalla 0.32.0; prima una mail della chiave per
+persona) chiede al referente di consegnare ogni chiave subito, entro la
 stessa data, e di rispondere al messaggio per averne una nuova,
-togliendo dalla risposta la chiave citata. La data è il giorno in cui
+togliendo dalla risposta le chiavi citate. La data è il giorno in cui
 l’account è nato, nel calendario di Roma, più 59 giorni, scritta
 `AAAA-MM-GG` come ogni altra data dei messaggi
 ([`mail_first_signin_deadline()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_first_signin_deadline.md)).
@@ -269,23 +270,24 @@ quello di Graph, un caso accettato. Un `createdDateTime` che non si
 legge, o che non finisce con `Z`, prende lo stesso ripiego. Se la
 risposta di Graph lo porti si vedrà alla prima creazione vera.
 
-**Dalla 0.28.0 la mail della chiave porta un testo pronto per la
+**Dalla 0.28.0 la chiave arriva al referente con un testo pronto per la
 persona**
 ([`mail_credential_ready_text()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_credential_ready_text.md)),
-proposto dalla coordinatrice dei referenti il 2026-11-19: con i passi
-scritti entra al primo colpo chi con il solo benvenuto non ci riesce. Il
-testo sta fra due righe di trattini («INIZIO DEL TESTO DA COPIARE»,
-«FINE DEL TESTO DA COPIARE»; in inglese «START OF THE TEXT TO COPY»,
-«END OF THE TEXT TO COPY»), perché nella stessa mail ci sono anche le
-istruzioni al referente e il nome utente, che il testo non deve portare.
-Dalla 0.32.0 la mail è una per proprietario e per giro, con le chiavi di
-tutti gli account nati: fino a tre persone ha il testo già compilato per
-ciascuna, da quattro in su il testo una sola volta con i segnaposto
-`<<NOME>>` e `<<CHIAVE>>` (in inglese `<<NAME>>` e `<<KEY>>`) e sotto
-l’elenco, una persona per riga (§4, «La mail delle chiavi»). Il testo
-porta il nome di battesimo della persona, la chiave, la data del primo
-accesso se c’è, e otto passi presi dalla WI del primo accesso: finestra
-privata sempre, secondo fattore con Microsoft Authenticator per
+allora nella mail della chiave, una per persona, dalla 0.32.0 nella mail
+delle chiavi; proposto dalla coordinatrice dei referenti il 2026-11-19:
+con i passi scritti entra al primo colpo chi con il solo benvenuto non
+ci riesce. Il testo sta fra due righe di trattini («INIZIO DEL TESTO DA
+COPIARE», «FINE DEL TESTO DA COPIARE»; in inglese «START OF THE TEXT TO
+COPY», «END OF THE TEXT TO COPY»), perché nella stessa mail ci sono
+anche le istruzioni al referente e il nome utente, che il testo non deve
+portare. Dalla 0.32.0 la mail è una per proprietario e per giro, con le
+chiavi di tutti gli account nati: fino a tre persone ha il testo già
+compilato per ciascuna, da quattro in su il testo una sola volta con i
+segnaposto `<<NOME>>` e `<<CHIAVE>>` (in inglese `<<NAME>>` e `<<KEY>>`)
+e sotto l’elenco, una persona per riga (§4, «La mail delle chiavi»). Il
+testo porta il nome di battesimo della persona, la chiave, la data del
+primo accesso se c’è, e otto passi presi dalla WI del primo accesso:
+finestra privata sempre, secondo fattore con Microsoft Authenticator per
 *Verified IDs* e *Scan QR code* (fino alla 0.30.1 il passo 4 diceva
 «solo»; dalla 0.30.2 l’app è un’istruzione e non un vincolo, perché dal
 2026-11-25 Entra accetta anche passkey e token OATH software), poi un
@@ -303,16 +305,17 @@ senza il nome utente». Dalla 0.30.2 il passo 5 dice anche che cosa fare
 se il codice per l’indirizzo di recupero non arriva.
 
 **Dalla 0.31.0 il benvenuto porta in allegato la WI del primo accesso**
-(UBEP-WI_004b, versione 01.00), in italiano e in inglese, come PDF. Un
-link alla cartella condivisa scade (i link «Chiunque» durano al più 180
-giorni dal 2026-12-10) e chiede un account a chi non ne ha ancora uno;
-un allegato non scade e non chiede niente. Il testo dice, in una frase
-per lingua e fuori dai passi (restano tre), che le istruzioni sono in
-allegato. I due file stanno nel pacchetto, in `inst/extdata/benvenuto/`,
-con i nomi della resa, e arrivano alla persona con i nomi di
+(UBEP-WI_004b, versione 01.00, dalla 0.32.1 la 01.01), in italiano e in
+inglese, come PDF. Un link alla cartella condivisa scade (i link
+«Chiunque» durano al più 180 giorni dal 2026-12-10) e chiede un account
+a chi non ne ha ancora uno; un allegato non scade e non chiede niente.
+Il testo dice, in una frase per lingua e fuori dai passi (restano tre),
+che le istruzioni sono in allegato. I due file stanno nel pacchetto, in
+`inst/extdata/benvenuto/`, con i nomi della resa, e arrivano alla
+persona con i nomi di
 [`mail_welcome_attachments()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_attachments.md):
-«Istruzioni primo accesso REDCap (UBEP-WI_004b 01.00).pdf» e «REDCap
-first access instructions (UBEP-WI_004b 01.00).pdf». Quella funzione
+«Istruzioni primo accesso REDCap (UBEP-WI_004b 01.01).pdf» e «REDCap
+first access instructions (UBEP-WI_004b 01.01).pdf». Quella funzione
 fissa anche il tipo e lo sha256 di ciascuno: l’approvato sta nel codice,
 non nella cartella. Gli allegati vanno solo con il benvenuto (anche con
 la posta dirottata):
@@ -2005,18 +2008,19 @@ di un proprietario si scrivono nel registro se e solo se la sua mail per
 giro è partita; IT in copia è nello stesso invio. Una mail che non parte
 trattiene tutte le sue righe e solo quelle, ognuna conta in
 `posta_fallite`, e gli `errori` della mail entrano nel record una volta
-per ogni riga trattenuta: il record conserva la scala per riga, come con
-una mail d’esito per richiesta. `posta_partite` conta le righe
-annunciate. Nessuna colonna nuova nel record: l’allarme
-`ubep-canale-record-incompleto` conta le colonne, e una colonna nuova
-chiederebbe un passo su Azure Monitor prima del rilascio (§5). Quante
-mail partono a ogni giro lo verifica un test sul `mailer` finto, non la
-telemetria.
+per ogni riga trattenuta: il record conserva la scala per riga, come
+quando, fino alla 0.31, partiva una mail d’esito per richiesta.
+`posta_partite` conta le righe annunciate. Nessuna colonna nuova nel
+record: l’allarme `ubep-canale-record-incompleto` conta le colonne, e
+una colonna nuova chiederebbe un passo su Azure Monitor prima del
+rilascio (§5). Quante mail partono a ogni giro lo verifica un test sul
+`mailer` finto, non la telemetria.
 
 **L’ordine di partenza.** Le mail per giro, poi i benvenuti, poi le mail
-con le chiavi, poi le mail di accesso: come prima la chiave partiva dopo
-esito e benvenuto. Con `redirect_to` e `dry_run` vale quello che valeva:
-tutto all’indirizzo di prova, con `[PROVA]` in testa, senza copie.
+delle chiavi, poi le mail di accesso: come fino alla 0.31 la chiave
+partiva dopo esito e benvenuto. Con `redirect_to` e `dry_run` vale
+quello che valeva: tutto all’indirizzo di prova, con `[PROVA]` in testa,
+senza copie.
 
 ### La mail delle chiavi
 
@@ -2047,9 +2051,14 @@ riga: nome e cognome, nome utente, chiave, data. La soglia è stata
 approvata il 2026-12-21: con 91 persone i testi compilati sarebbero
 oltre 50.000 parole. L’oggetto dice quante chiavi ci sono («\[REDCap\]
 Chiavi d’ingresso da consegnare: 3 // Sign-in keys to hand over: 3»).
-Come la mail della chiave di prima, non trattiene nessuna riga, e se non
-parte la chiave è persa: `POSTA_CREDENZIALE_PERSA`, `credenziali_perse`
-(§6, «Credenziale persa»).
+Come la mail della chiave fino alla 0.31, non trattiene nessuna riga, e
+se non parte le sue chiavi sono perse: un `POSTA_CREDENZIALE_PERSA` per
+chiave, contate in `credenziali_perse` (§6, «Credenziale persa»).
+
+La mail delle chiavi va alla grafia dell’indirizzo del proprietario che
+porta la sua prima nascita del giro, che può non essere quella a cui è
+andata la mail per giro: le due grafie sono lo stesso proprietario,
+`tolower(trimws())`.
 
 ### La mail di accesso
 
@@ -3143,7 +3152,8 @@ non distingue i tre casi. Per la stessa ragione una data limite dopo un
 reset non si può calcolare dal rapporto. **Una data limite già passata
 non si scrive come scadenza**: la riga dice che la data per il primo
 accesso è passata, che la chiave consegnata può non valere più, e che
-per averne una nuova si risponde alla mail della chiave.
+per averne una nuova si risponde alla mail delle chiavi (fino alla
+0.32.0 la riga diceva «la mail della chiave»).
 
 Che cosa non si vede più, e che cosa resta:
 
@@ -3342,7 +3352,7 @@ del mese. Sono notizie del giorno, e vanno al proprietario che il log
 nomina oggi, non a quello di fine mese; una mail per referente e per
 tipo di avviso, con l’elenco delle persone, senza IT in copia (le
 risposte arrivano a IT per il `reply_to` della posta, come quelle alla
-mail della chiave). Come il rapporto del mese, non scrivono a un
+mail delle chiavi). Come il rapporto del mese, non scrivono a un
 referente che la directory non dice attivo (disabilitato o non trovato):
 un account che ha solo referenti così non ha chi avvisare, e nella riga
 per IT resta fra quelli del canale.
@@ -3355,7 +3365,7 @@ per IT resta fra quelli del canale.
   (le due date di Entra entro
   [`report_tolerance()`](https://ubesp-dctv.github.io/ubep.azure/reference/report_tolerance.md))
   e nessun primo accesso su un server letto. La data è quella della mail
-  della chiave,
+  delle chiavi,
   [`mail_first_signin_deadline()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_first_signin_deadline.md):
   la chiave vale almeno 60 giorni dalla creazione o dall’ultimo reset.
   Un account che IT ha reimpostato ha la sua data, e non riceve il

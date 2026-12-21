@@ -41,13 +41,13 @@ and `n`.
 
 ## Details
 
-The items come in the order of the draft: 1. no first sign-in on the
-server, 2. no access in more than a year, 3. the expirations of the
-month (only if there are any), then the accesses activated. In the
-all-clear form items 1 and 2 say "none" with their number. The people of
-the referent that went to IT without being judged are counted in a line
-of their own, which changes neither the verdict nor the number in the
-subject: those say what was measured.
+The items come in this order: 1. no first sign-in on the server, 2. no
+access in more than a year, 3. the expirations of the month (only if
+there are any), then the accesses activated. In the all-clear form items
+1 and 2 say "none" with their number. The people of the referent that
+went to IT without being judged are counted in a line of their own,
+which changes neither the verdict nor the number in the subject: those
+say what was measured.
 
 Italian above and English below, as every mail of the channel, since the
 address says nothing about which one its reader reads.

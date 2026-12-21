@@ -1,6 +1,6 @@
 # The attachments the welcome carries, as approved
 
-The work instruction on the first sign-in (UBEP-WI_004b, version 01.00),
+The work instruction on the first sign-in (UBEP-WI_004b, version 01.01),
 in Italian and in English, as PDF. They sit in
 `inst/extdata/benvenuto/`, and this is where the approved version is
 fixed: the file in the package, the name the recipient sees, the media

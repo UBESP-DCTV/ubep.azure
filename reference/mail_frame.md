@@ -1,11 +1,12 @@
-# The whole body of a channel mail, in the form of the approved drafts
+# The whole body of a channel mail
 
 Greeting, an optional TL;DR, the bilingual body
 ([`mail_bilingual_body()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_bilingual_body.md)),
-an optional line for questions and the closing (`MAIL_CLOSING`). The
-greeting reads " // (English below)". The TL;DR is a block of one line
-per entry, each "it // en", closed by a rule line; without entries there
-is no block and no rule, since a rule that closes nothing is noise.
+an optional line for questions and the closing (`MAIL_CLOSING`), in this
+order. The greeting reads `<it> // <en> (English below)`, the Italian
+and the English greeting. The TL;DR is a block of one line per entry,
+each "it // en", closed by a rule line; without entries there is no
+block and no rule, since a rule that closes nothing is noise.
 
 ## Usage
 

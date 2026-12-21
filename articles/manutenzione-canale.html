@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -302,10 +302,11 @@ nessuno entra prima o poi viene disattivato, mai cancellato. Il
 benvenuto dice «Primo accesso entro il <data>.», che dopo quella data la
 chiave non vale più, che senza primo accesso l’account viene
 disattivato, e come farlo riattivare: prima il referente, poi una
-risposta al benvenuto, che arriva a IT. La mail della chiave chiede al
-referente di consegnarla subito, entro la stessa data, e di rispondere
-al messaggio per averne una nuova, togliendo dalla risposta la chiave
-citata. La data è il giorno in cui l’account è nato, nel calendario di
+risposta al benvenuto, che arriva a IT. La mail delle chiavi (dalla
+0.32.0; prima una mail della chiave per persona) chiede al referente di
+consegnare ogni chiave subito, entro la stessa data, e di rispondere al
+messaggio per averne una nuova, togliendo dalla risposta le chiavi
+citate. La data è il giorno in cui l’account è nato, nel calendario di
 Roma, più 59 giorni, scritta <code>AAAA-MM-GG</code> come ogni altra
 data dei messaggi (<code><a href="../reference/mail_first_signin_deadline.html">mail_first_signin_deadline()</a></code>). Conta
 dalla nascita dell’account e non dal giro:
@@ -318,17 +319,19 @@ anticipo su quello di Graph, un caso accettato. Un
 <code>createdDateTime</code> che non si legge, o che non finisce con
 <code>Z</code>, prende lo stesso ripiego. Se la risposta di Graph lo
 porti si vedrà alla prima creazione vera.</data></p>
-<p><strong>Dalla 0.28.0 la mail della chiave porta un testo pronto per
-la persona</strong> (<code><a href="../reference/mail_credential_ready_text.html">mail_credential_ready_text()</a></code>),
-proposto dalla coordinatrice dei referenti il 2026-11-19: con i passi
-scritti entra al primo colpo chi con il solo benvenuto non ci riesce. Il
-testo sta fra due righe di trattini («INIZIO DEL TESTO DA COPIARE»,
-«FINE DEL TESTO DA COPIARE»; in inglese «START OF THE TEXT TO COPY»,
-«END OF THE TEXT TO COPY»), perché nella stessa mail ci sono anche le
-istruzioni al referente e il nome utente, che il testo non deve portare.
-Dalla 0.32.0 la mail è una per proprietario e per giro, con le chiavi di
-tutti gli account nati: fino a tre persone ha il testo già compilato per
-ciascuna, da quattro in su il testo una sola volta con i segnaposto
+<p><strong>Dalla 0.28.0 la chiave arriva al referente con un testo
+pronto per la persona</strong>
+(<code><a href="../reference/mail_credential_ready_text.html">mail_credential_ready_text()</a></code>), allora nella mail della
+chiave, una per persona, dalla 0.32.0 nella mail delle chiavi; proposto
+dalla coordinatrice dei referenti il 2026-11-19: con i passi scritti
+entra al primo colpo chi con il solo benvenuto non ci riesce. Il testo
+sta fra due righe di trattini («INIZIO DEL TESTO DA COPIARE», «FINE DEL
+TESTO DA COPIARE»; in inglese «START OF THE TEXT TO COPY», «END OF THE
+TEXT TO COPY»), perché nella stessa mail ci sono anche le istruzioni al
+referente e il nome utente, che il testo non deve portare. Dalla 0.32.0
+la mail è una per proprietario e per giro, con le chiavi di tutti gli
+account nati: fino a tre persone ha il testo già compilato per ciascuna,
+da quattro in su il testo una sola volta con i segnaposto
 <code>&lt;&lt;NOME&gt;&gt;</code> e <code>&lt;&lt;CHIAVE&gt;&gt;</code>
 (in inglese <code>&lt;&lt;NAME&gt;&gt;</code> e
 <code>&lt;&lt;KEY&gt;&gt;</code>) e sotto l’elenco, una persona per riga
@@ -352,23 +355,24 @@ sola chiave» ma «con il testo pronto qui sotto, che porta la chiave
 senza il nome utente». Dalla 0.30.2 il passo 5 dice anche che cosa fare
 se il codice per l’indirizzo di recupero non arriva.</p>
 <p><strong>Dalla 0.31.0 il benvenuto porta in allegato la WI del primo
-accesso</strong> (UBEP-WI_004b, versione 01.00), in italiano e in
-inglese, come PDF. Un link alla cartella condivisa scade (i link
-«Chiunque» durano al più 180 giorni dal 2026-12-10) e chiede un account
-a chi non ne ha ancora uno; un allegato non scade e non chiede niente.
-Il testo dice, in una frase per lingua e fuori dai passi (restano tre),
-che le istruzioni sono in allegato. I due file stanno nel pacchetto, in
-<code>inst/extdata/benvenuto/</code>, con i nomi della resa, e arrivano
-alla persona con i nomi di <code><a href="../reference/mail_welcome_attachments.html">mail_welcome_attachments()</a></code>:
-«Istruzioni primo accesso REDCap (UBEP-WI_004b 01.00).pdf» e «REDCap
-first access instructions (UBEP-WI_004b 01.00).pdf». Quella funzione
-fissa anche il tipo e lo sha256 di ciascuno: l’approvato sta nel codice,
-non nella cartella. Gli allegati vanno solo con il benvenuto (anche con
-la posta dirottata): <code><a href="../reference/mail_round.html">mail_round()</a></code> li passa al
-<code>mailer</code> come argomento <code>attachments</code>, e le altre
-mail lo lasciano fuori; <code><a href="../reference/mail_send.html">mail_send()</a></code> li legge in binario e
-li manda in base64, e senza allegati il corpo per il servizio di posta è
-identico a quello di prima.</p>
+accesso</strong> (UBEP-WI_004b, versione 01.00, dalla 0.32.1 la 01.01),
+in italiano e in inglese, come PDF. Un link alla cartella condivisa
+scade (i link «Chiunque» durano al più 180 giorni dal 2026-12-10) e
+chiede un account a chi non ne ha ancora uno; un allegato non scade e
+non chiede niente. Il testo dice, in una frase per lingua e fuori dai
+passi (restano tre), che le istruzioni sono in allegato. I due file
+stanno nel pacchetto, in <code>inst/extdata/benvenuto/</code>, con i
+nomi della resa, e arrivano alla persona con i nomi di
+<code><a href="../reference/mail_welcome_attachments.html">mail_welcome_attachments()</a></code>: «Istruzioni primo accesso
+REDCap (UBEP-WI_004b 01.01).pdf» e «REDCap first access instructions
+(UBEP-WI_004b 01.01).pdf». Quella funzione fissa anche il tipo e lo
+sha256 di ciascuno: l’approvato sta nel codice, non nella cartella. Gli
+allegati vanno solo con il benvenuto (anche con la posta dirottata):
+<code><a href="../reference/mail_round.html">mail_round()</a></code> li passa al <code>mailer</code> come argomento
+<code>attachments</code>, e le altre mail lo lasciano fuori;
+<code><a href="../reference/mail_send.html">mail_send()</a></code> li legge in binario e li manda in base64, e
+senza allegati il corpo per il servizio di posta è identico a quello di
+prima.</p>
 <p><strong>All’avvio il giro verifica gli allegati, e senza non
 parte.</strong> Con la posta accesa, <code>dev/runner-canale.R</code>
 chiama <code><a href="../reference/mail_welcome_attachments_check.html">mail_welcome_attachments_check()</a></code> prima di leggere
@@ -2116,18 +2120,19 @@ se e solo se la sua mail per giro è partita; IT in copia è nello stesso
 invio. Una mail che non parte trattiene tutte le sue righe e solo
 quelle, ognuna conta in <code>posta_fallite</code>, e gli
 <code>errori</code> della mail entrano nel record una volta per ogni
-riga trattenuta: il record conserva la scala per riga, come con una mail
-d’esito per richiesta. <code>posta_partite</code> conta le righe
-annunciate. Nessuna colonna nuova nel record: l’allarme
-<code>ubep-canale-record-incompleto</code> conta le colonne, e una
-colonna nuova chiederebbe un passo su Azure Monitor prima del rilascio
-(§5). Quante mail partono a ogni giro lo verifica un test sul
-<code>mailer</code> finto, non la telemetria.</p>
+riga trattenuta: il record conserva la scala per riga, come quando, fino
+alla 0.31, partiva una mail d’esito per richiesta.
+<code>posta_partite</code> conta le righe annunciate. Nessuna colonna
+nuova nel record: l’allarme <code>ubep-canale-record-incompleto</code>
+conta le colonne, e una colonna nuova chiederebbe un passo su Azure
+Monitor prima del rilascio (§5). Quante mail partono a ogni giro lo
+verifica un test sul <code>mailer</code> finto, non la telemetria.</p>
 <p><strong>L’ordine di partenza.</strong> Le mail per giro, poi i
-benvenuti, poi le mail con le chiavi, poi le mail di accesso: come prima
-la chiave partiva dopo esito e benvenuto. Con <code>redirect_to</code> e
-<code>dry_run</code> vale quello che valeva: tutto all’indirizzo di
-prova, con <code>[PROVA]</code> in testa, senza copie.</p>
+benvenuti, poi le mail delle chiavi, poi le mail di accesso: come fino
+alla 0.31 la chiave partiva dopo esito e benvenuto. Con
+<code>redirect_to</code> e <code>dry_run</code> vale quello che valeva:
+tutto all’indirizzo di prova, con <code>[PROVA]</code> in testa, senza
+copie.</p>
 </div>
 <div class="section level3">
 <h3 id="la-mail-delle-chiavi">La mail delle chiavi<a class="anchor" aria-label="anchor" href="#la-mail-delle-chiavi"></a>
@@ -2156,9 +2161,14 @@ cognome, nome utente, chiave, data. La soglia è stata approvata il
 2026-12-21: con 91 persone i testi compilati sarebbero oltre 50.000
 parole. L’oggetto dice quante chiavi ci sono («[REDCap] Chiavi
 d’ingresso da consegnare: 3 // Sign-in keys to hand over: 3»). Come la
-mail della chiave di prima, non trattiene nessuna riga, e se non parte
-la chiave è persa: <code>POSTA_CREDENZIALE_PERSA</code>,
-<code>credenziali_perse</code> (§6, «Credenziale persa»).</p>
+mail della chiave fino alla 0.31, non trattiene nessuna riga, e se non
+parte le sue chiavi sono perse: un <code>POSTA_CREDENZIALE_PERSA</code>
+per chiave, contate in <code>credenziali_perse</code> (§6, «Credenziale
+persa»).</p>
+<p>La mail delle chiavi va alla grafia dell’indirizzo del proprietario
+che porta la sua prima nascita del giro, che può non essere quella a cui
+è andata la mail per giro: le due grafie sono lo stesso proprietario,
+<code>tolower(trimws())</code>.</p>
 </div>
 <div class="section level3">
 <h3 id="la-mail-di-accesso">La mail di accesso<a class="anchor" aria-label="anchor" href="#la-mail-di-accesso"></a>
@@ -3324,8 +3334,8 @@ giorni, e Entra non distingue i tre casi. Per la stessa ragione una data
 limite dopo un reset non si può calcolare dal rapporto. <strong>Una data
 limite già passata non si scrive come scadenza</strong>: la riga dice
 che la data per il primo accesso è passata, che la chiave consegnata può
-non valere più, e che per averne una nuova si risponde alla mail della
-chiave.</data></p>
+non valere più, e che per averne una nuova si risponde alla mail delle
+chiavi (fino alla 0.32.0 la riga diceva «la mail della chiave»).</data></p>
 <p>Che cosa non si vede più, e che cosa resta:</p>
 <ul>
 <li>la <strong>chiave reimpostata da IT</strong> non nasconde più la
@@ -3532,7 +3542,7 @@ rapporto del mese. Sono notizie del giorno, e vanno al proprietario che
 il log nomina oggi, non a quello di fine mese; una mail per referente e
 per tipo di avviso, con l’elenco delle persone, senza IT in copia (le
 risposte arrivano a IT per il <code>reply_to</code> della posta, come
-quelle alla mail della chiave). Come il rapporto del mese, non scrivono
+quelle alla mail delle chiavi). Come il rapporto del mese, non scrivono
 a un referente che la directory non dice attivo (disabilitato o non
 trovato): un account che ha solo referenti così non ha chi avvisare, e
 nella riga per IT resta fra quelli del canale.</p>
@@ -3545,7 +3555,7 @@ per un account legato a una riga del registro
 l’hanno), abilitato, che ha fra 45 e 58 giorni sul calendario di Roma,
 con la chiave ancora quella della creazione (le due date di Entra entro
 <code><a href="../reference/report_tolerance.html">report_tolerance()</a></code>) e nessun primo accesso su un server
-letto. La data è quella della mail della chiave,
+letto. La data è quella della mail delle chiavi,
 <code><a href="../reference/mail_first_signin_deadline.html">mail_first_signin_deadline()</a></code>: la chiave vale almeno 60
 giorni dalla creazione o dall’ultimo reset. Un account che IT ha
 reimpostato ha la sua data, e non riceve il preavviso. Non ha bisogno di

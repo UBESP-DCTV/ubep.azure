@@ -13,7 +13,7 @@ to keep aligned. The cost accepted in exchange is a duplicate, never a loss."></
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,7 +174,11 @@ accesses to relay that <code>changed</code> does not hold.</p></li>
 (<code><a href="mail_welcome_message.html">mail_welcome_message()</a></code>), nobody in copy.</p></li>
 <li><p><strong>One mail of the keys per owner</strong> (<code><a href="mail_keys_message.html">mail_keys_message()</a></code>), with the
 keys of all the accounts born in the round from the owner's rows,
-nobody in copy, not even IT. A key whose row has no owner goes nowhere.</p></li>
+nobody in copy, not even IT. The owner is grouped as for the mail of
+the round, and the mail goes to the spelling of the owner's first valid
+birth in <code>born</code> (one with a key, a user name and a row), which may
+differ from the one the mail of the round went to.
+A key whose row has no owner goes nowhere.</p></li>
 <li><p><strong>The access message</strong>, one per right granted, to the person
 (<code><a href="mail_access_message.html">mail_access_message()</a></code>), nobody in copy.</p></li>
 </ol><p>The rule per owner is the rule per row of before, one level up: the rows
