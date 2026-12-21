@@ -27,7 +27,10 @@
 #'   register as read, the fields of `identified`, those of `changed` and
 #'   `seal_now`; plus `outcome_before`, the row's outcome in the register read
 #'   at the start of the round, empty or `NA` when there was none. A row with
-#'   no `outcome_before` at all counts as worked before.
+#'   no `outcome_before` at all counts as worked before. `identity_before` is
+#'   the row's identity in the same register read: `"created"` there means the
+#'   channel made the account in an earlier round, and a row with none counts
+#'   as created.
 #' @param url The address the row's instance opens at, from
 #'   `mail_instance_url()`, for the access to relay; `NULL`, `NA` or empty
 #'   leaves it out.
@@ -236,9 +239,11 @@ mail_round_join <- function(parti, e) {
 #' round after a creation says `existing` of the account the channel made,
 #' and the row worked before (a creation, a transport error) may have had its
 #' key already. With the strict rule the sentence is missing in some true
-#' case, and never appears in a false one. A row with no `outcome_before` at
-#' all is taken as worked, so that a caller that does not pass it cannot make
-#' the line say something false.
+#' case, and never appears in a false one. The same for an account the
+#' register already had as created: a birth round whose round mail failed
+#' left no outcome behind, but the key went out. A row with no
+#' `outcome_before` or no `identity_before` at all is taken as worked, so that
+#' a caller that does not pass them cannot make the line say something false.
 #'
 #' An access the person cannot be told by mail goes to `intervento`, with the
 #' address of REDCap and the last day, which the referent passes on. The last
@@ -362,10 +367,17 @@ mail_round_applied_case <- function(row, url, relay) {
   prima <- row[["outcome_before"]]
   mai_lavorata <- !is.null(prima) &&
     !nzchar(trimws(mail_said_or(prima, "")))
+  # A birth round whose round mail failed leaves no outcome in the register
+  # but writes `identity = "created"` through its own door: the key went out
+  # then. This relies on that identity write having landed; with no
+  # `identity_before` at all there is no way to know, so the sentence stays out.
+  prima_identita <- row[["identity_before"]]
+  non_creata <- !is.null(prima_identita) &&
+    !identical(identity_normalize(mail_said_or(prima_identita, "")), "created")
   esistente <- identical(
     identity_normalize(mail_said_or(row[["identity"]], "")), "existing"
   )
-  if (esistente && mai_lavorata) {
+  if (esistente && mai_lavorata && non_creata) {
     list(
       group = "fatto",
       it = paste0(

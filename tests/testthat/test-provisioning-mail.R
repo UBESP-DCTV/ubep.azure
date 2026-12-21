@@ -3697,6 +3697,34 @@ test_that("a birth from a row already pending sends welcome and keys, and no emp
 })
 
 
+test_that("an account the channel made in an earlier round is not said to have been there", { # nolint: line_length_linter.
+  # eval
+  # Round 1 made the account but its round mail failed: the register keeps
+  # no outcome and says `created`. Round 2 grants the row and the directory
+  # now says `existing`: the key went out in round 1.
+  registro <- registro_di_molti(1L, owner = "referente.uno@ubep.example")
+  registro[["username"]] <- "persona.1001@ubep.example"
+  registro[["identity"]] <- "created"
+  posta <- raccoglitore()
+  mail_round(
+    cambiate_in(registro, "applied", at = "2026-12-18 14:00"), registro,
+    born = list(), mailer = posta[["mailer"]], dry_run = FALSE,
+    copy_to = "it@ubep.example",
+    identified = data.frame(
+      record_id = "1001", identity = "existing",
+      owner = "referente.uno@ubep.example", stringsAsFactors = FALSE
+    )
+  )
+  corpo <- posta[["mandate"]]()[[1L]][["body"]]
+
+  # test
+  expect_match(corpo, "Richiesta 1001:", fixed = TRUE)
+  expect_match(corpo, "accesso concesso.", fixed = TRUE)
+  expect_no_match(corpo, "c'era gi\u00e0", fixed = TRUE)
+  expect_no_match(corpo, "already existed", fixed = TRUE)
+})
+
+
 test_that("a row sharing a creation names the row that made the account", {
   # eval
   # Rows 1001 and 1002 are one person on two projects; 1003 waits for the

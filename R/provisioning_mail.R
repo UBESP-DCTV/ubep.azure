@@ -1567,6 +1567,7 @@ mail_round <- function(changed,
     # What the row said before this round, which the entry compares with
     # this round's outcome: taken before anything is laid over it.
     riga[["outcome_before"]] <- mail_said_or(riga[["outcome"]], "")
+    riga[["identity_before"]] <- mail_said_or(riga[["identity"]], "")
     found <- if (is.null(identified)) {
       NA_integer_
     } else {
@@ -1585,7 +1586,7 @@ mail_round <- function(changed,
     # the value into a row that carries the resolved name.
     riga[["seal_now"]] <- request_seal(
       as.data.frame(
-        riga[setdiff(names(riga), "outcome_before")],
+        riga[setdiff(names(riga), c("outcome_before", "identity_before"))],
         stringsAsFactors = FALSE, check.names = FALSE
       )
     )

@@ -9,7 +9,7 @@ riga_giro <- function(...) {
       server = "edc11", project_id = "9043", role_name = "Data entry",
       identity = "existing", request_status = "active",
       outcome = "applied", outcome_detail = "", applied_as = "",
-      outcome_before = "applied"
+      outcome_before = "applied", identity_before = ""
     ),
     list(...)
   )
@@ -273,6 +273,46 @@ test_that("round line: a header with nothing but the request still reads", {
   # test
   expect_identical(x$it, "- Richiesta 16: accesso concesso.")
   expect_identical(x$en, "- Request 16: access granted.")
+})
+
+
+test_that("round line: an account the register already had as created says nothing about it", { # nolint: line_length_linter.
+  # eval
+  # The channel made the account in an earlier round, and the round mail of
+  # that round failed: the register kept no outcome, but its identity says
+  # `created`, so the key went out and the sentence would be false.
+  x <- mail_round_line(
+    riga_giro(outcome_before = "", identity_before = "created")
+  )
+
+  # test
+  expect_identical(
+    x$it,
+    paste0(
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
+      "accesso concesso."
+    )
+  )
+  expect_identical(
+    x$en,
+    paste0(
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
+      "access granted."
+    )
+  )
+})
+
+
+test_that("round line: a row with no earlier identity field says nothing about it", { # nolint: line_length_linter.
+  # eval
+  riga <- riga_giro(outcome_before = "")
+  riga[["identity_before"]] <- NULL
+  x <- mail_round_line(riga)
+
+  # test
+  expect_false("identity_before" %in% names(riga))
+  expect_no_match(x$it, "c'era gi\u00e0", fixed = TRUE)
+  expect_no_match(x$en, "already existed", fixed = TRUE)
 })
 
 

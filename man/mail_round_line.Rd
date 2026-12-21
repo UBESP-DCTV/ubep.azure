@@ -11,7 +11,10 @@ mail_round_line(row, url = NULL, relay = FALSE, born_with = "")
 register as read, the fields of \code{identified}, those of \code{changed} and
 \code{seal_now}; plus \code{outcome_before}, the row's outcome in the register read
 at the start of the round, empty or \code{NA} when there was none. A row with
-no \code{outcome_before} at all counts as worked before.}
+no \code{outcome_before} at all counts as worked before. \code{identity_before} is
+the row's identity in the same register read: \code{"created"} there means the
+channel made the account in an earlier round, and a row with none counts
+as created.}
 
 \item{url}{The address the row's instance opens at, from
 \code{mail_instance_url()}, for the access to relay; \code{NULL}, \code{NA} or empty

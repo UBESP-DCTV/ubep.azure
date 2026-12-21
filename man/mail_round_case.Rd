@@ -11,7 +11,10 @@ mail_round_case(row, id, url, relay, born_with)
 register as read, the fields of \code{identified}, those of \code{changed} and
 \code{seal_now}; plus \code{outcome_before}, the row's outcome in the register read
 at the start of the round, empty or \code{NA} when there was none. A row with
-no \code{outcome_before} at all counts as worked before.}
+no \code{outcome_before} at all counts as worked before. \code{identity_before} is
+the row's identity in the same register read: \code{"created"} there means the
+channel made the account in an earlier round, and a row with none counts
+as created.}
 
 \item{id}{The row's \code{record_id}, as the entry writes it.}
 
