@@ -560,8 +560,11 @@ mail_round_data_error <- function(row, id, codici, nomi) {
   if (length(nomi) == 0L) {
     codici <- nomi <- ""
   }
+  solo <- length(nomi) == 1L
   voci <- Map(
-    function(codice, nome) mail_round_data_code(row, id, codice, nome),
+    function(codice, nome) {
+      mail_round_data_code(row, id, codice, nome, solo = solo)
+    },
     codici, nomi
   )
   parte <- function(campo) lapply(voci, `[[`, campo)
@@ -600,12 +603,15 @@ mail_round_data_error <- function(row, id, codici, nomi) {
 #' @inheritParams mail_round_case
 #' @param codice The code as `outcome_detail` carries it.
 #' @param nome The code's name, without what follows a colon.
+#' @param solo `TRUE` when the code is the row's only data code, so that the
+#'   lines of what to do come right after its cause; with `FALSE` the lines
+#'   of a collision name the username they are about.
 #'
 #' @return A list with `cause_it`, `cause_en` (a clause, no final stop) and
 #'   `do_it`, `do_en` (whole lines).
 #'
 #' @keywords internal
-mail_round_data_code <- function(row, id, codice, nome) {
+mail_round_data_code <- function(row, id, codice, nome, solo = TRUE) {
   rispondi <- mail_round_reply(id)
   voce <- function(cause_it, do_it, cause_en, do_en) {
     list(
@@ -617,7 +623,7 @@ mail_round_data_code <- function(row, id, codice, nome) {
   utente_en <- "Correct the Username (UPN) field, or empty it."
 
   if (identical(nome, "DATO_IDENTITA_IN_COLLISIONE")) {
-    return(mail_round_collision(row, id, codice))
+    return(mail_round_collision(row, id, codice, solo = solo))
   }
   if (identical(nome, "DATO_COPPIA_CAMBIATA")) {
     return(mail_round_pair(row))
@@ -876,12 +882,16 @@ mail_round_data_code <- function(row, id, codice, nome) {
 #' A row the channel has already carried out takes no such answer: a name
 #' pasted there creates nothing, and the referent is sent to IT.
 #'
+#' The line that asks to look the name up in the directory says "Cercalo"
+#' ("Look it up") when the collision is the row's one cause, right above it;
+#' among more causes it names the username again.
+#'
 #' @inheritParams mail_round_data_code
 #'
 #' @return As `mail_round_data_code()`.
 #'
 #' @keywords internal
-mail_round_collision <- function(row, id, codice) {
+mail_round_collision <- function(row, id, codice, solo = TRUE) {
   rispondi <- mail_round_reply(id)
   occupato <- trimws(mail_said_or(row[["composed"]], ""))
   nome_it <- if (nzchar(occupato)) {
@@ -992,38 +1002,48 @@ mail_round_collision <- function(row, id, codice) {
     "If it's the same person, leave the field blank: correct the first or ",
     "last name in the request, or write to IT if the account is wrong."
   )
+  # Among more causes the pronoun has no antecedent right above it.
+  cerca_it <- if (solo) {
+    "Cercalo in rubrica."
+  } else {
+    paste0("Cerca in rubrica ", nome_it, ".")
+  }
+  cerca_en <- if (solo) {
+    "Look it up in the directory."
+  } else {
+    paste0("Look up ", nome_en, " in the directory.")
+  }
   list(
     cause_it = preso_it,
     cause_en = preso_en,
     do_it = if (nzchar(proposta)) {
       c(
         mail_round_action(
-          "Cercalo in rubrica. Se \u00e8 un'altra persona, incolla questo ",
-          "nome ", campo_it, ":"
+          cerca_it, " Se \u00e8 un'altra persona, incolla questo nome ",
+          campo_it, ":"
         ),
         mail_round_value(proposta),
         mail_round_action(crea_it, " ", stessa_it)
       )
     } else {
       mail_round_action(
-        "Cercalo in rubrica. Se \u00e8 un'altra persona, ", rispondi[["it"]],
+        cerca_it, " Se \u00e8 un'altra persona, ", rispondi[["it"]],
         ": IT ti dice il nome da incollare ", campo_it, ". ", stessa_it
       )
     },
     do_en = if (nzchar(proposta)) {
       c(
         mail_round_action(
-          "Look it up in the directory. If it's another person, paste this ",
-          "name ", campo_en, ":"
+          cerca_en, " If it's another person, paste this name ", campo_en,
+          ":"
         ),
         mail_round_value(proposta),
         mail_round_action(crea_en, " ", stessa_en)
       )
     } else {
       mail_round_action(
-        "Look it up in the directory. If it's another person, ",
-        rispondi[["en"]], ": IT tells you the name to paste ", campo_en, ". ",
-        stessa_en
+        cerca_en, " If it's another person, ", rispondi[["en"]],
+        ": IT tells you the name to paste ", campo_en, ". ", stessa_en
       )
     }
   )

@@ -1411,6 +1411,66 @@ test_that("round line: more data codes join the causes and list the actions", { 
 })
 
 
+test_that("round line: a collision among more causes names the username to look up", { # nolint: line_length_linter.
+  # eval
+  riga <- casi_giro[["collisione"]][["row"]]
+  riga[["outcome_detail"]] <- paste0(
+    riga[["outcome_detail"]], ",DATO_SCADENZA_NON_VALIDA"
+  )
+  x <- mail_round_line(riga)
+  sola <- riga_del_caso("collisione")
+
+  # test
+  # With one cause the pronoun follows the username at once; among more the
+  # line names it again.
+  expect_match(
+    x$it[[2L]],
+    paste0(
+      "^  Cerca in rubrica il nome utente marco.rossi@ubep.example\\. Se ",
+      "\u00e8 un'altra persona, incolla questo nome"
+    )
+  )
+  expect_match(
+    x$en[[2L]],
+    paste0(
+      "^  Look up the username marco.rossi@ubep.example in the directory\\. ",
+      "If it's another person, paste this name"
+    )
+  )
+  expect_no_match(testo_it(x), "Cercalo", fixed = TRUE)
+  expect_no_match(testo_en(x), "Look it up", fixed = TRUE)
+  expect_match(sola$it[[2L]], "^  Cercalo in rubrica\\. ")
+  expect_match(sola$en[[2L]], "^  Look it up in the directory\\. ")
+})
+
+
+test_that("round line: a collision with no proposal among more causes names the username too", { # nolint: line_length_linter.
+  # eval
+  riga <- casi_giro[["collisione"]][["row"]]
+  riga[["outcome_detail"]] <- "DATO_IDENTITA_IN_COLLISIONE,DATO_COGNOME_ASSENTE"
+  riga[["username"]] <- ""
+  x <- mail_round_line(riga)
+
+  # test
+  expect_match(
+    testo_it(x),
+    paste0(
+      "  Cerca in rubrica il nome utente marco.rossi@ubep.example. Se \u00e8 ",
+      "un'altra persona, rispondi a questa mail indicando la richiesta 1088"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x),
+    paste0(
+      "  Look up the username marco.rossi@ubep.example in the directory. If ",
+      "it's another person, reply to this e-mail and mention request 1088"
+    ),
+    fixed = TRUE
+  )
+})
+
+
 test_that("round line: a collision on a row carried out sends to IT, with nothing to paste", { # nolint: line_length_linter.
   # eval
   x <- riga_altra("collisione_eseguita")

@@ -4,7 +4,7 @@
 \alias{mail_round_data_code}
 \title{One data code as a cause and what to do about it}
 \usage{
-mail_round_data_code(row, id, codice, nome)
+mail_round_data_code(row, id, codice, nome, solo = TRUE)
 }
 \arguments{
 \item{row}{One register row as a list, as \code{mail_round()} composes it: the
@@ -21,6 +21,10 @@ as created.}
 \item{codice}{The code as \code{outcome_detail} carries it.}
 
 \item{nome}{The code's name, without what follows a colon.}
+
+\item{solo}{\code{TRUE} when the code is the row's only data code, so that the
+lines of what to do come right after its cause; with \code{FALSE} the lines
+of a collision name the username they are about.}
 }
 \value{
 A list with \code{cause_it}, \code{cause_en} (a clause, no final stop) and

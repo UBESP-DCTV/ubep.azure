@@ -4,7 +4,7 @@
 \alias{mail_round_collision}
 \title{A collision as a cause and what to do about it}
 \usage{
-mail_round_collision(row, id, codice)
+mail_round_collision(row, id, codice, solo = TRUE)
 }
 \arguments{
 \item{row}{One register row as a list, as \code{mail_round()} composes it: the
@@ -19,6 +19,10 @@ as created.}
 \item{id}{The row's \code{record_id}, as the entry writes it.}
 
 \item{codice}{The code as \code{outcome_detail} carries it.}
+
+\item{solo}{\code{TRUE} when the code is the row's only data code, so that the
+lines of what to do come right after its cause; with \code{FALSE} the lines
+of a collision name the username they are about.}
 }
 \value{
 As \code{mail_round_data_code()}.
@@ -33,5 +37,10 @@ find the old login's projects under the new one. With
 no proposal at all IT gives the name, rather than an empty value to paste.
 A row the channel has already carried out takes no such answer: a name
 pasted there creates nothing, and the referent is sent to IT.
+}
+\details{
+The line that asks to look the name up in the directory says "Cercalo"
+("Look it up") when the collision is the row's one cause, right above it;
+among more causes it names the username again.
 }
 \keyword{internal}
