@@ -1564,15 +1564,32 @@ test_that("round line: an account other than the one granted on a closed row is 
     x$it[[1L]],
     paste0(
       "IT verifica l'account, toglie a mano il vecchio login dal progetto ",
-      "e cancella la richiesta, e fino ad allora la richiesta resta ferma."
+      "e cancella la richiesta, e fino ad allora la richiesta resta ferma"
     ),
     fixed = TRUE
   )
   expect_match(
     x$en[[1L]], "IT is checking the account", fixed = TRUE
   )
+  # The one prohibition of today's text stays, in the same sentence: changing
+  # the contact again could revoke a namesake's own access.
   expect_match(
-    x$en[[1L]], "the request stays stopped until then.", fixed = TRUE
+    x$it[[1L]],
+    paste0(
+      "e fino ad allora la richiesta resta ferma: non cambiare di nuovo il ",
+      "campo Contact e-mail, perch\u00e9 la revoca potrebbe togliere ",
+      "l'accesso a un omonimo."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    x$en[[1L]],
+    paste0(
+      "and the request stays stopped until then: don't change the Contact ",
+      "e-mail field again, since the revocation could take the access away ",
+      "from a namesake."
+    ),
+    fixed = TRUE
   )
 })
 

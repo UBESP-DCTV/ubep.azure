@@ -1198,7 +1198,10 @@ mail_round_transport <- function(row, id, codici, nomi) {
 #' the referent nothing but to leave the row alone while IT, in copy, checks
 #' the account, the entry is `in_corso` and says that IT is checking and the
 #' row stays stopped until then: a changed identity on a row never closed,
-#' and another account under the name of a closed row. Where it asks for
+#' and another account under the name of a closed row. The second keeps the
+#' one prohibition of today's text, not to change the contact again, since
+#' that could revoke a namesake's own access: a prohibition, not an action,
+#' so the entry stays in progress. Where it asks for
 #' something, the entry is `intervento` with that action: a revocation, and
 #' a new request if the access is still needed, for a username given again;
 #' a revocation and a new request if the new name of a renamed account
@@ -1388,14 +1391,18 @@ mail_round_account_changed <- function(row, nomi) {
         "Entra, e la persona scritta ora corrisponde a un altro account con ",
         "lo stesso nome utente, di solito un omonimo: IT verifica l'account, ",
         "toglie a mano il vecchio login dal progetto e cancella la richiesta, ",
-        "e fino ad allora la richiesta resta ferma."
+        "e fino ad allora la richiesta resta ferma: non cambiare di nuovo il ",
+        "campo Contact e-mail, perch\u00e9 la revoca potrebbe togliere ",
+        "l'accesso a un omonimo."
       ),
       paste0(
         "the request had been closed when the person was no longer on Entra, ",
         "and the person written now matches another account with the same ",
         "username, usually a namesake: IT is checking the account, will take ",
         "the old login off the project by hand and delete the request, and ",
-        "the request stays stopped until then."
+        "the request stays stopped until then: don't change the Contact ",
+        "e-mail field again, since the revocation could take the access away ",
+        "from a namesake."
       )
     ))
   }

@@ -31,7 +31,10 @@ The group follows today's text, as the design's rule says. Where it asks
 the referent nothing but to leave the row alone while IT, in copy, checks
 the account, the entry is \code{in_corso} and says that IT is checking and the
 row stays stopped until then: a changed identity on a row never closed,
-and another account under the name of a closed row. Where it asks for
+and another account under the name of a closed row. The second keeps the
+one prohibition of today's text, not to change the contact again, since
+that could revoke a namesake's own access: a prohibition, not an action,
+so the entry stays in progress. Where it asks for
 something, the entry is \code{intervento} with that action: a revocation, and
 a new request if the access is still needed, for a username given again;
 a revocation and a new request if the new name of a renamed account
