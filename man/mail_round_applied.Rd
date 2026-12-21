@@ -10,7 +10,8 @@ mail_round_applied(row, url, relay)
 \item{row}{One register row as a list, as \code{mail_round()} composes it: the
 register as read, the fields of \code{identified}, those of \code{changed} and
 \code{seal_now}; plus \code{outcome_before}, the row's outcome in the register read
-at the start of the round, empty or \code{NA} when there was none.}
+at the start of the round, empty or \code{NA} when there was none. A row with
+no \code{outcome_before} at all counts as worked before.}
 
 \item{url}{The address the row's instance opens at, from
 \code{mail_instance_url()}, for the access to relay; \code{NULL}, \code{NA} or empty
@@ -20,22 +21,30 @@ leaves it out.}
 address, and whoever receives the mail has to tell the person.}
 }
 \value{
-A list with \code{group}, \code{it} and \code{en}, or \code{NULL} for a case this
-entry does not tell yet.
+A list with \code{group}, \code{it} and \code{en}.
 }
 \description{
-A revocation says the access was removed. A grant says it was granted;
-when the round found the account already there on a row never worked
-before, it adds that no key comes. Only then: the round after a creation
-says \code{existing} of the account the channel made, and the row worked before
-(a creation, a transport error) may have had its key already. With the
-strict rule the sentence is missing in some true case, and never appears in
-a false one.
+A revocation says the access was removed. A row whose last day passed
+with the person gone from the project says so, and so does one whose
+person is still on the project but whom REDCap no longer lets in: the text
+of today asks nothing of the referent in either case, so both are done. A
+grant says it was granted; when the round found the account already there
+on a row never worked before, it adds that no key comes. Only then: the
+round after a creation says \code{existing} of the account the channel made,
+and the row worked before (a creation, a transport error) may have had its
+key already. With the strict rule the sentence is missing in some true
+case, and never appears in a false one. A row with no \code{outcome_before} at
+all is taken as worked, so that a caller that does not pass it cannot make
+the line say something false.
 }
 \details{
 An access the person cannot be told by mail goes to \code{intervento}, with the
 address of REDCap and the last day, which the referent passes on. The last
 day is the register's \code{expiration}, written as the access message writes
 it.
+
+A change that handed the row over (\code{passed}) adds, to whatever happened,
+that the request is the reader's now and that other referents' changes
+wait for the reader's approval: the mail is where the new owner learns it.
 }
 \keyword{internal}

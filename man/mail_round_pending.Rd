@@ -14,12 +14,14 @@ the row's own \code{record_id} when its creation made the account; another
 row's \code{record_id} when it shares that row's creation.}
 }
 \value{
-A list with \code{group}, \code{it} and \code{en}, or \code{NULL} for a row with no
-birth in the round, which this entry does not tell yet.
+A list with \code{group}, \code{it} and \code{en}.
 }
 \description{
 A row whose account was born in the round gets the access in the next one.
 A row that shares another row's creation (the same person on more requests
-in the same round) names that request, whose owner receives the key.
+in the same round) names that request, whose owner receives the key. Any
+other waiting row, a namesake of somebody created in the round among them,
+is taken up again by the next round; the text of today, and the work
+instruction, ask the referent to write to IT only if it lasts a day.
 }
 \keyword{internal}

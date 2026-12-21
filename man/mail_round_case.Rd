@@ -10,7 +10,8 @@ mail_round_case(row, id, url, relay, born_with)
 \item{row}{One register row as a list, as \code{mail_round()} composes it: the
 register as read, the fields of \code{identified}, those of \code{changed} and
 \code{seal_now}; plus \code{outcome_before}, the row's outcome in the register read
-at the start of the round, empty or \code{NA} when there was none.}
+at the start of the round, empty or \code{NA} when there was none. A row with
+no \code{outcome_before} at all counts as worked before.}
 
 \item{id}{The row's \code{record_id}, as the entry writes it.}
 
@@ -30,7 +31,8 @@ A list with \code{group}, \code{it} and \code{en}: the first element of \code{it
 \code{en} follows the colon of the first line, the others are whole lines.
 }
 \description{
-Picks the case from the outcome and the codes of \code{outcome_detail}, and
-falls back on the provisional line when no case tells the row.
+Picks the case from the outcome and the codes of \code{outcome_detail}. An
+outcome the package never writes falls on the last-resort line, which
+asks for a reply and says nothing of how the row went.
 }
 \keyword{internal}

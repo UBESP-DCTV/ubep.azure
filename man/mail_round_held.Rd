@@ -10,7 +10,8 @@ mail_round_held(row)
 \item{row}{One register row as a list, as \code{mail_round()} composes it: the
 register as read, the fields of \code{identified}, those of \code{changed} and
 \code{seal_now}; plus \code{outcome_before}, the row's outcome in the register read
-at the start of the round, empty or \code{NA} when there was none.}
+at the start of the round, empty or \code{NA} when there was none. A row with
+no \code{outcome_before} at all counts as worked before.}
 }
 \value{
 A list with \code{group}, \code{it} and \code{en}.
@@ -20,6 +21,7 @@ Who changed the row, the seal to paste if the change is right, and what to
 do if it is not. The validity of the seal and the check on Full Access are
 in the work instruction, not here. \code{seal_now} is the seal \code{mail_round()}
 computes on the row; without it the referent is sent to IT for one, rather
-than given an empty value to paste.
+than given an empty value to paste. A row closed and set back to active is
+held the same way: today's text says nothing else for it.
 }
 \keyword{internal}

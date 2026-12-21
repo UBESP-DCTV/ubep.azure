@@ -4,27 +4,29 @@
 \alias{mail_round_data_error}
 \title{The entry of a row stopped on what was filled in}
 \usage{
-mail_round_data_error(row, codici, nomi)
+mail_round_data_error(row, id, codici, nomi)
 }
 \arguments{
 \item{row}{One register row as a list, as \code{mail_round()} composes it: the
 register as read, the fields of \code{identified}, those of \code{changed} and
 \code{seal_now}; plus \code{outcome_before}, the row's outcome in the register read
-at the start of the round, empty or \code{NA} when there was none.}
+at the start of the round, empty or \code{NA} when there was none. A row with
+no \code{outcome_before} at all counts as worked before.}
+
+\item{id}{The row's \code{record_id}, as the entry writes it.}
 
 \item{codici, nomi}{The codes of \code{outcome_detail}, whole and by name.}
 }
 \value{
-A list with \code{group}, \code{it} and \code{en}, or \code{NULL} for a case this
-entry does not tell yet.
+A list with \code{group}, \code{it} and \code{en}.
 }
 \description{
-Two cases so far: a group the project does not hold, and a collision, the
-one data error whose answer is a value to paste. The name taken is the one
-the round composed (\code{composed}); the proposal is the one the code carries,
-or the row's username when the code carries none. A name Entra no longer
-holds and REDCap remembers (\code{known_to_redcap}) has nobody to look up in the
-directory, so the entry asks only for the proposal. A row the channel has
-already carried out takes no such answer and is not told here yet.
+Each data code of the row gives a cause and what to do about it, with the
+field named by its label on the form (\code{mail_round_data_code()}). One code:
+the first line says the row stopped because of the cause, and the lines
+after it what to do. More codes: the causes joined in one sentence, the
+actions one per line. A row whose
+outcome is a data error with no data code takes the generic line of an
+unknown code.
 }
 \keyword{internal}

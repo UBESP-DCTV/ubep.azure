@@ -190,6 +190,87 @@ test_that("round line: existing account on a pending row says nothing about it",
       "accesso concesso."
     )
   )
+  expect_identical(
+    x$en,
+    paste0(
+      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "access granted."
+    )
+  )
+})
+
+
+test_that("round line: a row with no earlier outcome field counts as worked", { # nolint: line_length_linter.
+  # eval
+  # A caller that does not pass `outcome_before` at all must not make the
+  # line say that no key comes: only an explicit "" or NA means never worked.
+  riga <- riga_giro()
+  riga[["outcome_before"]] <- NULL
+  x <- mail_round_line(riga)
+
+  # test
+  expect_false("outcome_before" %in% names(riga))
+  expect_identical(
+    x$it,
+    paste0(
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "accesso concesso."
+    )
+  )
+  expect_identical(
+    x$en,
+    paste0(
+      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "access granted."
+    )
+  )
+})
+
+
+test_that("round line: an empty name leaves no stray comma in the header", {
+  # eval
+  x <- mail_round_line(riga_giro(first_name = "", last_name = NA))
+
+  # test
+  expect_identical(
+    x$it,
+    "- Richiesta 16: edc11 progetto 43, Data entry: accesso concesso."
+  )
+  expect_identical(
+    x$en, "- Request 16: edc11 project 43, Data entry: access granted."
+  )
+})
+
+
+test_that("round line: an empty server leaves no double space in the header", { # nolint: line_length_linter.
+  # eval
+  x <- mail_round_line(riga_giro(server = ""))
+
+  # test
+  expect_identical(
+    x$it,
+    paste0(
+      "- Richiesta 16: Sara Bianchi, progetto 43, Data entry: ",
+      "accesso concesso."
+    )
+  )
+  expect_identical(
+    x$en,
+    "- Request 16: Sara Bianchi, project 43, Data entry: access granted."
+  )
+})
+
+
+test_that("round line: a header with nothing but the request still reads", {
+  # eval
+  x <- mail_round_line(riga_giro(
+    first_name = "", last_name = "", server = "", project_id = "",
+    role_name = ""
+  ))
+
+  # test
+  expect_identical(x$it, "- Richiesta 16: accesso concesso.")
+  expect_identical(x$en, "- Request 16: access granted.")
 })
 
 
@@ -580,7 +661,12 @@ test_that("round line: collision on a name REDCap remembers", {
       "",
       "      marco.rossi.2@ubep.example",
       "",
-      "  Al giro dopo il canale crea l'account e ti manda la chiave."
+      paste0(
+        "  Al giro dopo il canale crea l'account e ti manda la chiave. Se ",
+        "\u00e8 la persona che aveva quel nome, con il nome nuovo non ",
+        "ritrova i progetti del vecchio login: chiedili di nuovo per il nome ",
+        "nuovo."
+      )
     )
   )
   expect_identical(
@@ -598,7 +684,12 @@ test_that("round line: collision on a name REDCap remembers", {
       "",
       "      marco.rossi.2@ubep.example",
       "",
-      "  On the next round the channel creates the account and sends you the key." # nolint: line_length_linter.
+      paste0(
+        "  On the next round the channel creates the account and sends you ",
+        "the key. If it's the person who had that name, with the new name ",
+        "they won't find the old login's projects: ask for them again for ",
+        "the new name."
+      )
     )
   )
 })
@@ -661,24 +752,27 @@ test_that("round line: group not in the project", {
 })
 
 
-test_that("round line: a case not covered yet asks for a reply", {
+test_that("round line: an outcome the package never writes asks for a reply", { # nolint: line_length_linter.
   # eval
-  x <- mail_round_line(riga_giro(outcome = "simulated"))
+  x <- mail_round_line(riga_giro(outcome = "inventato"))
 
   # test
+  # Not "stopped": the line cannot know, and on a finished row it would lie.
   expect_identical(x$group, "intervento")
   expect_identical(
     x$it,
     paste0(
       "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
-      "ferma: rispondi a questa mail indicando la richiesta 16."
+      "il canale non sa dire com'\u00e8 andata: rispondi a questa mail ",
+      "indicando la richiesta 16, e IT controlla."
     )
   )
   expect_identical(
     x$en,
     paste0(
       "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
-      "stopped: reply to this e-mail and mention request 16."
+      "the channel can't tell how it went: reply to this e-mail and mention ",
+      "request 16, and IT checks."
     )
   )
 })
@@ -699,23 +793,928 @@ test_that("round line: the order key is server, project, last, first name", {
 })
 
 
-test_that("round line: no code, no raw outcome word, no field=value", {
-  for (nome in names(casi_giro)) {
+# The variants of task 3: every case of `mail_outcome_message()` the drafts
+# do not fix. A row stopped on data is never worked before.
+riga_dato <- function(codice, ...) {
+  riga_giro(
+    outcome = "data_error", outcome_detail = codice, outcome_before = "", ...
+  )
+}
+riga_trasporto <- function(codice, ...) {
+  riga_giro(outcome = "transport_error", outcome_detail = codice, ...)
+}
+
+# A row carried out on edc10, project 9029, that now names another pair.
+coppia_giro <- list(
+  server = "edc12", executed_server = "edc10", executed_project_id = "9029",
+  executed_username = "sara.bianchi@ubep.example", pair_changed = "server",
+  edited_by = "bruno.verdi@ubep.example"
+)
+
+casi_altri <- list(
+  assente = list(row = riga_giro(applied_as = "absent")),
+  scaduta = list(row = riga_giro(
+    applied_as = "role_name=Data entry; dag_name=; expiration=2026-08-24",
+    outcome_at = "2026-08-24 12:04"
+  )),
+  passata = list(row = riga_giro(passed = TRUE)),
+  in_attesa = list(row = riga_giro(
+    outcome = "pending", identity = "absent", outcome_before = ""
+  )),
+  trattenuta_riaperta = list(row = riga_giro(
+    outcome = "held", outcome_detail = "SIGILLO_DIVERSO:a1b2c3d4e5f6",
+    edited_by = "sandro.galli@ubep.example", seal_now = "a1b2c3d4e5f6",
+    closed_reopened = "yes", reopened_undecided = "yes"
+  )),
+  ambito = list(row = riga_dato("DATO_AMBITO_NON_AUTORIZZATO")),
+  cognome = list(row = riga_dato("DATO_COGNOME_ASSENTE")),
+  coppia = list(row = do.call(
+    riga_dato, c(list("DATO_COPPIA_CAMBIATA"), coppia_giro)
+  )),
+  duplicata = list(row = riga_dato("DATO_COPPIA_DUPLICATA")),
+  nome_divergente = list(row = riga_dato("DATO_NOME_DIVERGENTE")),
+  progetto = list(row = riga_dato("DATO_PROGETTO_INESISTENTE")),
+  recapito_assente = list(row = riga_dato("DATO_RECAPITO_ASSENTE")),
+  interno_divergente = list(
+    row = riga_dato("DATO_RECAPITO_INTERNO_DIVERGENTE")
+  ),
+  interno_inesistente = list(
+    row = riga_dato("DATO_RECAPITO_INTERNO_INESISTENTE")
+  ),
+  non_identifica = list(row = riga_dato("DATO_RECAPITO_NON_IDENTIFICA")),
+  non_identifica_chiusa = list(row = riga_dato(
+    "DATO_RECAPITO_NON_IDENTIFICA", request_status = "revoked",
+    closed_revoked = "yes"
+  )),
+  scadenza = list(row = riga_dato("DATO_SCADENZA_NON_VALIDA")),
+  dichiarato = list(row = riga_dato("DATO_UTENTE_DICHIARATO_DIVERSO")),
+  utente_non_valido = list(row = riga_dato("DATO_UTENTE_NON_VALIDO")),
+  ruolo = list(row = riga_dato("DATO_RUOLO_INESISTENTE")),
+  dato_sconosciuto = list(row = riga_dato("DATO_INVENTATO_ADESSO")),
+  dati_insieme = list(row = riga_dato(
+    "DATO_COGNOME_ASSENTE,DATO_RECAPITO_ASSENTE"
+  )),
+  collisione_eseguita = list(row = riga_dato(
+    "DATO_IDENTITA_IN_COLLISIONE:marco.rossi.2@ubep.example",
+    identity = "collision", username = "marco.rossi.2@ubep.example",
+    composed = "marco.rossi@ubep.example", seal_carried = "a1b2c3d4e5f6"
+  )),
+  collisione_senza_proposta = list(row = riga_dato(
+    "DATO_IDENTITA_IN_COLLISIONE", identity = "collision", username = "",
+    composed = "marco.rossi@ubep.example"
+  )),
+  identita = list(row = riga_trasporto(
+    "TRASPORTO_IDENTITA_CAMBIATA", username = "sara.nuova@ubep.example",
+    executed_username = "sara.bianchi@ubep.example"
+  )),
+  identita_chiusa = list(row = riga_trasporto(
+    "TRASPORTO_IDENTITA_CAMBIATA", username = "sara.nuova@ubep.example",
+    closed_reopened = "yes"
+  )),
+  identita_indecisa = list(row = riga_trasporto(
+    "TRASPORTO_IDENTITA_CAMBIATA", username = "sara.bianchi@ubep.example",
+    closed_reopened = "yes", reopened_undecided = "yes"
+  )),
+  identita_indecisa_nessuno = list(row = riga_trasporto(
+    "TRASPORTO_IDENTITA_CAMBIATA", username = "",
+    closed_reopened = "yes", reopened_undecided = "yes"
+  )),
+  riassegnato = list(row = riga_trasporto("TRASPORTO_NOME_RIASSEGNATO")),
+  riassegnato_chiuso = list(row = riga_trasporto(
+    "TRASPORTO_NOME_RIASSEGNATO", closed_reopened = "yes"
+  )),
+  rinominato = list(row = riga_trasporto(
+    "TRASPORTO_ACCOUNT_RINOMINATO", entra_now = "sara.nuova@ubep.example"
+  )),
+  rinominato_chiuso = list(row = riga_trasporto(
+    "TRASPORTO_ACCOUNT_RINOMINATO", entra_now = "sara.nuova@ubep.example",
+    closed_reopened = "yes"
+  )),
+  diverso = list(row = riga_trasporto(
+    "TRASPORTO_ACCOUNT_DIVERSO", request_status = "revoked"
+  )),
+  giorno = list(row = riga_trasporto("TRASPORTO_GIORNO_CAMBIATO")),
+  trasporto_con_dato = list(row = riga_trasporto(
+    "TRASPORTO_NON_RAGGIUNGIBILE,DATO_RUOLO_INESISTENTE"
+  )),
+  simulata = list(row = riga_giro(outcome = "simulated")),
+  sconosciuto = list(row = riga_giro(outcome = "inventato"))
+)
+
+riga_altra <- function(nome) {
+  caso <- casi_altri[[nome]]
+  mail_round_line(
+    caso[["row"]], url = caso[["url"]], relay = isTRUE(caso[["relay"]]),
+    born_with = caso[["born_with"]] %||% ""
+  )
+}
+testo_it <- function(x) paste(x$it, collapse = "\n")
+testo_en <- function(x) paste(x$en, collapse = "\n")
+
+
+test_that("round line: applied on a person no longer on the project", {
+  # eval
+  x <- riga_altra("assente")
+
+  # test
+  expect_identical(x$group, "fatto")
+  expect_match(
+    testo_it(x),
+    paste0(
+      "l'ultimo giorno di accesso \u00e8 passato e la persona non \u00e8 ",
+      "pi\u00f9 sul progetto"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x), "the person is no longer on the project", fixed = TRUE
+  )
+  expect_no_match(testo_it(x), "concesso", fixed = TRUE)
+  expect_no_match(testo_en(x), "granted", fixed = TRUE)
+})
+
+
+test_that("round line: applied with the last day passed is done", {
+  # eval
+  x <- riga_altra("scaduta")
+
+  # test
+  # Today's text does not ask to move the last day: the row is done.
+  expect_identical(x$group, "fatto")
+  expect_match(testo_it(x), "REDCap non la fa entrare", fixed = TRUE)
+  expect_match(testo_en(x), "REDCap doesn't let them in", fixed = TRUE)
+  expect_no_match(testo_it(x), "concesso", fixed = TRUE)
+  expect_no_match(testo_en(x), "granted", fixed = TRUE)
+})
+
+
+test_that("round line: a row handed over tells the new owner", {
+  # eval
+  x <- riga_altra("passata")
+  tolta <- mail_round_line(riga_giro(passed = TRUE, request_status = "revoked"))
+  ferma <- mail_round_line(riga_giro(
+    outcome = "held", passed = TRUE, seal_now = "a1b2c3d4e5f6"
+  ))
+
+  # test
+  expect_identical(x$group, "fatto")
+  expect_identical(
+    x$it,
+    paste0(
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "accesso concesso. Da ora la richiesta \u00e8 tua: le modifiche di ",
+      "altri referenti aspettano la tua approvazione, oppure quella di IT."
+    )
+  )
+  expect_identical(
+    x$en,
+    paste0(
+      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "access granted. From now on the request is yours: changes by other ",
+      "referents wait for your approval, or IT's."
+    )
+  )
+  expect_match(testo_it(tolta), "accesso tolto. Da ora", fixed = TRUE)
+  # Only an executed row says it: a held one changed hands with nothing.
+  expect_no_match(testo_it(ferma), "\u00e8 tua", fixed = TRUE)
+  expect_no_match(
+    testo_it(mail_round_line(riga_giro())), "\u00e8 tua", fixed = TRUE
+  )
+})
+
+
+test_that("round line: a pending row with no birth in the round waits", {
+  # eval
+  x <- riga_altra("in_attesa")
+
+  # test
+  expect_identical(x$group, "in_corso")
+  expect_identical(
+    x$it,
+    paste0(
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "in attesa: il canale la riprende al prossimo giro. Se fra un giorno ",
+      "\u00e8 ancora in attesa, scrivi a IT."
+    )
+  )
+  expect_identical(
+    x$en,
+    paste0(
+      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "waiting: the channel takes it up again in the next round. If it's ",
+      "still waiting in a day, write to IT."
+    )
+  )
+})
+
+
+test_that("round line: a held row set back to active is held like any other", {
+  # eval
+  x <- riga_altra("trattenuta_riaperta")
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_identical(x$it[-1L], riga_del_caso("trattenuta")$it[-1L])
+  expect_match(
+    x$it[[1L]], "la modifica aspetta la tua approvazione", fixed = TRUE
+  )
+})
+
+
+# The data codes: group, the key phrase and the form label of the field.
+test_that("round line: each data code says what to correct, and where", {
+  attesi <- list(
+    ambito = c(
+      "non ha User Rights con Full Access sul progetto",
+      "Se il campo Project PID \u00e8 sbagliato, correggilo.",
+      "doesn't hold User Rights with Full Access on the project",
+      "If the Project PID field is wrong, correct it."
+    ),
+    cognome = c(
+      "manca il cognome", "nel campo Last name",
+      "the last name is missing", "in the Last name field"
+    ),
+    duplicata = c(
+      "una richiesta pi\u00f9 vecchia per la stessa persona sullo stesso",
+      "usa la richiesta pi\u00f9 vecchia",
+      "an older request for the same person on the same project",
+      "use the older request"
+    ),
+    nome_divergente = c(
+      "ha un altro nome o cognome", "Correggi First name e Last name",
+      "has a different first or last name", "Correct First name and Last name"
+    ),
+    progetto = c(
+      "il numero del progetto non \u00e8 valido",
+      "Nel campo Project PID scrivi il numero intero del progetto.",
+      "the project number is not valid",
+      "In the Project PID field, enter the project's whole number."
+    ),
+    recapito_assente = c(
+      "manca il recapito della persona", "nel campo Contact e-mail",
+      "the person's contact address is missing", "Contact e-mail field"
+    ),
+    interno_divergente = c(
+      "indicano due persone diverse",
+      "nel dubbio svuota Username (UPN)",
+      "point to two different people",
+      "if in doubt, empty Username (UPN)"
+    ),
+    interno_inesistente = c(
+      "non \u00e8 di nessun account, di solito per un refuso",
+      "Correggilo nel campo Contact e-mail.",
+      "belongs to no account, usually because of a typo",
+      "Correct it in the Contact e-mail field."
+    ),
+    non_identifica = c(
+      "qualcuno ha gi\u00e0 lo stesso nome e cognome",
+      "scrivi il suo indirizzo UBEP nel campo Contact e-mail",
+      "someone already has the same first and last name",
+      "enter their UBEP address in the Contact e-mail field"
+    ),
+    scadenza = c(
+      "la data dell'ultimo giorno di accesso non \u00e8 valida",
+      "Nel campo Last day of access scrivi una data valida",
+      "the last day of access is not a valid date",
+      "In the Last day of access field, enter a valid date"
+    ),
+    dichiarato = c(
+      "il nome utente scritto non corrisponde all'account trovato",
+      "Correggi il campo Username (UPN), oppure svuotalo.",
+      "the username written doesn't match the account found",
+      "Correct the Username (UPN) field, or empty it."
+    ),
+    utente_non_valido = c(
+      "il nome utente non ha la forma di un indirizzo",
+      "Correggi il campo Username (UPN), oppure svuotalo.",
+      "the username is not in the form of an address",
+      "Correct the Username (UPN) field, or empty it."
+    ),
+    ruolo = c(
+      "il ruolo \"Data entry\" non c'\u00e8 nel progetto",
+      "Nel campo Role name copia il nome di un ruolo da User Rights",
+      "the role \"Data entry\" is not in the project",
+      "In the Role name field, copy a role's name from the project's User"
+    )
+  )
+  for (nome in names(attesi)) {
     # eval
-    x <- riga_del_caso(nome)
-    testo <- paste(c(x$it, x$en))
+    x <- riga_altra(nome)
+
+    # test
+    expect_identical(x$group, "intervento", label = nome)
+    expect_match(x$it[[1L]], "ferma, perch\u00e9 ", fixed = TRUE, label = nome)
+    expect_match(x$en[[1L]], "stopped, because ", fixed = TRUE, label = nome)
+    expect_match(testo_it(x), attesi[[nome]][[1L]], fixed = TRUE, label = nome)
+    expect_match(testo_it(x), attesi[[nome]][[2L]], fixed = TRUE, label = nome)
+    expect_match(testo_en(x), attesi[[nome]][[3L]], fixed = TRUE, label = nome)
+    expect_match(testo_en(x), attesi[[nome]][[4L]], fixed = TRUE, label = nome)
+    # The action is on a line of its own, indented.
+    expect_match(x$it[[2L]], "^  [^ ]", label = nome)
+    expect_match(x$en[[2L]], "^  [^ ]", label = nome)
+  }
+})
+
+
+test_that("round line: a role-less row says which role is missing in words", {
+  # eval
+  x <- mail_round_line(riga_dato("DATO_RUOLO_INESISTENTE", role_name = ""))
+
+  # test
+  expect_match(
+    x$it[[1L]], "il ruolo della richiesta non c'\u00e8 nel progetto",
+    fixed = TRUE
+  )
+  expect_match(
+    x$en[[1L]], "the request's role is not in the project", fixed = TRUE
+  )
+})
+
+
+test_that("round line: a changed pair says what it asks and how it was", {
+  # eval
+  x <- riga_altra("coppia")
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_identical(
+    x$it[[1L]],
+    paste0(
+      "- Richiesta 16: Sara Bianchi, edc12 progetto 43, Data entry: ferma, ",
+      "perch\u00e9 la richiesta, gi\u00e0 eseguita, ora chiede un'altra ",
+      "istanza, e una richiesta eseguita non cambia istanza, progetto o ",
+      "persona."
+    )
+  )
+  expect_identical(
+    x$it[-1L],
+    c(
+      paste0(
+        "  Se \u00e8 un errore, riporta REDCap instance, Project PID, First ",
+        "name, Last name e Contact e-mail ai valori eseguiti (edc10, ",
+        "progetto 9029, per sara.bianchi@ubep.example): al giro dopo la ",
+        "richiesta torna com'era."
+      ),
+      paste0(
+        "  Se serve un'altra persona o un altro progetto, riporta i campi ai ",
+        "valori eseguiti, porta Requested state a revoked se l'accesso ",
+        "eseguito non serve pi\u00f9, e crea una richiesta nuova. Revocata ",
+        "senza riportare i campi, la richiesta resta ferma."
+      )
+    )
+  )
+  expect_match(
+    testo_en(x),
+    paste0(
+      "the request, already carried out, now asks for another instance, ",
+      "and a request carried out does not change instance, project or ",
+      "person."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x), "(edc10, project 9029, for sara.bianchi@ubep.example)",
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x),
+    "Revoked without setting the fields back, the request stays stopped.",
+    fixed = TRUE
+  )
+})
+
+
+test_that("round line: a changed pair follows the round on whether a revocation stays", { # nolint: line_length_linter.
+  # eval
+  riga <- function(...) {
+    mail_round_line(do.call(
+      riga_dato,
+      utils::modifyList(
+        c(list("DATO_COPPIA_CAMBIATA"), coppia_giro), list(...)
+      )
+    ))
+  }
+  persona <- riga(pair_changed = "person")
+  tutto <- riga(pair_changed = "project_id,person")
+  resta <- riga(pair_changed = "person", revocation_stays = "yes")
+  esce <- riga(pair_changed = "server", revocation_stays = "no")
+  ignoto <- riga(pair_changed = "")
+
+  # test
+  expect_no_match(testo_it(persona), "resta ferma", fixed = TRUE)
+  expect_no_match(testo_en(persona), "stays stopped", fixed = TRUE)
+  expect_match(testo_it(persona), "ora chiede un'altra persona,", fixed = TRUE)
+  expect_match(
+    testo_it(tutto), "ora chiede un altro progetto e un'altra persona,",
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(tutto), "now asks for another project and another person,",
+    fixed = TRUE
+  )
+  expect_match(testo_it(tutto), "resta ferma", fixed = TRUE)
+  expect_match(testo_it(resta), "resta ferma", fixed = TRUE)
+  expect_match(testo_en(resta), "stays stopped", fixed = TRUE)
+  expect_no_match(testo_it(esce), "resta ferma", fixed = TRUE)
+  expect_match(
+    testo_it(ignoto),
+    "un'altra istanza, un altro progetto e un'altra persona,",
+    fixed = TRUE
+  )
+  expect_match(testo_it(ignoto), "resta ferma", fixed = TRUE)
+})
+
+
+test_that("round line: a changed pair with nothing known of the execution reads", { # nolint: line_length_linter.
+  # eval
+  x <- mail_round_line(riga_dato("DATO_COPPIA_CAMBIATA"))
+
+  # test
+  expect_match(
+    x$it[[2L]], "Contact e-mail ai valori eseguiti: al giro dopo",
+    fixed = TRUE
+  )
+  expect_match(
+    x$en[[2L]], "back to the values carried out: on the next round",
+    fixed = TRUE
+  )
+  expect_no_match(testo_it(x), "()", fixed = TRUE)
+})
+
+
+test_that("round line: a closed row revoked whose contact does not identify goes to IT", { # nolint: line_length_linter.
+  # eval
+  x <- riga_altra("non_identifica_chiusa")
+
+  # test
+  # Correcting the contact could revoke a namesake's own access: the line
+  # says not to, and sends the referent to IT.
+  expect_identical(x$group, "intervento")
+  expect_match(
+    x$it[[1L]],
+    paste0(
+      "ferma, perch\u00e9 la richiesta era stata chiusa quando la persona ",
+      "non era pi\u00f9 su Entra, e il recapito non dice quale account ",
+      "revocare"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_it(x), "Non cambiare il campo Contact e-mail", fixed = TRUE
+  )
+  expect_match(
+    testo_it(x), "rispondi a questa mail indicando la richiesta 16",
+    ignore.case = TRUE
+  )
+  expect_match(
+    testo_en(x), "Don't change the Contact e-mail field", fixed = TRUE
+  )
+  expect_match(
+    testo_en(x), "reply to this e-mail and mention request 16",
+    ignore.case = TRUE
+  )
+  expect_no_match(
+    testo_it(x), "scrivi il suo indirizzo UBEP nel campo", fixed = TRUE
+  )
+})
+
+
+test_that("round line: an unknown data code gets a generic line, with no code", { # nolint: line_length_linter.
+  # eval
+  x <- riga_altra("dato_sconosciuto")
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_match(
+    x$it[[1L]], "ferma, perch\u00e9 un dato della richiesta non va bene.",
+    fixed = TRUE
+  )
+  expect_match(
+    x$it[[2L]], "rispondi a questa mail indicando la richiesta 16",
+    fixed = TRUE
+  )
+  expect_match(
+    x$en[[1L]], "stopped, because a field of the request is not right.",
+    fixed = TRUE
+  )
+  expect_no_match(testo_it(x), "INVENTATO", fixed = TRUE)
+})
+
+
+test_that("round line: more data codes join the causes and list the actions", { # nolint: line_length_linter.
+  # eval
+  x <- riga_altra("dati_insieme")
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_length(x$it, 3L)
+  expect_length(x$en, 3L)
+  expect_match(
+    x$it[[1L]],
+    paste0(
+      "ferma, perch\u00e9 manca il cognome e manca il recapito della ",
+      "persona."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    x$en[[1L]],
+    paste0(
+      "stopped, because the last name is missing and the person's contact ",
+      "address is missing."
+    ),
+    fixed = TRUE
+  )
+  expect_match(x$it[[2L]], "^  .*Last name")
+  expect_match(x$it[[3L]], "^  .*Contact e-mail")
+})
+
+
+test_that("round line: a collision on a row carried out sends to IT, with nothing to paste", { # nolint: line_length_linter.
+  # eval
+  x <- riga_altra("collisione_eseguita")
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_match(
+    x$it[[1L]],
+    paste0(
+      "ferma, perch\u00e9 il nome utente marco.rossi@ubep.example \u00e8 ",
+      "gi\u00e0 di un account con un altro nome o cognome, e la richiesta ",
+      "\u00e8 gi\u00e0 stata eseguita."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_it(x), "Non modificare la richiesta: rispondi a questa mail",
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x), "Don't edit the request: reply to this e-mail", fixed = TRUE
+  )
+  expect_no_match(testo_it(x), "Another person", fixed = TRUE)
+  expect_no_match(testo_it(x), "marco.rossi.2", fixed = TRUE)
+  expect_no_match(testo_en(x), "paste", ignore.case = TRUE)
+})
+
+
+test_that("round line: a collision with no proposal asks IT for one", {
+  # eval
+  x <- riga_altra("collisione_senza_proposta")
+
+  # test
+  # No empty value to paste: IT gives the name.
+  expect_identical(x$group, "intervento")
+  expect_match(x$it[[1L]], "\u00e8 gi\u00e0 di un account", fixed = TRUE)
+  expect_match(
+    testo_it(x),
+    paste0(
+      "rispondi a questa mail indicando la richiesta 16: IT ti dice il nome ",
+      "da incollare nel campo Another person: create this username."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x), "IT tells you the name to paste into the Another person",
+    fixed = TRUE
+  )
+  expect_false(any(grepl("^      ", x$it)))
+})
+
+
+test_that("round line: an account changed on Entra stops and goes to IT", {
+  # eval
+  x <- riga_altra("identita")
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_match(
+    x$it[[1L]],
+    paste0(
+      "ferma, perch\u00e9 su Entra il suo account non corrisponde pi\u00f9 ",
+      "a quello a cui il canale aveva dato l'accesso"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    x$it[[1L]], "Sull'istanza non \u00e8 cambiato niente.", fixed = TRUE
+  )
+  expect_identical(
+    x$it[[2L]],
+    paste0(
+      "  Non modificare la richiesta: rispondi a questa mail indicando la ",
+      "richiesta 16, e IT verifica l'account."
+    )
+  )
+  expect_identical(
+    x$en[[2L]],
+    paste0(
+      "  Don't edit the request: reply to this e-mail and mention request ",
+      "16, and IT checks the account."
+    )
+  )
+  expect_no_match(testo_it(x), "revoca", fixed = TRUE)
+  expect_no_match(testo_it(x), "riprova da solo", fixed = TRUE)
+})
+
+
+test_that("round line: an account changed on a closed row set back to active", { # nolint: line_length_linter.
+  # eval
+  chiusa <- riga_altra("identita_chiusa")
+  indecisa <- riga_altra("identita_indecisa")
+  nessuno <- riga_altra("identita_indecisa_nessuno")
+
+  # test
+  expect_identical(chiusa$group, "intervento")
+  expect_match(
+    testo_it(chiusa),
+    paste0(
+      "Se IT conclude che l'account non \u00e8 quello di allora, revocala e ",
+      "compila una richiesta nuova; il vecchio login e la richiesta ",
+      "vecchia li toglie IT."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(chiusa), "IT removes the old login and the old request",
+    fixed = TRUE
+  )
+
+  expect_identical(indecisa$group, "intervento")
+  expect_match(
+    indecisa$it[[1L]],
+    paste0(
+      "ferma, perch\u00e9 la richiesta, chiusa quando la persona non era ",
+      "pi\u00f9 su Entra, \u00e8 stata riattivata, e il canale non sa se ",
+      "l'account che ha ora il nome utente \u00e8 quello a cui aveva dato ",
+      "l'accesso."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_it(indecisa),
+    "Non modificare la richiesta: revocala e compila una richiesta nuova.",
+    fixed = TRUE
+  )
+  expect_match(
+    testo_it(indecisa), "toglie il vecchio login e cancella la richiesta",
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(indecisa),
+    "Don't edit the request: revoke it and file a new request.",
+    fixed = TRUE
+  )
+  # Nobody found: revoked, the row closes again, and there is no old row.
+  expect_match(
+    testo_it(nessuno), "revocala e compila una richiesta nuova", fixed = TRUE
+  )
+  expect_no_match(testo_it(nessuno), "vecchio login", fixed = TRUE)
+})
+
+
+test_that("round line: a username given again asks for a revocation", {
+  # eval
+  x <- riga_altra("riassegnato")
+  chiuso <- riga_altra("riassegnato_chiuso")
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_match(
+    x$it[[1L]],
+    paste0(
+      "ferma, perch\u00e9 il nome utente a cui il canale aveva dato ",
+      "l'accesso ora \u00e8 di un altro account su Entra."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_it(x), "Non modificare la richiesta: revocala", fixed = TRUE
+  )
+  expect_match(
+    testo_it(x),
+    "Se alla persona l'accesso serve ancora, compila poi una richiesta nuova.",
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x), "Don't edit the request: revoke it", fixed = TRUE
+  )
+  expect_no_match(testo_it(x), "pu\u00f2 non togliere", fixed = TRUE)
+  expect_match(
+    testo_it(chiuso), "la revoca pu\u00f2 non togliere l'accesso",
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(chiuso), "the revocation may not remove the access",
+    fixed = TRUE
+  )
+})
+
+
+test_that("round line: an account renamed on Entra names the new name", {
+  # eval
+  x <- riga_altra("rinominato")
+  chiuso <- riga_altra("rinominato_chiuso")
+  senza <- mail_round_line(riga_trasporto("TRASPORTO_ACCOUNT_RINOMINATO"))
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_match(
+    x$it[[1L]],
+    paste0(
+      "ora ha un altro nome utente su Entra, sara.nuova@ubep.example. ",
+      "Sull'istanza non \u00e8 cambiato niente."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_it(x),
+    paste0(
+      "Se il nome nuovo resta, revocala, che toglie l'accesso al nome di ",
+      "prima, e compila una richiesta nuova, che trova il nome nuovo."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x), "another username on Entra, sara.nuova@ubep.example.",
+    fixed = TRUE
+  )
+  expect_match(
+    testo_it(chiuso), "il vecchio login e la richiesta vecchia li toglie IT",
+    fixed = TRUE
+  )
+  expect_match(
+    senza$it[[1L]], "ora ha un altro nome utente su Entra. Sull'istanza",
+    fixed = TRUE
+  )
+})
+
+
+test_that("round line: an account other than the one granted on a closed row goes to IT", { # nolint: line_length_linter.
+  # eval
+  x <- riga_altra("diverso")
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_match(x$it[[1L]], "di solito un omonimo", fixed = TRUE)
+  expect_match(
+    testo_it(x),
+    paste0(
+      "Non modificare la richiesta e non cambiare di nuovo il campo Contact ",
+      "e-mail: rispondi a questa mail indicando la richiesta 16."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x),
+    "Don't edit the request and don't change the Contact e-mail field again",
+    fixed = TRUE
+  )
+})
+
+
+test_that("round line: a round stopped on the day turning says the channel did nothing", { # nolint: line_length_linter.
+  # eval
+  x <- riga_altra("giorno")
+
+  # test
+  expect_identical(x$group, "in_corso")
+  expect_identical(
+    x$it,
+    paste0(
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "la data di Roma \u00e8 cambiata mentre il giro girava: il canale non ",
+      "ha fatto niente, e il giro dopo giudica la richiesta sul suo giorno."
+    )
+  )
+  expect_identical(
+    x$en,
+    paste0(
+      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "the date in Rome changed while the round was running: the channel ",
+      "did nothing, and the next round judges the request on its own day."
+    )
+  )
+})
+
+
+test_that("round line: a data code travelling with a transport one asks the correction", { # nolint: line_length_linter.
+  # eval
+  x <- riga_altra("trasporto_con_dato")
+
+  # test
+  expect_identical(x$group, "intervento")
+  expect_match(testo_it(x), "Role name", fixed = TRUE)
+  expect_no_match(testo_it(x), "problema tecnico", fixed = TRUE)
+})
+
+
+test_that("round line: a simulated row is in progress", {
+  # eval
+  x <- riga_altra("simulata")
+
+  # test
+  expect_identical(x$group, "in_corso")
+  expect_identical(
+    x$it,
+    paste0(
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "giro di prova: il canale non ha scritto niente, e la richiesta si ",
+      "esegue in un giro vero."
+    )
+  )
+  expect_identical(
+    x$en,
+    paste0(
+      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "trial round: the channel wrote nothing, and the request is carried ",
+      "out in a real round."
+    )
+  )
+})
+
+
+test_that("round line: only an outcome the package never writes takes the last-resort line", { # nolint: line_length_linter.
+  ultima <- "il canale non sa dire com'\u00e8 andata"
+  for (nome in setdiff(names(casi_altri), "sconosciuto")) {
+    expect_no_match(
+      testo_it(riga_altra(nome)), ultima, fixed = TRUE, label = nome
+    )
+  }
+  for (nome in names(casi_giro)) {
+    expect_no_match(
+      testo_it(riga_del_caso(nome)), ultima, fixed = TRUE, label = nome
+    )
+  }
+  for (esito in outcome_vocabulary()) {
+    expect_no_match(
+      testo_it(mail_round_line(riga_giro(outcome = esito))), ultima,
+      fixed = TRUE, label = esito
+    )
+  }
+})
+
+
+# Every case, the fallbacks of task 2 included, with their arguments.
+righe_tutte <- function() {
+  c(
+    lapply(names(casi_giro), riga_del_caso),
+    lapply(names(casi_altri), riga_altra),
+    list(
+      mail_round_line(riga_giro(
+        outcome = "held", edited_by = "", seal_now = ""
+      )),
+      mail_round_line(riga_giro(expiration = ""), url = NULL, relay = TRUE),
+      mail_round_line(utils::modifyList(
+        casi_giro[["collisione"]][["row"]], list(composed = "")
+      )),
+      mail_round_line(riga_dato("DATO_COPPIA_CAMBIATA"))
+    )
+  )
+}
+
+
+test_that("round line: no code, no raw outcome word, no field=value", {
+  righe <- righe_tutte()
+  expect_gte(length(righe), length(casi_giro) + length(casi_altri) + 4L)
+  for (i in seq_along(righe)) {
+    # eval
+    x <- righe[[i]]
+    testo <- c(x$it, x$en)
 
     # test
     expect_false(
-      any(grepl("(DATO|TRASPORTO|POSTA|SIGILLO)_", testo)), label = nome
+      any(grepl("(DATO|TRASPORTO|POSTA|SIGILLO|INTERNO)_", testo)), label = i
     )
+    expect_false(any(grepl("\\bINTERNO\\b", testo)), label = i)
     expect_false(
       any(grepl(
         "\\((pending|applied|data_error|transport_error|held|simulated)\\)",
         testo
       )),
-      label = nome
+      label = i
     )
-    expect_false(any(grepl("[a-z_]+=", testo)), label = nome)
+    expect_false(any(grepl("[a-z_]+=", testo)), label = i)
+    expect_true(x$group %in% c("intervento", "in_corso", "fatto"), label = i)
+  }
+})
+
+
+test_that("round line: the two languages have the same shape in every case", {
+  for (x in righe_tutte()) {
+    valore_it <- grepl("^      ", x$it)
+    valore_en <- grepl("^      ", x$en)
+    expect_identical(length(x$it), length(x$en))
+    expect_identical(valore_it, valore_en)
+    expect_identical(x$it[valore_it], x$en[valore_en])
+  }
+})
+
+
+test_that("round line: no text says the person's gender", {
+  for (x in righe_tutte()) {
+    expect_false(any(grepl(
+      "\\b(lui|lei|his|her|him|she|he)\\b", c(x$it, x$en)
+    )))
   }
 })

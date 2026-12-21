@@ -4,23 +4,31 @@
 \alias{mail_round_transport}
 \title{The entry of a row stopped on the channel's side}
 \usage{
-mail_round_transport(id, nomi)
+mail_round_transport(row, id, codici, nomi)
 }
 \arguments{
+\item{row}{One register row as a list, as \code{mail_round()} composes it: the
+register as read, the fields of \code{identified}, those of \code{changed} and
+\code{seal_now}; plus \code{outcome_before}, the row's outcome in the register read
+at the start of the round, empty or \code{NA} when there was none. A row with
+no \code{outcome_before} at all counts as worked before.}
+
 \item{id}{The row's \code{record_id}, as the entry writes it.}
 
-\item{nomi}{The names of the codes of \code{outcome_detail}.}
+\item{codici, nomi}{The codes of \code{outcome_detail}, whole and by name.}
 }
 \value{
-A list with \code{group}, \code{it} and \code{en}, or \code{NULL} for a case this
-entry does not tell yet.
+A list with \code{group}, \code{it} and \code{en}.
 }
 \description{
 A deactivated account is the one transport code the referent clears, with
-a reply naming the request, since the mail carries several. An owner the
-event log does not name leaves the row untouched until the next round. Any
-other transport code is a problem the channel retries by itself. The codes
-of an account changed on Entra, and a data code travelling with a
-transport one, are not told here yet.
+a reply naming the request, since the mail carries several. An account
+changed on Entra under a row carried out does not clear by itself either
+(\code{mail_round_account_changed()}). A data code travelling with a transport
+one asks for its correction, as today's text does. An owner the event log
+does not name leaves the row untouched until the next round; a round
+stopped because the date in Rome turned did nothing, and the next round
+judges the row on its own day. Any other transport code is a problem the
+channel retries by itself.
 }
 \keyword{internal}

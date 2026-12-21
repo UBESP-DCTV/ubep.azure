@@ -10,7 +10,8 @@ mail_round_line(row, url = NULL, relay = FALSE, born_with = "")
 \item{row}{One register row as a list, as \code{mail_round()} composes it: the
 register as read, the fields of \code{identified}, those of \code{changed} and
 \code{seal_now}; plus \code{outcome_before}, the row's outcome in the register read
-at the start of the round, empty or \code{NA} when there was none.}
+at the start of the round, empty or \code{NA} when there was none. A row with
+no \code{outcome_before} at all counts as worked before.}
 
 \item{url}{The address the row's instance opens at, from
 \code{mail_instance_url()}, for the access to relay; \code{NULL}, \code{NA} or empty
@@ -46,10 +47,12 @@ what to do, indented by two spaces, with the value to paste, if any, on a
 line of its own indented by six spaces between two blank lines: the layout
 of the approved drafts. No code of the register, no raw outcome word and no
 \code{field=value} reaches the text: they stay in the register and in the work
-instruction.
+instruction. A part of the first line the row leaves empty is left out,
+with its comma, rather than written as a gap.
 
-A case the entry does not tell yet falls on a line that asks the referent
-to reply naming the request: a provisional line, in \code{intervento} so that
-nobody reads it as done.
+Every outcome the package writes has its own entry. An outcome it never
+writes falls on a last-resort line that asks the referent to reply naming
+the request, in \code{intervento}, and does not say the row stopped: the line
+cannot know.
 }
 \keyword{internal}
