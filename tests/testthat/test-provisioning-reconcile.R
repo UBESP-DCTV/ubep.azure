@@ -11600,13 +11600,14 @@ test_that("la mail del nome ridato su una riga mai chiusa dice che la revoca tog
   expect_match(
     corpo,
     paste0(
-      "revocala, perch\u00e9 con quel nome l'accesso ora \u00e8 di un altro ",
-      "account"
+      "porta solo Requested state a revoked, perch\u00e9 con quel nome ",
+      "l'accesso ora \u00e8 di un altro account"
     ),
     fixed = TRUE
   )
   expect_match(
-    corpo, "revoke it, since with that name the access now belongs",
+    corpo,
+    "only set Requested state to revoked, since with that name the access now belongs", # nolint: line_length_linter.
     fixed = TRUE
   )
   expect_false(grepl(revoca_riattivata_it, corpo, fixed = TRUE))
@@ -11865,7 +11866,8 @@ test_that("una riga chiusa e riattivata con l'id scritto senza autore si ferma p
   # entry sends the referent to revoke and file anew.
   expect_match(corpo, paragrafo_riattivata, fixed = TRUE)
   expect_match(
-    corpo, "Non modificare la richiesta: revocala e compila una richiesta",
+    corpo,
+    "Non cambiare gli altri campi: porta solo Requested state a revoked. Poi compila una richiesta", # nolint: line_length_linter.
     fixed = TRUE
   )
 })
@@ -11897,7 +11899,10 @@ test_that("una riga senza id riattivata col titolare del nome nato in una data i
   expect_false(grepl("riparte da sola", mandate[[1L]][["body"]], fixed = TRUE))
   expect_match(
     mandate[[1L]][["body"]],
-    "Non modificare la richiesta: revocala e compila una richiesta nuova.",
+    paste0(
+      "Non cambiare gli altri campi: porta solo Requested state a revoked. ",
+      "Poi compila una richiesta nuova."
+    ),
     fixed = TRUE
   )
 })
@@ -12069,7 +12074,7 @@ test_that("una riga chiusa e riattivata con l'id scritto senza autore e la perso
   # request, and does not say IT removes an old login or an old request.
   expect_match(
     corpo,
-    "revocala e compila una richiesta nuova. IT verifica l'account.\n",
+    "Poi compila una richiesta nuova. IT verifica l'account.\n",
     fixed = TRUE
   )
   expect_false(grepl("toglie il vecchio login", corpo, fixed = TRUE))
@@ -12773,7 +12778,7 @@ test_that("la riga revocata ferma sul recapito, col recapito dell'omonimo scritt
     fixed = TRUE
   )
   expect_match(
-    corpo, "non cambiare di nuovo il campo Contact e-mail", fixed = TRUE
+    corpo, "il campo Contact e-mail non va cambiato", fixed = TRUE
   )
   expect_no_match(corpo, "torna in coda", fixed = TRUE)
 })
@@ -12862,9 +12867,9 @@ test_that("la mail del nome ridato chiede la revoca e poi una richiesta nuova, r
     expect_match(
       corpo,
       paste0(
-        "Non modificare la richiesta: revocala, perch\u00e9 con quel nome ",
-        "l'accesso ora \u00e8 di un altro account. IT verifica chi porta il ",
-        "nome."
+        "Non cambiare gli altri campi: porta solo Requested state a ",
+        "revoked, perch\u00e9 con quel nome l'accesso ora \u00e8 di un altro ",
+        "account. IT verifica chi porta il nome."
       ),
       fixed = TRUE
     )

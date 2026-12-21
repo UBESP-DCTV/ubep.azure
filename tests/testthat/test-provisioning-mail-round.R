@@ -1507,17 +1507,26 @@ test_that("round line: an account changed on a closed row set back to active", {
 
   # test
   expect_identical(chiusa$group, "intervento")
+  # The revocation comes only after IT's check: for now nothing changes, and
+  # the later instruction names the field and its value.
   expect_match(
     testo_it(chiusa),
     paste0(
-      "Se IT conclude che l'account non \u00e8 quello di allora, revocala e ",
-      "compila una richiesta nuova; il vecchio login e la richiesta ",
-      "vecchia li toglie IT."
+      "Per ora non cambiare la richiesta: IT verifica l'account. Se IT ",
+      "conclude che l'account non \u00e8 quello di allora, porta Requested ",
+      "state a revoked e compila una richiesta nuova; il vecchio login e la ",
+      "richiesta vecchia li toglie IT."
     ),
     fixed = TRUE
   )
   expect_match(
-    testo_en(chiusa), "IT removes the old login and the old request",
+    testo_en(chiusa),
+    paste0(
+      "For now, don't change the request: IT is checking the account. If IT ",
+      "concludes that the account is not the one of then, set Requested ",
+      "state to revoked and file a new request; IT removes the old login ",
+      "and the old request."
+    ),
     fixed = TRUE
   )
 
@@ -1532,9 +1541,13 @@ test_that("round line: an account changed on a closed row set back to active", {
     ),
     fixed = TRUE
   )
+  # To be revoked now: the field and the value, and nothing else changes.
   expect_match(
     testo_it(indecisa),
-    "Non modificare la richiesta: revocala e compila una richiesta nuova.",
+    paste0(
+      "Non cambiare gli altri campi: porta solo Requested state a revoked. ",
+      "Poi compila una richiesta nuova."
+    ),
     fixed = TRUE
   )
   expect_match(
@@ -1543,12 +1556,17 @@ test_that("round line: an account changed on a closed row set back to active", {
   )
   expect_match(
     testo_en(indecisa),
-    "Don't edit the request: revoke it and file a new request.",
+    paste0(
+      "Don't change the other fields: only set Requested state to revoked. ",
+      "Then file a new request."
+    ),
     fixed = TRUE
   )
   # Nobody found: revoked, the row closes again, and there is no old row.
   expect_match(
-    testo_it(nessuno), "revocala e compila una richiesta nuova", fixed = TRUE
+    testo_it(nessuno),
+    "Non cambiare gli altri campi: porta solo Requested state a revoked.",
+    fixed = TRUE
   )
   expect_no_match(testo_it(nessuno), "vecchio login", fixed = TRUE)
 })
@@ -1570,15 +1588,26 @@ test_that("round line: a username given again asks for a revocation", {
     fixed = TRUE
   )
   expect_match(
-    testo_it(x), "Non modificare la richiesta: revocala", fixed = TRUE
+    testo_it(x),
+    paste0(
+      "Non cambiare gli altri campi: porta solo Requested state a revoked, ",
+      "perch\u00e9 con quel nome l'accesso ora \u00e8 di un altro account."
+    ),
+    fixed = TRUE
   )
+  expect_no_match(testo_it(x), "Non modificare la richiesta", fixed = TRUE)
   expect_match(
     testo_it(x),
     "Se alla persona l'accesso serve ancora, compila poi una richiesta nuova.",
     fixed = TRUE
   )
   expect_match(
-    testo_en(x), "Don't edit the request: revoke it", fixed = TRUE
+    testo_en(x),
+    paste0(
+      "Don't change the other fields: only set Requested state to revoked, ",
+      "since with that name the access now belongs to another account."
+    ),
+    fixed = TRUE
   )
   expect_no_match(testo_it(x), "pu\u00f2 non togliere", fixed = TRUE)
   expect_match(
@@ -1611,8 +1640,20 @@ test_that("round line: an account renamed on Entra names the new name", {
   expect_match(
     testo_it(x),
     paste0(
-      "Se il nome nuovo resta, revocala, che toglie l'accesso al nome di ",
-      "prima, e compila una richiesta nuova, che trova il nome nuovo."
+      "Per ora non cambiare la richiesta: IT verifica l'account. Se il ",
+      "nome nuovo resta, porta Requested state a revoked, che toglie ",
+      "l'accesso al nome di prima, e compila una richiesta nuova, che trova ",
+      "il nome nuovo."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x),
+    paste0(
+      "For now, don't change the request: IT is checking the account. If ",
+      "the new name stays, set Requested state to revoked, which removes ",
+      "the access from the old name, and file a new request, which finds ",
+      "the new name."
     ),
     fixed = TRUE
   )
@@ -1640,38 +1681,42 @@ test_that("round line: an account other than the one granted on a closed row is 
   # the account, takes the old login off and deletes the row.
   expect_identical(x$group, "in_corso")
   expect_length(x$it, 1L)
-  expect_match(x$it[[1L]], "di solito un omonimo", fixed = TRUE)
-  expect_match(
+  # Two sentences, at most one colon, and no "di nuovo" without an
+  # antecedent (D3): what happened, then what IT does and the prohibition.
+  expect_identical(
     x$it[[1L]],
     paste0(
-      "IT verifica l'account, toglie a mano il vecchio login dal progetto ",
-      "e cancella la richiesta, e fino ad allora la richiesta resta ferma"
-    ),
-    fixed = TRUE
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: la ",
+      "richiesta era stata chiusa quando la persona non era pi\u00f9 su ",
+      "Entra, e la persona scritta ora corrisponde a un altro account con ",
+      "lo stesso nome utente, di solito un omonimo. IT verifica l'account, ",
+      "toglie a mano il vecchio login dal progetto e cancella la richiesta; ",
+      "nel frattempo la richiesta resta ferma, e il campo Contact e-mail ",
+      "non va cambiato, perch\u00e9 la revoca potrebbe togliere l'accesso a ",
+      "un omonimo."
+    )
   )
-  expect_match(
-    x$en[[1L]], "IT is checking the account", fixed = TRUE
-  )
-  # The one prohibition of today's text stays, in the same sentence: changing
-  # the contact again could revoke a namesake's own access.
-  expect_match(
-    x$it[[1L]],
-    paste0(
-      "e fino ad allora la richiesta resta ferma: non cambiare di nuovo il ",
-      "campo Contact e-mail, perch\u00e9 la revoca potrebbe togliere ",
-      "l'accesso a un omonimo."
-    ),
-    fixed = TRUE
-  )
-  expect_match(
+  expect_identical(
     x$en[[1L]],
     paste0(
-      "and the request stays stopped until then: don't change the Contact ",
-      "e-mail field again, since the revocation could take the access away ",
-      "from a namesake."
-    ),
-    fixed = TRUE
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: the ",
+      "request had been closed when the person was no longer on Entra, and ",
+      "the person written now matches another account with the same ",
+      "username, usually a namesake. IT is checking the account, will take ",
+      "the old login off the project by hand and delete the request; ",
+      "meanwhile the request stays stopped, and the Contact e-mail field ",
+      "must not be changed, since the revocation could take the access ",
+      "away from a namesake."
+    )
   )
+  for (lingua in c("it", "en")) {
+    # what follows the header, which has its own colons
+    testo <- sub("^.*(Data entry): ", "", x[[lingua]][[1L]])
+    expect_lte(nchar(gsub("[^:]", "", testo)), 1L)
+    expect_length(strsplit(testo, "\\. (?=[A-Z])", perl = TRUE)[[1L]], 2L)
+  }
+  expect_no_match(x$it[[1L]], "di nuovo", fixed = TRUE)
+  expect_no_match(x$en[[1L]], "again", fixed = TRUE)
 })
 
 
@@ -1692,7 +1737,11 @@ test_that("round line: the account-changed lines ask only what today's text asks
     if (identical(x$group, "in_corso")) {
       expect_length(x$it, 1L)
     } else {
-      expect_match(x$it[[2L]], "^  Non modificare la richiesta", label = nome)
+      expect_match(
+        x$it[[2L]],
+        "^  (Non cambiare gli altri campi|Per ora non cambiare la richiesta)",
+        label = nome
+      )
     }
   }
   gruppi <- vapply(
@@ -1703,6 +1752,62 @@ test_that("round line: the account-changed lines ask only what today's text asks
   expect_identical(
     unname(gruppi),
     c("in_corso", "in_corso", rep("intervento", 4L))
+  )
+})
+
+
+test_that("round line: the new request waits for IT to delete the old one", {
+  frase_it <- paste0(
+    "La richiesta nuova parte quando IT ha cancellato quella vecchia; fino ",
+    "ad allora resta ferma, ed \u00e8 normale."
+  )
+  frase_en <- paste0(
+    "The new request starts once IT has deleted the old one; until then it ",
+    "stays stopped, and that is expected."
+  )
+  # The cases whose text of 0.31.1 says the revoked row keeps the pair until
+  # IT deletes it: a closed row set back to active with the account found,
+  # the same with the account undecided and found, a renamed account on a
+  # closed row.
+  dovuti <- c("identita_chiusa", "identita_indecisa", "rinominato_chiuso")
+
+  for (nome in names(casi_altri)) {
+    # eval
+    x <- riga_altra(nome)
+
+    # test
+    if (nome %in% dovuti) {
+      expect_match(testo_it(x), frase_it, fixed = TRUE, label = nome)
+      expect_match(testo_en(x), frase_en, fixed = TRUE, label = nome)
+      # after the instruction to file a new request, in the action line
+      expect_match(
+        x$it[[2L]], paste0("richiesta nuova.*", frase_it), label = nome
+      )
+      expect_match(
+        x$en[[2L]], paste0("new request.*", frase_en), label = nome
+      )
+    } else {
+      expect_no_match(
+        testo_it(x), "parte quando IT", fixed = TRUE, label = nome
+      )
+      expect_no_match(
+        testo_en(x), "starts once IT", fixed = TRUE, label = nome
+      )
+    }
+  }
+  for (nome in names(casi_giro)) {
+    x <- riga_del_caso(nome)
+    expect_no_match(testo_it(x), "parte quando IT", fixed = TRUE, label = nome)
+  }
+  # Revoked with nobody found, the row closes again and holds no pair.
+  expect_no_match(
+    testo_it(riga_altra("identita_indecisa_nessuno")), "cancellato",
+    fixed = TRUE
+  )
+  # A username given again: the pair holds only if the account was made
+  # again by hand, so the line does not say it holds.
+  expect_no_match(
+    testo_it(riga_altra("riassegnato_chiuso")), "ferma, ed", fixed = TRUE
   )
 })
 
@@ -1975,6 +2080,66 @@ test_that("round line: no text says the person's gender", {
       "\\b(lui|lei|his|her|him|she|he)\\b", c(x$it, x$en)
     )))
   }
+})
+
+
+test_that("round line: no line asks to revoke without naming the field", {
+  for (x in righe_tutte()) {
+    testo <- c(x$it, x$en)
+
+    # test
+    expect_false(any(grepl("revocala|revoke it", testo)))
+    # "Non modificare la richiesta" and an instruction to revoke do not go
+    # together: the referent edits one field.
+    if (any(grepl("Non modificare la richiesta", testo, fixed = TRUE))) {
+      expect_false(any(grepl("revoked", testo, fixed = TRUE)))
+    }
+  }
+  # The lines that ask for a revocation say which field and which value.
+  for (nome in c(
+    "identita_chiusa", "identita_indecisa", "identita_indecisa_nessuno",
+    "riassegnato", "riassegnato_chiuso", "rinominato", "rinominato_chiuso"
+  )) {
+    x <- riga_altra(nome)
+    expect_match(
+      testo_it(x), "Requested state a revoked", fixed = TRUE, label = nome
+    )
+    expect_match(
+      testo_en(x), "Requested state to revoked", fixed = TRUE, label = nome
+    )
+  }
+  # Now or after IT's check, and the opening says which.
+  for (nome in c("identita_indecisa", "identita_indecisa_nessuno",
+                 "riassegnato", "riassegnato_chiuso")) {
+    expect_match(
+      riga_altra(nome)$it[[2L]],
+      "^  Non cambiare gli altri campi: porta solo Requested state a revoked",
+      label = nome
+    )
+    expect_match(
+      riga_altra(nome)$en[[2L]],
+      "^  Don't change the other fields: only set Requested state to revoked",
+      label = nome
+    )
+  }
+  for (nome in c("identita_chiusa", "rinominato", "rinominato_chiuso")) {
+    expect_match(
+      riga_altra(nome)$it[[2L]],
+      "^  Per ora non cambiare la richiesta: IT verifica l'account\\. Se ",
+      label = nome
+    )
+    expect_match(
+      riga_altra(nome)$en[[2L]],
+      "^  For now, don't change the request: IT is checking the account\\. If ",
+      label = nome
+    )
+  }
+  # A line that says "Non modificare la richiesta" and asks no revocation
+  # keeps the words.
+  expect_match(
+    testo_it(riga_altra("collisione_eseguita")),
+    "Non modificare la richiesta: rispondi a questa mail", fixed = TRUE
+  )
 })
 
 

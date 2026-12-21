@@ -1222,16 +1222,28 @@ mail_round_transport <- function(row, id, codici, nomi) {
 #' the account, the entry is `in_corso` and says that IT is checking and the
 #' row stays stopped until then: a changed identity on a row never closed,
 #' and another account under the name of a closed row. The second keeps the
-#' one prohibition of today's text, not to change the contact again, since
-#' that could revoke a namesake's own access: a prohibition, not an action,
-#' so the entry stays in progress. Where it asks for
-#' something, the entry is `intervento` with that action: a revocation, and
-#' a new request if the access is still needed, for a username given again;
-#' a revocation and a new request if the new name of a renamed account
-#' stays; on a closed row set back to active (`closed_reopened`), a
-#' revocation and a new request if IT concludes the account is not the one
-#' of then, and IT takes off the old login; on one whose account the round
-#' could not judge (`reopened_undecided`), a revocation and a new request.
+#' one prohibition of today's text, not to change the contact, since that
+#' could revoke a namesake's own access, in its second sentence: a
+#' prohibition, not an action, so the entry stays in progress. Where it
+#' asks for something, the entry is `intervento` with that action: a
+#' revocation, and a new request if the access is still needed, for a
+#' username given again; a revocation and a new request if the new name of a
+#' renamed account stays; on a closed row set back to active
+#' (`closed_reopened`), a revocation and a new request if IT concludes the
+#' account is not the one of then, and IT takes off the old login; on one
+#' whose account the round could not judge (`reopened_undecided`), a
+#' revocation and a new request.
+#'
+#' A revocation is a field and a value, never "leave the request alone": when
+#' it is to be done now the line says to change no other field and to set
+#' Requested state to revoked; when it comes only after IT's check, the line
+#' opens with "for now, don't change the request" and the later instruction
+#' sets Requested state to revoked. Where today's text says the revoked row
+#' keeps the pair against the new request until IT deletes it (a closed row
+#' set back to active with the account found, whether the round could judge it
+#' or not, and a renamed account on a closed row), the line adds that the new
+#' request starts once IT has deleted the old one and stays stopped until
+#' then.
 #'
 #' @inheritParams mail_round_data_error
 #'
@@ -1247,6 +1259,17 @@ mail_round_account_changed <- function(row, nomi) {
   niente_en <- " Nothing has changed on the instance."
   intervento <- function(it, en) list(group = "intervento", it = it, en = en)
   in_corso <- function(it, en) list(group = "in_corso", it = it, en = en)
+  # Where today's text says the revoked row keeps the pair against the new
+  # request until IT deletes it, the referent is told that the new request
+  # waits, and that this is how it should be.
+  nuova_it <- paste0(
+    "La richiesta nuova parte quando IT ha cancellato quella vecchia; fino ",
+    "ad allora resta ferma, ed \u00e8 normale."
+  )
+  nuova_en <- paste0(
+    "The new request starts once IT has deleted the old one; until then it ",
+    "stays stopped, and that is expected."
+  )
 
   if ("TRASPORTO_IDENTITA_CAMBIATA" %in% nomi && indecisa) {
     return(intervento(
@@ -1258,12 +1281,13 @@ mail_round_account_changed <- function(row, nomi) {
           "l'accesso."
         ),
         mail_round_action(
-          "Non modificare la richiesta: revocala e compila una richiesta ",
-          "nuova. IT verifica l'account",
+          "Non cambiare gli altri campi: porta solo Requested state a ",
+          "revoked. Poi compila una richiesta nuova. IT verifica l'account",
           if (trovato) {
             ", toglie il vecchio login e cancella la richiesta vecchia"
           },
-          "."
+          ".",
+          if (trovato) paste0(" ", nuova_it)
         )
       ),
       c(
@@ -1274,10 +1298,11 @@ mail_round_account_changed <- function(row, nomi) {
           "had given the access to."
         ),
         mail_round_action(
-          "Don't edit the request: revoke it and file a new request. IT ",
-          "checks the account",
+          "Don't change the other fields: only set Requested state to ",
+          "revoked. Then file a new request. IT checks the account",
           if (trovato) ", removes the old login and deletes the old request",
-          "."
+          ".",
+          if (trovato) paste0(" ", nuova_en)
         )
       )
     ))
@@ -1312,18 +1337,19 @@ mail_round_account_changed <- function(row, nomi) {
       c(
         paste0("ferma, perch\u00e9 ", cambiato_it, ".", niente_it),
         mail_round_action(
-          "Non modificare la richiesta: IT verifica l'account. Se IT conclude ",
-          "che l'account non \u00e8 quello di allora, revocala e compila una ",
-          "richiesta nuova; il vecchio login e la richiesta vecchia li toglie ",
-          "IT."
+          "Per ora non cambiare la richiesta: IT verifica l'account. Se IT ",
+          "conclude che l'account non \u00e8 quello di allora, porta ",
+          "Requested state a revoked e compila una richiesta nuova; il ",
+          "vecchio login e la richiesta vecchia li toglie IT. ", nuova_it
         )
       ),
       c(
         paste0("stopped, because ", cambiato_en, ".", niente_en),
         mail_round_action(
-          "Don't edit the request: IT checks the account. If IT concludes ",
-          "that the account is not the one of then, revoke it and file a new ",
-          "request; IT removes the old login and the old request."
+          "For now, don't change the request: IT is checking the account. If ",
+          "IT concludes that the account is not the one of then, set ",
+          "Requested state to revoked and file a new request; IT removes the ",
+          "old login and the old request. ", nuova_en
         )
       )
     ))
@@ -1337,9 +1363,9 @@ mail_round_account_changed <- function(row, nomi) {
           "l'accesso ora \u00e8 di un altro account su Entra.", niente_it
         ),
         mail_round_action(
-          "Non modificare la richiesta: revocala, perch\u00e9 con quel nome ",
-          "l'accesso ora \u00e8 di un altro account. IT verifica chi porta il ",
-          "nome.",
+          "Non cambiare gli altri campi: porta solo Requested state a ",
+          "revoked, perch\u00e9 con quel nome l'accesso ora \u00e8 di un ",
+          "altro account. IT verifica chi porta il nome.",
           if (chiusa) {
             paste0(
               " Su questa richiesta, riattivata dopo la chiusura, la revoca ",
@@ -1356,8 +1382,9 @@ mail_round_account_changed <- function(row, nomi) {
           "now belongs to another account on Entra.", niente_en
         ),
         mail_round_action(
-          "Don't edit the request: revoke it, since with that name the access ",
-          "now belongs to another account. IT checks who holds the name.",
+          "Don't change the other fields: only set Requested state to ",
+          "revoked, since with that name the access now belongs to another ",
+          "account. IT checks who holds the name.",
           if (chiusa) {
             paste0(
               " On this request, set back to active after its closure, the ",
@@ -1380,14 +1407,15 @@ mail_round_account_changed <- function(row, nomi) {
           "ora ha un altro nome utente su Entra", nuovo, ".", niente_it
         ),
         mail_round_action(
-          "Non modificare la richiesta: IT verifica l'account. Se il nome ",
-          "nuovo resta, revocala",
+          "Per ora non cambiare la richiesta: IT verifica l'account. Se il ",
+          "nome nuovo resta, porta Requested state a revoked",
           if (!chiusa) ", che toglie l'accesso al nome di prima,",
           " e compila una richiesta nuova, che trova il nome nuovo",
           if (chiusa) {
             "; il vecchio login e la richiesta vecchia li toglie IT"
           },
-          "."
+          ".",
+          if (chiusa) paste0(" ", nuova_it)
         )
       ),
       c(
@@ -1396,12 +1424,13 @@ mail_round_account_changed <- function(row, nomi) {
           "now has another username on Entra", nuovo, ".", niente_en
         ),
         mail_round_action(
-          "Don't edit the request: IT checks the account. If the new name ",
-          "stays, revoke it",
+          "For now, don't change the request: IT is checking the account. If ",
+          "the new name stays, set Requested state to revoked",
           if (!chiusa) ", which removes the access from the old name,",
           " and file a new request, which finds the new name",
           if (chiusa) "; IT removes the old login and the old request",
-          "."
+          ".",
+          if (chiusa) paste0(" ", nuova_en)
         )
       )
     ))
@@ -1412,20 +1441,20 @@ mail_round_account_changed <- function(row, nomi) {
       paste0(
         "la richiesta era stata chiusa quando la persona non era pi\u00f9 su ",
         "Entra, e la persona scritta ora corrisponde a un altro account con ",
-        "lo stesso nome utente, di solito un omonimo: IT verifica l'account, ",
-        "toglie a mano il vecchio login dal progetto e cancella la richiesta, ",
-        "e fino ad allora la richiesta resta ferma: non cambiare di nuovo il ",
-        "campo Contact e-mail, perch\u00e9 la revoca potrebbe togliere ",
-        "l'accesso a un omonimo."
+        "lo stesso nome utente, di solito un omonimo. IT verifica l'account, ",
+        "toglie a mano il vecchio login dal progetto e cancella la richiesta; ",
+        "nel frattempo la richiesta resta ferma, e il campo Contact e-mail ",
+        "non va cambiato, perch\u00e9 la revoca potrebbe togliere l'accesso a ",
+        "un omonimo."
       ),
       paste0(
         "the request had been closed when the person was no longer on Entra, ",
         "and the person written now matches another account with the same ",
-        "username, usually a namesake: IT is checking the account, will take ",
-        "the old login off the project by hand and delete the request, and ",
-        "the request stays stopped until then: don't change the Contact ",
-        "e-mail field again, since the revocation could take the access away ",
-        "from a namesake."
+        "username, usually a namesake. IT is checking the account, will take ",
+        "the old login off the project by hand and delete the request; ",
+        "meanwhile the request stays stopped, and the Contact e-mail field ",
+        "must not be changed, since the revocation could take the access ",
+        "away from a namesake."
       )
     ))
   }
