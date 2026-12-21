@@ -4640,3 +4640,200 @@ test_that("un allegato sparito dopo il controllo perde il benvenuto, non la chia
     fixed = TRUE
   )
 })
+
+
+# The bilingual frame of the 0.32.0 mails. The expected text is draft 1 of the
+# approved drafts, typed out whole: the function must reproduce it exactly.
+bozza_1 <- paste(
+  c(
+    "Ciao // Hi (English below)",
+    "",
+    "-- TL;DR --",
+    "",
+    paste0(
+      "- Giro del 2026-12-19 alle 09:00 (ora italiana): 1 richiesta, fatta. ",
+      "Non serve fare niente. // Round of 2026-12-19 at 09:00 (Italian ",
+      "time): 1 request, done. Nothing to do."
+    ),
+    "",
+    "------------",
+    "",
+    "FATTO (1)",
+    "",
+    paste0(
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: accesso ",
+      "concesso. L'account c'era gi\u00e0, quindi nessuna chiave."
+    ),
+    "",
+    "",
+    "=== ENGLISH START ===",
+    "",
+    "",
+    "DONE (1)",
+    "",
+    paste0(
+      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: access ",
+      "granted. The account already existed, so no key."
+    ),
+    "",
+    "",
+    "=== ENGLISH END ===",
+    "",
+    "",
+    paste0(
+      "Per domande rispondi a questa mail: arriva a IT. // For questions, ",
+      "reply to this e-mail: it reaches IT."
+    ),
+    "",
+    "Ciao, cheers,",
+    "REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic message"
+  ),
+  collapse = "\n"
+)
+
+corpo_it_1 <- paste0(
+  "FATTO (1)\n\n",
+  "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: accesso ",
+  "concesso. L'account c'era gi\u00e0, quindi nessuna chiave."
+)
+corpo_en_1 <- paste0(
+  "DONE (1)\n\n",
+  "- Request 16: Sara Bianchi, edc11 project 43, Data entry: access ",
+  "granted. The account already existed, so no key."
+)
+
+
+test_that("mail_frame() renders the form of the drafts", {
+  # eval
+  testo <- mail_frame(
+    it = corpo_it_1,
+    en = corpo_en_1,
+    tldr = list(c(
+      it = paste0(
+        "Giro del 2026-12-19 alle 09:00 (ora italiana): 1 richiesta, fatta. ",
+        "Non serve fare niente."
+      ),
+      en = paste0(
+        "Round of 2026-12-19 at 09:00 (Italian time): 1 request, done. ",
+        "Nothing to do."
+      )
+    )),
+    reply = c(
+      it = "Per domande rispondi a questa mail: arriva a IT.",
+      en = "For questions, reply to this e-mail: it reaches IT."
+    )
+  )
+
+  # test
+  expect_identical(testo, bozza_1)
+})
+
+
+test_that("mail_frame() without TL;DR has no rule line", {
+  # eval
+  testo <- mail_frame(
+    it = "Ora hai accesso.", en = "You now have access.",
+    greeting = c(it = "Ciao Anna", en = "Hi Anna")
+  )
+
+  # test
+  expect_identical(
+    testo,
+    paste(
+      c(
+        "Ciao Anna // Hi Anna (English below)",
+        "",
+        "Ora hai accesso.",
+        "",
+        "",
+        "=== ENGLISH START ===",
+        "",
+        "",
+        "You now have access.",
+        "",
+        "",
+        "=== ENGLISH END ===",
+        "",
+        "",
+        "Ciao, cheers,",
+        "REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic message"
+      ),
+      collapse = "\n"
+    )
+  )
+  expect_false(grepl("TL;DR", testo, fixed = TRUE))
+  expect_false(grepl("------------", testo, fixed = TRUE))
+  expect_identical(MAIL_CLOSING[[1L]], "Ciao, cheers,")
+})
+
+
+test_that("mail_frame() writes one line for each TL;DR entry", {
+  # eval
+  testo <- mail_frame(
+    it = "a", en = "b",
+    tldr = list(c(it = "uno", en = "one"), c(it = "due", en = "two"))
+  )
+
+  # test
+  expect_match(
+    testo,
+    "-- TL;DR --\n\n- uno // one\n- due // two\n\n------------\n\na\n",
+    fixed = TRUE
+  )
+})
+
+
+test_that("mail_bilingual_body() wraps English in the markers", {
+  # eval
+  testo <- mail_bilingual_body("testo italiano", "english text")
+
+  # test
+  expect_identical(
+    testo,
+    paste0(
+      "testo italiano\n\n\n=== ENGLISH START ===\n\n\nenglish text",
+      "\n\n\n=== ENGLISH END ==="
+    )
+  )
+  expect_false(grepl("Ciao", testo, fixed = TRUE))
+  expect_false(grepl("messaggio automatico", testo, fixed = TRUE))
+})
+
+
+test_that("an accented subject and body reach the payload as UTF-8", {
+  # eval
+  catturata <- NULL
+  detto <- httr2::with_mocked_responses(
+    function(req) {
+      catturata <<- req
+      httr2::response(status_code = 202L)
+    },
+    mail_send(
+      api_key = finti[["chiave"]], from = "m@example.org",
+      to = "d@example.org",
+      subject = "[REDCap] Chiavi d'ingresso da consegnare: 2",
+      body = mail_frame("L'account \u00e8 pronto.", "The account is ready.")
+    )
+  )
+
+  # The mock sees the request before httr2 serialises the body, so the JSON is
+  # rendered here the way httr2 renders it: `jsonlite::toJSON()` with the
+  # params the request carries. What is checked is what goes into it.
+  json <- do.call(
+    jsonlite::toJSON,
+    c(list(catturata[["body"]][["data"]]), catturata[["body"]][["params"]])
+  )
+  byte <- charToRaw(enc2utf8(as.character(json)))
+
+  # test
+  expect_true(detto[["ok"]])
+  valore <- catturata[["body"]][["data"]][["content"]][[1L]][["value"]]
+  expect_identical(Encoding(valore), "UTF-8")
+  # UTF-8 of "\u00e8" is c3 a8; a doubled escape would leave a literal "\\u00e8"
+  # and a lossy conversion a "?".
+  expect_true(any(
+    byte[-length(byte)] == as.raw(0xc3) & byte[-1L] == as.raw(0xa8)
+  ))
+  expect_false(grepl("\\u00e8", as.character(json), fixed = TRUE))
+  expect_false(grepl("L'account ? pronto", as.character(json), fixed = TRUE))
+})

@@ -156,6 +156,103 @@ mail_greeting <- function(word, first_name) {
 }
 
 
+#' The two closing lines of every channel mail
+#'
+#' The sign-off and the line that says the message is automatic, each in
+#' Italian and in English on the same line, as the approved drafts have them.
+#'
+#' @format A character vector of length 2.
+#'
+#' @keywords internal
+MAIL_CLOSING <- c( # nolint: object_name_linter. A constant, in capitals.
+  "Ciao, cheers,",
+  "REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic message"
+)
+
+
+#' Put a message in Italian and in English between the English markers
+#'
+#' The English text goes between `=== ENGLISH START ===` and
+#' `=== ENGLISH END ===`, with two blank lines around each marker, so that a
+#' reader (or a filter) that wants only one language finds the cut at once.
+#' There is no greeting and no sign-off: the monthly report wraps its own body
+#' with this and keeps its own head and tail.
+#'
+#' @param it,en The Italian and the English text, one string each.
+#'
+#' @return One string.
+#'
+#' @keywords internal
+mail_bilingual_body <- function(it, en) {
+  stopifnot(
+    is.character(it), length(it) == 1L,
+    is.character(en), length(en) == 1L
+  )
+  paste(
+    it, "", "", "=== ENGLISH START ===", "", "", en, "", "",
+    "=== ENGLISH END ===",
+    sep = "\n"
+  )
+}
+
+
+#' The whole body of a channel mail, in the form of the approved drafts
+#'
+#' Greeting, an optional TL;DR, the bilingual body
+#' (`mail_bilingual_body()`), an optional line for questions and the closing
+#' (`MAIL_CLOSING`). The greeting reads "<it> // <en> (English below)". The
+#' TL;DR is a block of one line per entry, each "it // en", closed by a rule
+#' line; without entries there is no block and no rule, since a rule that
+#' closes nothing is noise.
+#'
+#' @param it,en The Italian and the English text of the body.
+#' @param greeting A named character vector with `it` and `en`: the greeting
+#'   in each language, comma included when the caller wants one.
+#' @param tldr `NULL`, or a list of named character vectors with `it` and
+#'   `en`, one per TL;DR line.
+#' @param reply `NULL`, or a named character vector with `it` and `en`: the
+#'   line placed before the closing.
+#'
+#' @return One string: the whole body.
+#'
+#' @keywords internal
+mail_frame <- function(it,
+                       en,
+                       greeting = c(it = "Ciao", en = "Hi"),
+                       tldr = NULL,
+                       reply = NULL) {
+  has_both <- function(x) is.character(x) && all(c("it", "en") %in% names(x))
+  stopifnot(
+    has_both(greeting),
+    is.null(tldr) || is.list(tldr),
+    is.null(reply) || has_both(reply)
+  )
+
+  # One "it // en" line, whatever the pair carries.
+  bilingue <- function(pair) paste0(pair[["it"]], " // ", pair[["en"]])
+
+  testa <- paste0(bilingue(greeting), " (English below)")
+
+  blocco <- if (length(tldr) > 0L) {
+    c(
+      "-- TL;DR --", "",
+      paste0("- ", vapply(tldr, bilingue, character(1L))),
+      "", "------------", ""
+    )
+  }
+
+  coda <- c(
+    if (!is.null(reply)) c(bilingue(reply), ""),
+    MAIL_CLOSING
+  )
+
+  paste(
+    c(testa, "", blocco, mail_bilingual_body(it, en), "", "", coda),
+    collapse = "\n"
+  )
+}
+
+
 #' Say what `applied` did, which is not the same thing twice
 #'
 #' `applied` is one word for two opposite facts and the module has no second
