@@ -12880,7 +12880,7 @@ test_that("la mail del nome ridato chiede la revoca e poi una richiesta nuova, r
   # The sentence on the pair the revoked row holds against the new request
   # left the mail with the 0.32.0 (it was text, not something the round
   # computes); the pair itself is pinned by the two tests of the 0.29.1 on
-  # the revoked row below. The entry asks, reactivated or not, for the
+  # the revoked row above. The entry asks, reactivated or not, for the
   # revocation and then a new request.
   for (corpo in corpi) {
     expect_match(
