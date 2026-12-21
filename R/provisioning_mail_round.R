@@ -625,22 +625,22 @@ mail_round_data_code <- function(row, id, codice, nome) {
   if (identical(nome, "DATO_DAG_INESISTENTE")) {
     gruppo <- trimws(mail_said_or(row[["dag_name"]], ""))
     return(voce(
-      if (nzchar(gruppo)) {
+      cause_it = if (nzchar(gruppo)) {
         paste0("il gruppo \"", gruppo, "\" non c'\u00e8 nel progetto")
       } else {
         "il gruppo della richiesta non c'\u00e8 nel progetto"
       },
-      paste0(
+      do_it = paste0(
         "Nel campo Data access group scrivi un gruppo del progetto, con il ",
         "nome che il progetto mostra, oppure lascialo vuoto. Al giro dopo la ",
         "richiesta riparte."
       ),
-      if (nzchar(gruppo)) {
+      cause_en = if (nzchar(gruppo)) {
         paste0("the group \"", gruppo, "\" is not in the project")
       } else {
         "the request's group is not in the project"
       },
-      paste0(
+      do_en = paste0(
         "In the Data access group field, enter a group of the project, with ",
         "the name the project shows, or leave the field blank. On the next ",
         "round the request starts again."
@@ -650,44 +650,47 @@ mail_round_data_code <- function(row, id, codice, nome) {
   if (identical(nome, "DATO_RUOLO_INESISTENTE")) {
     ruolo <- trimws(mail_said_or(row[["role_name"]], ""))
     return(voce(
-      if (nzchar(ruolo)) {
+      cause_it = if (nzchar(ruolo)) {
         paste0("il ruolo \"", ruolo, "\" non c'\u00e8 nel progetto")
       } else {
         "il ruolo della richiesta non c'\u00e8 nel progetto"
       },
-      paste0(
+      do_it = paste0(
         "Nel campo Role name copia il nome di un ruolo da User Rights del ",
         "progetto."
       ),
-      if (nzchar(ruolo)) {
+      cause_en = if (nzchar(ruolo)) {
         paste0("the role \"", ruolo, "\" is not in the project")
       } else {
         "the request's role is not in the project"
       },
-      "In the Role name field, copy a role's name from the project's User Rights." # nolint: line_length_linter.
+      do_en = paste0(
+        "In the Role name field, copy a role's name from the project's User ",
+        "Rights."
+      )
     ))
   }
   if (identical(nome, "DATO_RECAPITO_NON_IDENTIFICA") &&
         identical(mail_said_or(row[["closed_revoked"]], ""), "yes")) {
     return(voce(
-      paste0(
+      cause_it = paste0(
         "la richiesta era stata chiusa quando la persona non era pi\u00f9 su ",
         "Entra, e il recapito non dice quale account revocare: c'\u00e8 un ",
         "altro account con lo stesso nome e cognome, di solito un omonimo"
       ),
-      paste0(
+      do_it = paste0(
         "Non cambiare il campo Contact e-mail: con il recapito di un ",
         "omonimo, la revoca potrebbe togliere un suo accesso. ",
         mail_round_capital(rispondi[["it"]]), ": IT toglie a mano il vecchio ",
         "login dal progetto e cancella la richiesta."
       ),
-      paste0(
+      cause_en = paste0(
         "the request had been closed when the person was no longer on Entra, ",
         "and the contact address doesn't say which account to revoke: there's ",
         "another account with the same first and last name, usually a ",
         "namesake"
       ),
-      paste0(
+      do_en = paste0(
         "Don't change the Contact e-mail field: with a namesake's contact ",
         "address, the revocation could remove an access of theirs. ",
         mail_round_capital(rispondi[["en"]]), ": IT removes the old login ",
@@ -698,148 +701,161 @@ mail_round_data_code <- function(row, id, codice, nome) {
 
   switch(nome,
     DATO_AMBITO_NON_AUTORIZZATO = voce(
-      paste0(
+      cause_it = paste0(
         "chi ha scritto la richiesta, o l'ha modificata, non ha User Rights ",
         "con Full Access sul progetto"
       ),
-      paste0(
+      do_it = paste0(
         "Se il campo Project PID \u00e8 sbagliato, correggilo. Se \u00e8 ",
         "giusto, chi non ha il diritto lo chiede a IT."
       ),
-      paste0(
+      cause_en = paste0(
         "whoever wrote or changed the request doesn't hold User Rights with ",
         "Full Access on the project"
       ),
-      paste0(
+      do_en = paste0(
         "If the Project PID field is wrong, correct it. If it's right, ",
         "whoever lacks the right asks IT for it."
       )
     ),
     DATO_COGNOME_ASSENTE = voce(
-      "manca il cognome", "Scrivi il cognome nel campo Last name.",
-      "the last name is missing", "Enter the last name in the Last name field."
+      cause_it = "manca il cognome",
+      do_it = "Scrivi il cognome nel campo Last name.",
+      cause_en = "the last name is missing",
+      do_en = "Enter the last name in the Last name field."
     ),
     DATO_COPPIA_DUPLICATA = voce(
-      paste0(
+      cause_it = paste0(
         "c'\u00e8 una richiesta pi\u00f9 vecchia per la stessa persona sullo ",
         "stesso progetto, e vale quella"
       ),
-      paste0(
+      do_it = paste0(
         "Per cambiare o togliere l'accesso usa la richiesta pi\u00f9 vecchia. ",
         "Se questa ha sbagliato REDCap instance o Project PID, correggili."
       ),
-      paste0(
+      cause_en = paste0(
         "there's an older request for the same person on the same project, ",
         "and that one counts"
       ),
-      paste0(
+      do_en = paste0(
         "To change or remove the access, use the older request. If this one ",
         "has the wrong REDCap instance or Project PID, correct them."
       )
     ),
     DATO_NOME_DIVERGENTE = voce(
-      "l'account con l'indirizzo UBEP del recapito ha un altro nome o cognome",
-      paste0(
+      cause_it = paste0(
+        "l'account con l'indirizzo UBEP del recapito ha un altro nome o ",
+        "cognome"
+      ),
+      do_it = paste0(
         "Correggi First name e Last name, oppure l'indirizzo nel campo ",
         "Contact e-mail."
       ),
-      paste0(
+      cause_en = paste0(
         "the account with the UBEP address of the contact has a different ",
         "first or last name"
       ),
-      paste0(
+      do_en = paste0(
         "Correct First name and Last name, or the address in the Contact ",
         "e-mail field."
       )
     ),
     DATO_PROGETTO_INESISTENTE = voce(
-      "il numero del progetto non \u00e8 valido",
-      "Nel campo Project PID scrivi il numero intero del progetto.",
-      "the project number is not valid",
-      "In the Project PID field, enter the project's whole number."
+      cause_it = "il numero del progetto non \u00e8 valido",
+      do_it = "Nel campo Project PID scrivi il numero intero del progetto.",
+      cause_en = "the project number is not valid",
+      do_en = "In the Project PID field, enter the project's whole number."
     ),
     DATO_RECAPITO_ASSENTE = voce(
-      "manca il recapito della persona",
-      "Scrivi il recapito nel campo Contact e-mail.",
-      "the person's contact address is missing",
-      "Enter the contact address in the Contact e-mail field."
+      cause_it = "manca il recapito della persona",
+      do_it = "Scrivi il recapito nel campo Contact e-mail.",
+      cause_en = "the person's contact address is missing",
+      do_en = "Enter the contact address in the Contact e-mail field."
     ),
     DATO_RECAPITO_INTERNO_DIVERGENTE = voce(
-      "il recapito e il nome utente indicano due persone diverse",
-      paste0(
+      cause_it = "il recapito e il nome utente indicano due persone diverse",
+      do_it = paste0(
         "Correggi uno dei due campi, Contact e-mail o Username (UPN); nel ",
         "dubbio svuota Username (UPN)."
       ),
-      "the contact address and the username point to two different people",
-      paste0(
+      cause_en = paste0(
+        "the contact address and the username point to two different people"
+      ),
+      do_en = paste0(
         "Correct one of the two fields, Contact e-mail or Username (UPN); if ",
         "in doubt, empty Username (UPN)."
       )
     ),
     DATO_RECAPITO_INTERNO_INESISTENTE = voce(
-      paste0(
+      cause_it = paste0(
         "l'indirizzo UBEP del recapito non \u00e8 di nessun account, di ",
         "solito per un refuso"
       ),
-      "Correggilo nel campo Contact e-mail.",
-      paste0(
+      do_it = "Correggilo nel campo Contact e-mail.",
+      cause_en = paste0(
         "the UBEP address of the contact belongs to no account, usually ",
         "because of a typo"
       ),
-      "Correct it in the Contact e-mail field."
+      do_en = "Correct it in the Contact e-mail field."
     ),
     DATO_RECAPITO_NON_IDENTIFICA = voce(
-      paste0(
+      cause_it = paste0(
         "qualcuno ha gi\u00e0 lo stesso nome e cognome, e il recapito non ",
         "dice se \u00e8 la stessa persona"
       ),
-      paste0(
+      do_it = paste0(
         "Se \u00e8 la stessa persona e ha gi\u00e0 un account UBEP, scrivi il ",
         "suo indirizzo UBEP nel campo Contact e-mail. Se \u00e8 una persona ",
         "nuova con lo stesso nome, ", rispondi[["it"]], "."
       ),
-      paste0(
+      cause_en = paste0(
         "someone already has the same first and last name, and the contact ",
         "address doesn't say whether it's the same person"
       ),
-      paste0(
+      do_en = paste0(
         "If it's the same person and they already have a UBEP account, enter ",
         "their UBEP address in the Contact e-mail field. If it's a new person ",
         "with the same name, ", rispondi[["en"]], "."
       )
     ),
     DATO_SCADENZA_NON_VALIDA = voce(
-      paste0(
+      cause_it = paste0(
         "la data dell'ultimo giorno di accesso non \u00e8 valida, o \u00e8 ",
         "gi\u00e0 passata"
       ),
-      paste0(
+      do_it = paste0(
         "Nel campo Last day of access scrivi una data valida e non passata; ",
         "non svuotarlo, perch\u00e9 vuoto vuol dire un accesso senza fine."
       ),
-      "the last day of access is not a valid date, or has already passed",
-      paste0(
+      cause_en = paste0(
+        "the last day of access is not a valid date, or has already passed"
+      ),
+      do_en = paste0(
         "In the Last day of access field, enter a valid date that hasn't ",
         "passed; don't empty it, since an empty field means access with no ",
         "end."
       )
     ),
     DATO_UTENTE_DICHIARATO_DIVERSO = voce(
-      "il nome utente scritto non corrisponde all'account trovato", utente_it,
-      "the username written doesn't match the account found", utente_en
+      cause_it = "il nome utente scritto non corrisponde all'account trovato",
+      do_it = utente_it,
+      cause_en = "the username written doesn't match the account found",
+      do_en = utente_en
     ),
     DATO_UTENTE_NON_VALIDO = voce(
-      "il nome utente non ha la forma di un indirizzo", utente_it,
-      "the username is not in the form of an address", utente_en
+      cause_it = "il nome utente non ha la forma di un indirizzo",
+      do_it = utente_it,
+      cause_en = "the username is not in the form of an address",
+      do_en = utente_en
     ),
     voce(
-      "un dato della richiesta non va bene",
-      paste0(
+      cause_it = "un dato della richiesta non va bene",
+      do_it = paste0(
         "Controlla i campi della richiesta; se non trovi che cosa correggere, ",
         rispondi[["it"]], "."
       ),
-      "a field of the request is not right",
-      paste0(
+      cause_en = "a field of the request is not right",
+      do_en = paste0(
         "Check the request's fields; if you can't find what to correct, ",
         rispondi[["en"]], "."
       )
