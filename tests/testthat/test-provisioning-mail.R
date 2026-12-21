@@ -3268,6 +3268,20 @@ test_that("mail_frame() writes one line for each TL;DR entry", {
 })
 
 
+test_that("mail_frame() names the TL;DR entry that lacks a language", {
+  # test
+  for (voce in list(c(it = "due"), "due", list(it = "due", en = "two"))) {
+    expect_error(
+      mail_frame(
+        it = "a", en = "b", tldr = list(c(it = "uno", en = "one"), voce)
+      ),
+      "the TL;DR entry 2 is not a character vector with `it` and `en`",
+      fixed = TRUE
+    )
+  }
+})
+
+
 test_that("mail_bilingual_body() wraps English in the markers", {
   # eval
   testo <- mail_bilingual_body("testo italiano", "english text")

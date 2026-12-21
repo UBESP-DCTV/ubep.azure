@@ -224,6 +224,16 @@ mail_frame <- function(it,
     is.null(tldr) || is.list(tldr),
     is.null(reply) || has_both(reply)
   )
+  # Said here, with the entry's place: otherwise the first entry without a
+  # language fails deep in the paste with "subscript out of bounds".
+  senza <- which(!vapply(tldr, has_both, logical(1L)))
+  if (length(senza) > 0L) {
+    stop(
+      "mail_frame(): the TL;DR entry ", senza[[1L]], " is not a character ",
+      "vector with `it` and `en`.",
+      call. = FALSE
+    )
+  }
 
   # One "it // en" line, whatever the pair carries.
   bilingue <- function(pair) paste0(pair[["it"]], " // ", pair[["en"]])
