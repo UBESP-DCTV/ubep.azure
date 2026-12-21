@@ -5048,12 +5048,14 @@ test_that("una porta del proprietario rifiutata arriva al record del giro, e il 
 })
 
 
+# nolint start: object_usage_linter. The helper lives in helper-finti.R.
 accessi <- function(posta) {
   Filter(
     function(m) e_di_accesso(m[["subject"]]),
     posta[["mandate"]]()
   )
 }
+# nolint end
 
 
 test_that("la concessione confermata manda la mail di accesso", {
@@ -8277,11 +8279,13 @@ istanza_che_concede_esatta <- function(tenuto = mario,
   }
 }
 
+# nolint start: object_usage_linter. The helper lives in helper-finti.R.
 accessi_mandati <- function(posta) {
   Filter(function(m) {
     e_di_accesso(m[["subject"]])
   }, posta[["mandate"]]())
 }
+# nolint end
 
 
 test_that("una concessione su un nome che l'istanza tiene con altre maiuscole non parte come creazione", { # nolint: line_length_linter.
@@ -8483,9 +8487,11 @@ accesso_di_un_interno <- function(...) {
     mailer = posta[["mailer"]]
   )
   mandate <- posta[["mandate"]]()
+  # nolint start: object_usage_linter. The helper lives in helper-finti.R.
   di_accesso <- vapply(
     mandate, function(m) e_di_accesso(m[["subject"]]), NA
   )
+  # nolint end
   list(esito = esito, accesso = mandate[di_accesso], tutte = mandate)
 }
 
@@ -14015,9 +14021,11 @@ attesa_concessione <- function(giri, fermo, nome) {
   primo <- giri[["primo"]]
   secondo <- giri[["secondo"]]
   terzo <- giri[["terzo"]]
+  # nolint start: object_usage_linter. The helper lives in helper-finti.R.
   accessi <- function(posta) {
     Filter(function(m) e_di_accesso(m[["subject"]]), posta)
   }
+  # nolint end
   testthat::expect_equal(
     dettaglio_uno(primo[["esito"]]), codice_fermo[[fermo]]
   )

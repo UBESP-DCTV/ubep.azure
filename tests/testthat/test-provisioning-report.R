@@ -1760,9 +1760,9 @@ parti <- function(messaggio) {
 # no line of dashes between the languages.
 bilingue_ok <- function(corpo) {
   righe <- strsplit(corpo, "\n", fixed = TRUE)[[1L]]
-  expect_true("=== ENGLISH START ===" %in% righe)
-  expect_true("=== ENGLISH END ===" %in% righe)
-  expect_false("---" %in% righe)
+  testthat::expect_true("=== ENGLISH START ===" %in% righe)
+  testthat::expect_true("=== ENGLISH END ===" %in% righe)
+  testthat::expect_false("---" %in% righe)
 }
 
 
