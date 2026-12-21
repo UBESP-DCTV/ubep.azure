@@ -5,7 +5,7 @@ riga_giro <- function(...) {
   utils::modifyList(
     riga_di_prova(
       record_id = "16", first_name = "Sara", last_name = "Bianchi",
-      server = "edc11", project_id = "43", role_name = "Data entry",
+      server = "edc11", project_id = "9043", role_name = "Data entry",
       identity = "existing", request_status = "active",
       outcome = "applied", outcome_detail = "", applied_as = "",
       outcome_before = "applied"
@@ -19,7 +19,7 @@ riga_giro <- function(...) {
 casi_giro <- list(
   concesso = list(row = riga_giro(
     record_id = "1012", first_name = "Alessandro", last_name = "Bassi",
-    server = "mst01", project_id = "812", role_name = "Studente",
+    server = "mst01", project_id = "9812", role_name = "Studente",
     outcome_before = "pending"
   )),
   concesso_esistente = list(row = riga_giro(outcome_before = "")),
@@ -30,7 +30,7 @@ casi_giro <- list(
   nato = list(
     row = riga_giro(
       record_id = "1012", first_name = "Alessandro", last_name = "Bassi",
-      server = "mst01", project_id = "812", role_name = "Studente",
+      server = "mst01", project_id = "9812", role_name = "Studente",
       outcome = "pending", identity = "created", outcome_before = ""
     ),
     born_with = "1012"
@@ -38,7 +38,7 @@ casi_giro <- list(
   nato_altrove = list(
     row = riga_giro(
       record_id = "1013", first_name = "Alessandro", last_name = "Bassi",
-      server = "mst01", project_id = "813", role_name = "Studente",
+      server = "mst01", project_id = "9813", role_name = "Studente",
       outcome = "pending", identity = "created", outcome_before = ""
     ),
     born_with = "1012"
@@ -50,18 +50,18 @@ casi_giro <- list(
   )),
   senza_autore = list(row = riga_giro(
     record_id = "305", first_name = "Lucia", last_name = "Ferraro",
-    project_id = "61", owner = "", outcome = "transport_error",
+    project_id = "9061", owner = "", outcome = "transport_error",
     outcome_detail = "TRASPORTO_AUTORE_NON_LEGGIBILE", outcome_before = ""
   )),
   disattivato = list(row = riga_giro(
     record_id = "241", first_name = "Elena", last_name = "Conti",
-    project_id = "57", outcome = "transport_error",
+    project_id = "9057", outcome = "transport_error",
     outcome_detail = "TRASPORTO_ACCOUNT_DISATTIVATO"
   )),
   relay = list(
     row = riga_giro(
       record_id = "230", first_name = "Franco", last_name = "Moretti",
-      project_id = "57", role_name = "Data manager",
+      project_id = "9057", role_name = "Data manager",
       expiration = "2027-06-30"
     ),
     url = "https://edc11.ubep.example/", relay = TRUE
@@ -73,7 +73,7 @@ casi_giro <- list(
   )),
   collisione = list(row = riga_giro(
     record_id = "1088", first_name = "Marco", last_name = "Rossi",
-    server = "mst01", project_id = "812", role_name = "Studente",
+    server = "mst01", project_id = "9812", role_name = "Studente",
     outcome = "data_error", identity = "collision",
     username = "marco.rossi.2@ubep.example",
     composed = "marco.rossi@ubep.example",
@@ -83,7 +83,7 @@ casi_giro <- list(
   )),
   collisione_ricordata = list(row = riga_giro(
     record_id = "1088", first_name = "Marco", last_name = "Rossi",
-    server = "mst01", project_id = "812", role_name = "Studente",
+    server = "mst01", project_id = "9812", role_name = "Studente",
     outcome = "data_error", identity = "collision",
     username = "marco.rossi.2@ubep.example",
     composed = "marco.rossi@ubep.example", known_to_redcap = TRUE,
@@ -93,7 +93,7 @@ casi_giro <- list(
   )),
   gruppo = list(row = riga_giro(
     record_id = "1047", first_name = "Giulia", last_name = "Ferri",
-    server = "mst01", project_id = "812", role_name = "Studente",
+    server = "mst01", project_id = "9812", role_name = "Studente",
     dag_name = "Laboratorio B", outcome = "data_error",
     outcome_detail = "DATO_DAG_INESISTENTE", outcome_before = ""
   ))
@@ -117,14 +117,14 @@ test_that("round line: applied, access granted", {
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 1012: Alessandro Bassi, mst01 progetto 812, Studente: ",
+      "- Richiesta 1012: Alessandro Bassi, mst01 progetto 9812, Studente: ",
       "accesso concesso."
     )
   )
   expect_identical(
     x$en,
     paste0(
-      "- Request 1012: Alessandro Bassi, mst01 project 812, Studente: ",
+      "- Request 1012: Alessandro Bassi, mst01 project 9812, Studente: ",
       "access granted."
     )
   )
@@ -140,14 +140,14 @@ test_that("round line: applied, account already there on a row never worked", { 
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "accesso concesso. L'account c'era gi\u00e0, quindi nessuna chiave."
     )
   )
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "access granted. The account already existed, so no key."
     )
   )
@@ -164,14 +164,14 @@ test_that("round line: existing account after an earlier creation says nothing a
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "accesso concesso."
     )
   )
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "access granted."
     )
   )
@@ -186,14 +186,14 @@ test_that("round line: existing account on a pending row says nothing about it",
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "accesso concesso."
     )
   )
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "access granted."
     )
   )
@@ -213,14 +213,14 @@ test_that("round line: a row with no earlier outcome field counts as worked", { 
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "accesso concesso."
     )
   )
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "access granted."
     )
   )
@@ -234,10 +234,10 @@ test_that("round line: an empty name leaves no stray comma in the header", {
   # test
   expect_identical(
     x$it,
-    "- Richiesta 16: edc11 progetto 43, Data entry: accesso concesso."
+    "- Richiesta 16: edc11 progetto 9043, Data entry: accesso concesso."
   )
   expect_identical(
-    x$en, "- Request 16: edc11 project 43, Data entry: access granted."
+    x$en, "- Request 16: edc11 project 9043, Data entry: access granted."
   )
 })
 
@@ -250,13 +250,13 @@ test_that("round line: an empty server leaves no double space in the header", { 
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, progetto 9043, Data entry: ",
       "accesso concesso."
     )
   )
   expect_identical(
     x$en,
-    "- Request 16: Sara Bianchi, project 43, Data entry: access granted."
+    "- Request 16: Sara Bianchi, project 9043, Data entry: access granted."
   )
 })
 
@@ -292,14 +292,14 @@ test_that("round line: applied, access removed", {
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 198: Roberto Gallo, edc11 progetto 43, Data entry: ",
+      "- Richiesta 198: Roberto Gallo, edc11 progetto 9043, Data entry: ",
       "accesso tolto."
     )
   )
   expect_identical(
     x$en,
     paste0(
-      "- Request 198: Roberto Gallo, edc11 project 43, Data entry: ",
+      "- Request 198: Roberto Gallo, edc11 project 9043, Data entry: ",
       "access removed."
     )
   )
@@ -315,14 +315,14 @@ test_that("round line: pending, account born from this row", {
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 1012: Alessandro Bassi, mst01 progetto 812, Studente: ",
+      "- Richiesta 1012: Alessandro Bassi, mst01 progetto 9812, Studente: ",
       "account creato, l'accesso arriva al prossimo giro."
     )
   )
   expect_identical(
     x$en,
     paste0(
-      "- Request 1012: Alessandro Bassi, mst01 project 812, Studente: ",
+      "- Request 1012: Alessandro Bassi, mst01 project 9812, Studente: ",
       "account created, access follows in the next round."
     )
   )
@@ -338,7 +338,7 @@ test_that("round line: pending, account born from another row", {
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 1013: Alessandro Bassi, mst01 progetto 813, Studente: ",
+      "- Richiesta 1013: Alessandro Bassi, mst01 progetto 9813, Studente: ",
       "account creato con la richiesta 1012; la chiave va al proprietario ",
       "di quella richiesta, l'accesso arriva al prossimo giro."
     )
@@ -346,7 +346,7 @@ test_that("round line: pending, account born from another row", {
   expect_identical(
     x$en,
     paste0(
-      "- Request 1013: Alessandro Bassi, mst01 project 813, Studente: ",
+      "- Request 1013: Alessandro Bassi, mst01 project 9813, Studente: ",
       "account created with request 1012; the key goes to the owner of ",
       "that request, access follows in the next round."
     )
@@ -363,7 +363,7 @@ test_that("round line: transport error the channel retries", {
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 225: Davide Ricci, edc11 progetto 43, Data entry: ",
+      "- Richiesta 225: Davide Ricci, edc11 progetto 9043, Data entry: ",
       "problema tecnico, il canale riprova da solo al prossimo giro. Se fra ",
       "un giorno \u00e8 ancora ferma, scrivi a IT."
     )
@@ -371,7 +371,7 @@ test_that("round line: transport error the channel retries", {
   expect_identical(
     x$en,
     paste0(
-      "- Request 225: Davide Ricci, edc11 project 43, Data entry: ",
+      "- Request 225: Davide Ricci, edc11 project 9043, Data entry: ",
       "technical problem, the channel tries again by itself in the next ",
       "round. If it's still stopped in a day, write to IT."
     )
@@ -388,7 +388,7 @@ test_that("round line: no owner because the author is not readable", {
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 305: Lucia Ferraro, edc11 progetto 61, Data entry: ",
+      "- Richiesta 305: Lucia Ferraro, edc11 progetto 9061, Data entry: ",
       "il registro degli eventi non dice chi \u00e8 il proprietario. Il ",
       "canale non ha fatto niente e riprova al prossimo giro."
     )
@@ -396,7 +396,7 @@ test_that("round line: no owner because the author is not readable", {
   expect_identical(
     x$en,
     paste0(
-      "- Request 305: Lucia Ferraro, edc11 project 61, Data entry: ",
+      "- Request 305: Lucia Ferraro, edc11 project 9061, Data entry: ",
       "the event log doesn't say who owns the request. The channel did ",
       "nothing and tries again in the next round."
     )
@@ -417,7 +417,7 @@ test_that("round line: deactivated account", {
     x$it,
     c(
       paste0(
-        "- Richiesta 241: Elena Conti, edc11 progetto 57, Data entry: ",
+        "- Richiesta 241: Elena Conti, edc11 progetto 9057, Data entry: ",
         "ferma, perch\u00e9 il suo account \u00e8 disattivato (di solito ",
         "perch\u00e9 la persona non \u00e8 mai entrata)."
       ),
@@ -431,7 +431,7 @@ test_that("round line: deactivated account", {
     x$en,
     c(
       paste0(
-        "- Request 241: Elena Conti, edc11 project 57, Data entry: ",
+        "- Request 241: Elena Conti, edc11 project 9057, Data entry: ",
         "stopped, because the account is deactivated (usually because the ",
         "person never signed in)."
       ),
@@ -454,7 +454,7 @@ test_that("round line: access to relay to a person without a mailbox", {
     x$it,
     c(
       paste0(
-        "- Richiesta 230: Franco Moretti, edc11 progetto 57, Data manager: ",
+        "- Richiesta 230: Franco Moretti, edc11 progetto 9057, Data manager: ",
         "accesso concesso, ma il suo account non ha una casella di posta, e ",
         "la mail di accesso non pu\u00f2 partire."
       ),
@@ -468,7 +468,7 @@ test_that("round line: access to relay to a person without a mailbox", {
     x$en,
     c(
       paste0(
-        "- Request 230: Franco Moretti, edc11 project 57, Data manager: ",
+        "- Request 230: Franco Moretti, edc11 project 9057, Data manager: ",
         "access granted, but the account has no mailbox, so the access ",
         "e-mail can't be sent."
       ),
@@ -539,7 +539,7 @@ test_that("round line: held change waiting for approval", {
     x$it,
     c(
       paste0(
-        "- Richiesta 214: Paola Neri, edc11 progetto 43, Data entry: ferma, ",
+        "- Richiesta 214: Paola Neri, edc11 progetto 9043, Data entry: ferma, ",
         "perch\u00e9 sandro.galli@ubep.example ha modificato la richiesta e ",
         "la modifica aspetta la tua approvazione."
       ),
@@ -561,7 +561,7 @@ test_that("round line: held change waiting for approval", {
     x$en,
     c(
       paste0(
-        "- Request 214: Paola Neri, edc11 project 43, Data entry: stopped, ",
+        "- Request 214: Paola Neri, edc11 project 9043, Data entry: stopped, ",
         "because sandro.galli@ubep.example changed the request and the ",
         "change is waiting for your approval."
       ),
@@ -595,7 +595,7 @@ test_that("round line: held change with no author and no seal", {
     x$it,
     c(
       paste0(
-        "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ferma, ",
+        "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ferma, ",
         "perch\u00e9 la richiesta \u00e8 stata modificata (il registro degli ",
         "eventi non dice da chi) e la modifica aspetta la tua approvazione."
       ),
@@ -629,7 +629,7 @@ test_that("round line: identity collision", {
     x$it,
     c(
       paste0(
-        "- Richiesta 1088: Marco Rossi, mst01 progetto 812, Studente: ",
+        "- Richiesta 1088: Marco Rossi, mst01 progetto 9812, Studente: ",
         "ferma, perch\u00e9 il nome utente marco.rossi@ubep.example \u00e8 ",
         "gi\u00e0 di un account con un altro nome o cognome."
       ),
@@ -652,7 +652,7 @@ test_that("round line: identity collision", {
     x$en,
     c(
       paste0(
-        "- Request 1088: Marco Rossi, mst01 project 812, Studente: ",
+        "- Request 1088: Marco Rossi, mst01 project 9812, Studente: ",
         "stopped, because the username marco.rossi@ubep.example belongs to ",
         "an account with a different first or last name."
       ),
@@ -684,7 +684,7 @@ test_that("round line: collision on a name REDCap remembers", {
     x$it,
     c(
       paste0(
-        "- Richiesta 1088: Marco Rossi, mst01 progetto 812, Studente: ",
+        "- Richiesta 1088: Marco Rossi, mst01 progetto 9812, Studente: ",
         "ferma, perch\u00e9 il nome utente marco.rossi@ubep.example \u00e8 ",
         "stato di un account che non c'\u00e8 pi\u00f9, e REDCap lo ricorda."
       ),
@@ -707,7 +707,7 @@ test_that("round line: collision on a name REDCap remembers", {
     x$en,
     c(
       paste0(
-        "- Request 1088: Marco Rossi, mst01 project 812, Studente: ",
+        "- Request 1088: Marco Rossi, mst01 project 9812, Studente: ",
         "stopped, because the username marco.rossi@ubep.example belonged to ",
         "an account that no longer exists, and REDCap remembers it."
       ),
@@ -739,7 +739,7 @@ test_that("round line: collision without the name taken still reads", {
   expect_identical(
     x$it[[1L]],
     paste0(
-      "- Richiesta 1088: Marco Rossi, mst01 progetto 812, Studente: ",
+      "- Richiesta 1088: Marco Rossi, mst01 progetto 9812, Studente: ",
       "ferma, perch\u00e9 il nome utente composto da nome e cognome \u00e8 ",
       "gi\u00e0 di un account con un altro nome o cognome."
     )
@@ -758,7 +758,7 @@ test_that("round line: group not in the project", {
     x$it,
     c(
       paste0(
-        "- Richiesta 1047: Giulia Ferri, mst01 progetto 812, Studente: ",
+        "- Richiesta 1047: Giulia Ferri, mst01 progetto 9812, Studente: ",
         "ferma, perch\u00e9 il gruppo \"Laboratorio B\" non c'\u00e8 nel ",
         "progetto."
       ),
@@ -773,7 +773,7 @@ test_that("round line: group not in the project", {
     x$en,
     c(
       paste0(
-        "- Request 1047: Giulia Ferri, mst01 project 812, Studente: ",
+        "- Request 1047: Giulia Ferri, mst01 project 9812, Studente: ",
         "stopped, because the group \"Laboratorio B\" is not in the project."
       ),
       paste0(
@@ -796,7 +796,7 @@ test_that("round line: an outcome the package never writes asks for a reply", { 
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "il canale non sa dire com'\u00e8 andata: rispondi a questa mail ",
       "indicando la richiesta 16, e IT controlla."
     )
@@ -804,7 +804,7 @@ test_that("round line: an outcome the package never writes asks for a reply", { 
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "the channel can't tell how it went: reply to this e-mail and mention ",
       "request 16, and IT checks."
     )
@@ -820,7 +820,7 @@ test_that("round line: the order key is server, project, last, first name", {
   expect_identical(
     x$order,
     list(
-      server = "mst01", project_id = 812L,
+      server = "mst01", project_id = 9812L,
       last_name = "Bassi", first_name = "Alessandro"
     )
   )
@@ -995,7 +995,7 @@ test_that("round line: a row handed over tells the new owner", {
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "accesso concesso. Da ora la richiesta \u00e8 tua: le modifiche di ",
       "altri referenti aspettano la tua approvazione, oppure quella di IT."
     )
@@ -1003,7 +1003,7 @@ test_that("round line: a row handed over tells the new owner", {
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "access granted. From now on the request is yours: changes by other ",
       "referents wait for your approval, or IT's."
     )
@@ -1026,7 +1026,7 @@ test_that("round line: a pending row with no birth in the round waits", {
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "in attesa: il canale la riprende al prossimo giro. Se fra un giorno ",
       "\u00e8 ancora in attesa, scrivi a IT."
     )
@@ -1034,7 +1034,7 @@ test_that("round line: a pending row with no birth in the round waits", {
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "waiting: the channel takes it up again in the next round. If it's ",
       "still waiting in a day, write to IT."
     )
@@ -1174,7 +1174,7 @@ test_that("round line: a changed pair says what it asks and how it was", {
   expect_identical(
     x$it[[1L]],
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc12 progetto 43, Data entry: ferma, ",
+      "- Richiesta 16: Sara Bianchi, edc12 progetto 9043, Data entry: ferma, ",
       "perch\u00e9 la richiesta, gi\u00e0 eseguita, ora chiede un'altra ",
       "istanza, e una richiesta eseguita non cambia istanza, progetto o ",
       "persona."
@@ -1426,7 +1426,7 @@ test_that("round line: an account changed on Entra that IT checks is in progress
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "su Entra il suo account non corrisponde pi\u00f9 a quello a cui il ",
       "canale aveva dato l'accesso (rinominato, cancellato, o con un altro ",
       "nome o cognome): IT verifica l'account, e fino ad allora la ",
@@ -1436,7 +1436,7 @@ test_that("round line: an account changed on Entra that IT checks is in progress
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "on Entra the account no longer matches the one the channel had given ",
       "the access to (renamed, deleted, or with another first or last ",
       "name): IT is checking the account, and the request stays stopped ",
@@ -1669,7 +1669,7 @@ test_that("round line: a round stopped on the day turning says the channel did n
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "la data di Roma \u00e8 cambiata mentre il giro girava: il canale non ",
       "ha fatto niente, e il giro dopo giudica la richiesta sul suo giorno."
     )
@@ -1677,7 +1677,7 @@ test_that("round line: a round stopped on the day turning says the channel did n
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "the date in Rome changed while the round was running: the channel ",
       "did nothing, and the next round judges the request on its own day."
     )
@@ -1705,7 +1705,7 @@ test_that("round line: a simulated row is in progress", {
   expect_identical(
     x$it,
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
       "giro di prova: il canale non ha scritto niente, e la richiesta si ",
       "esegue in un giro vero."
     )
@@ -1713,7 +1713,7 @@ test_that("round line: a simulated row is in progress", {
   expect_identical(
     x$en,
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: ",
       "trial round: the channel wrote nothing, and the request is carried ",
       "out in a real round."
     )
@@ -1810,7 +1810,7 @@ test_that("round line: only an existing account on a row never worked says no ke
     expect_identical(
       x$it,
       paste0(
-        "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+        "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
         "accesso concesso."
       ),
       label = identita
@@ -1990,7 +1990,7 @@ test_that("round message: one request done is the first draft", {
       "FATTO (1)",
       "",
       paste0(
-        "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+        "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
         "accesso concesso. L'account c'era gi\u00e0, quindi nessuna chiave."
       ),
       "",
@@ -2001,7 +2001,7 @@ test_that("round message: one request done is the first draft", {
       "DONE (1)",
       "",
       paste0(
-        "- Request 16: Sara Bianchi, edc11 project 43, Data entry: access ",
+        "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: access ",
         "granted. The account already existed, so no key."
       ),
       "",
@@ -2059,7 +2059,7 @@ test_that("round message: the edge cases are the fourth draft", {
       "SERVE UN TUO INTERVENTO (3)",
       "",
       paste0(
-        "- Richiesta 214: Paola Neri, edc11 progetto 43, Data entry: ferma, ",
+        "- Richiesta 214: Paola Neri, edc11 progetto 9043, Data entry: ferma, ",
         "perch\u00e9 sandro.galli@ubep.example ha modificato la richiesta e ",
         "la modifica aspetta la tua approvazione."
       ),
@@ -2079,7 +2079,7 @@ test_that("round message: the edge cases are the fourth draft", {
       # The draft says "perch\u00e9 non \u00e8 mai entrata"; the line of the
       # row says "la persona" (no gender), so the mail does.
       paste0(
-        "- Richiesta 241: Elena Conti, edc11 progetto 57, Data entry: ",
+        "- Richiesta 241: Elena Conti, edc11 progetto 9057, Data entry: ",
         "ferma, perch\u00e9 il suo account \u00e8 disattivato (di solito ",
         "perch\u00e9 la persona non \u00e8 mai entrata)."
       ),
@@ -2089,7 +2089,7 @@ test_that("round message: the edge cases are the fourth draft", {
       ),
       "",
       paste0(
-        "- Richiesta 230: Franco Moretti, edc11 progetto 57, Data manager: ",
+        "- Richiesta 230: Franco Moretti, edc11 progetto 9057, Data manager: ",
         "accesso concesso, ma il suo account non ha una casella di posta, e ",
         "la mail di accesso non pu\u00f2 partire."
       ),
@@ -2102,7 +2102,7 @@ test_that("round message: the edge cases are the fourth draft", {
       "Non serve fare niente: il canale va avanti da solo.",
       "",
       paste0(
-        "- Richiesta 225: Davide Ricci, edc11 progetto 43, Data entry: ",
+        "- Richiesta 225: Davide Ricci, edc11 progetto 9043, Data entry: ",
         "problema tecnico, il canale riprova da solo al prossimo giro. Se ",
         "fra un giorno \u00e8 ancora ferma, scrivi a IT."
       ),
@@ -2110,7 +2110,7 @@ test_that("round message: the edge cases are the fourth draft", {
       "FATTO (1)",
       "",
       paste0(
-        "- Richiesta 198: Roberto Gallo, edc11 progetto 43, Data entry: ",
+        "- Richiesta 198: Roberto Gallo, edc11 progetto 9043, Data entry: ",
         "accesso tolto."
       ),
       "",
@@ -2121,7 +2121,7 @@ test_that("round message: the edge cases are the fourth draft", {
       "ACTION NEEDED (3)",
       "",
       paste0(
-        "- Request 214: Paola Neri, edc11 project 43, Data entry: stopped, ",
+        "- Request 214: Paola Neri, edc11 project 9043, Data entry: stopped, ",
         "because sandro.galli@ubep.example changed the request and the ",
         "change is waiting for your approval."
       ),
@@ -2139,7 +2139,7 @@ test_that("round message: the edge cases are the fourth draft", {
       ),
       "",
       paste0(
-        "- Request 241: Elena Conti, edc11 project 57, Data entry: stopped, ",
+        "- Request 241: Elena Conti, edc11 project 9057, Data entry: stopped, ",
         "because the account is deactivated (usually because the person ",
         "never signed in)."
       ),
@@ -2149,7 +2149,7 @@ test_that("round message: the edge cases are the fourth draft", {
       ),
       "",
       paste0(
-        "- Request 230: Franco Moretti, edc11 project 57, Data manager: ",
+        "- Request 230: Franco Moretti, edc11 project 9057, Data manager: ",
         "access granted, but the account has no mailbox, so the access ",
         "e-mail can't be sent."
       ),
@@ -2162,7 +2162,7 @@ test_that("round message: the edge cases are the fourth draft", {
       "Nothing to do: the channel carries on by itself.",
       "",
       paste0(
-        "- Request 225: Davide Ricci, edc11 project 43, Data entry: ",
+        "- Request 225: Davide Ricci, edc11 project 9043, Data entry: ",
         "technical problem, the channel tries again by itself in the next ",
         "round. If it's still stopped in a day, write to IT."
       ),
@@ -2170,7 +2170,7 @@ test_that("round message: the edge cases are the fourth draft", {
       "DONE (1)",
       "",
       paste0(
-        "- Request 198: Roberto Gallo, edc11 project 43, Data entry: ",
+        "- Request 198: Roberto Gallo, edc11 project 9043, Data entry: ",
         "access removed."
       ),
       "",
@@ -2197,7 +2197,7 @@ test_that("round message: no owner is the fifth draft", {
   # eval
   seconda <- mail_round_line(riga_giro(
     record_id = "306", first_name = "Matteo", last_name = "Greco",
-    project_id = "61", owner = "", outcome = "transport_error",
+    project_id = "9061", owner = "", outcome = "transport_error",
     outcome_detail = "TRASPORTO_AUTORE_NON_LEGGIBILE", outcome_before = ""
   ))
   x <- mail_round_message(
@@ -2237,12 +2237,12 @@ test_that("round message: no owner is the fifth draft", {
       "Non serve fare niente: il canale va avanti da solo.",
       "",
       paste0(
-        "- Richiesta 305: Lucia Ferraro, edc11 progetto 61, Data entry: il ",
+        "- Richiesta 305: Lucia Ferraro, edc11 progetto 9061, Data entry: il ",
         "registro degli eventi non dice chi \u00e8 il proprietario. Il ",
         "canale non ha fatto niente e riprova al prossimo giro."
       ),
       paste0(
-        "- Richiesta 306: Matteo Greco, edc11 progetto 61, Data entry: il ",
+        "- Richiesta 306: Matteo Greco, edc11 progetto 9061, Data entry: il ",
         "registro degli eventi non dice chi \u00e8 il proprietario. Il ",
         "canale non ha fatto niente e riprova al prossimo giro."
       ),
@@ -2255,12 +2255,12 @@ test_that("round message: no owner is the fifth draft", {
       "Nothing to do: the channel carries on by itself.",
       "",
       paste0(
-        "- Request 305: Lucia Ferraro, edc11 project 61, Data entry: the ",
+        "- Request 305: Lucia Ferraro, edc11 project 9061, Data entry: the ",
         "event log doesn't say who owns the request. The channel did ",
         "nothing and tries again in the next round."
       ),
       paste0(
-        "- Request 306: Matteo Greco, edc11 project 61, Data entry: the ",
+        "- Request 306: Matteo Greco, edc11 project 9061, Data entry: the ",
         "event log doesn't say who owns the request. The channel did ",
         "nothing and tries again in the next round."
       ),
@@ -2473,7 +2473,7 @@ test_that("round message: the forms of the mail to IT with no owner", {
 })
 
 
-test_that("round message: project 57 sorts before 812", {
+test_that("round message: project 9057 sorts before 9812", {
   # eval: same server, so the project, as a number, decides; then the last
   # name and the first name, whatever the case
   riga <- function(id, project, last, first) {
@@ -2484,10 +2484,10 @@ test_that("round message: project 57 sorts before 812", {
   }
   x <- mail_round_message(
     list(
-      riga("1", "812", "Bianchi", "Sara"),
-      riga("2", "57", "rossi", "Anna"),
-      riga("3", "57", "Rossi", "Aldo"),
-      riga("4", "57", "Bianchi", "Zeno")
+      riga("1", "9812", "Bianchi", "Sara"),
+      riga("2", "9057", "rossi", "Anna"),
+      riga("3", "9057", "Rossi", "Aldo"),
+      riga("4", "9057", "Bianchi", "Zeno")
     ),
     at = "2026-12-19 12:00"
   )

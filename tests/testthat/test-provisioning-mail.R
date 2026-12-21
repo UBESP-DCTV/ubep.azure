@@ -356,7 +356,7 @@ riga_della_bozza <- function(...) {
   utils::modifyList(
     riga_di_prova(
       first_name = "Anna", last_name = "Marini", server = "edc11",
-      project_id = "43", role_name = "Data entry", expiration = "2027-06-30",
+      project_id = "9043", role_name = "Data entry", expiration = "2027-06-30",
       owner = "giorgio.lunardi@ubep.example"
     ),
     list(...)
@@ -589,8 +589,8 @@ test_that("access is the ninth draft", {
   expect_identical(
     detto[["subject"]],
     paste0(
-      "[REDCap] Hai accesso al progetto 43 su edc11 // You have access to ",
-      "project 43 on edc11"
+      "[REDCap] Hai accesso al progetto 9043 su edc11 // You have access to ",
+      "project 9043 on edc11"
     )
   )
   expect_identical(
@@ -598,7 +598,7 @@ test_that("access is the ninth draft", {
     paste(c(
       "Ciao Anna // Hi Anna (English below)",
       "",
-      "Ora hai accesso in REDCap al progetto 43 su edc11.",
+      "Ora hai accesso in REDCap al progetto 9043 su edc11.",
       "",
       "REDCap si apre da: https://edc11.ubep.example/",
       "Ruolo: Data entry",
@@ -614,7 +614,7 @@ test_that("access is the ninth draft", {
       "=== ENGLISH START ===",
       "",
       "",
-      "You now have access in REDCap to project 43 on edc11.",
+      "You now have access in REDCap to project 9043 on edc11.",
       "",
       "REDCap opens at: https://edc11.ubep.example/",
       "Role: Data entry",
@@ -3140,7 +3140,7 @@ bozza_1 <- paste(
     "FATTO (1)",
     "",
     paste0(
-      "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: accesso ",
+      "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: accesso ",
       "concesso. L'account c'era gi\u00e0, quindi nessuna chiave."
     ),
     "",
@@ -3151,7 +3151,7 @@ bozza_1 <- paste(
     "DONE (1)",
     "",
     paste0(
-      "- Request 16: Sara Bianchi, edc11 project 43, Data entry: access ",
+      "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: access ",
       "granted. The account already existed, so no key."
     ),
     "",
@@ -3172,12 +3172,12 @@ bozza_1 <- paste(
 
 corpo_it_1 <- paste0(
   "FATTO (1)\n\n",
-  "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: accesso ",
+  "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: accesso ",
   "concesso. L'account c'era gi\u00e0, quindi nessuna chiave."
 )
 corpo_en_1 <- paste0(
   "DONE (1)\n\n",
-  "- Request 16: Sara Bianchi, edc11 project 43, Data entry: access ",
+  "- Request 16: Sara Bianchi, edc11 project 9043, Data entry: access ",
   "granted. The account already existed, so no key."
 )
 
@@ -3326,7 +3326,7 @@ registro_di_molti <- function(n, owner = "referente.uno@ubep.example",
                               outcome = "", inizio = 1001L) {
   ids <- seq.int(inizio, length.out = n)
   data.frame(
-    record_id = as.character(ids), server = "edc10", project_id = "29",
+    record_id = as.character(ids), server = "edc10", project_id = "9029",
     username = "", first_name = sprintf("Nome%03d", ids),
     last_name = sprintf("Cognome%03d", ids),
     contact_email = sprintf("persona.%03d@example.org", ids),
