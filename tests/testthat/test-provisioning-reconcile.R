@@ -2401,7 +2401,7 @@ test_that("il messaggio nomina l'identita' che questo giro ha stabilito", {
     istanza_che_scrive(),
     dry_run = FALSE,
     mailer = function(to, cc, subject, body, attachments = NULL) {
-      # The outcome message, not the access message the grant also sends.
+      # The mail of the round, not the access message the grant also sends.
       if (!e_di_accesso(subject)) {
         corpo <<- body # nolint: assignment_linter.
       }

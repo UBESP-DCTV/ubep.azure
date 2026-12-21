@@ -134,7 +134,7 @@ test_that("a disabled account is not admitted, and the request goes to IT", {
   # Nothing the referent can correct in the register: the account has to be
   # reactivated, and only IT does that. A `TRASPORTO_` code keeps the row in
   # the queue, so it comes back by itself once the account is enabled, and
-  # the outcome message goes with IT in copy.
+  # the mail of the round goes with IT in copy.
   expect_false(identity_actionable("disabled"))
   expect_equal(codes, "TRASPORTO_ACCOUNT_DISATTIVATO")
   expect_equal(round_outcome_kind(codes, dry_run = FALSE), "transport_error")

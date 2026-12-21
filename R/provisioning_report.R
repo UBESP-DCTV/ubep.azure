@@ -1748,7 +1748,7 @@ report_activated_lines <- function(rows) {
 #' used replaces the key, and the deactivation comes after (D-31, sentence
 #' decided on 2026-12-02); when that day is already past, that the key
 #' handed over may no longer be valid and that a new one is asked for by
-#' replying to the mail of the key, which is what the D-31 rule has for an
+#' replying to the mail of the keys, which is what the D-31 rule has for an
 #' expired key; without a `limite`, only that the person never entered the
 #' server, since the dates on Entra no longer tell whether they use the
 #' account. An entry read from Entra, because the server did not answer, says
@@ -1829,7 +1829,7 @@ report_people_lines <- function(people, period, to_it = 0L) {
             "     Non e' mai entrata con l'account UBEP: la data per il ",
             "primo accesso (", limit, ") e' passata e la chiave consegnata ",
             "puo' non valere piu'. Per averne una nuova, rispondi alla mail ",
-            "della chiave."
+            "delle chiavi."
           )
         } else if (nzchar(limit)) {
           paste0(
@@ -1866,7 +1866,7 @@ report_people_lines <- function(people, period, to_it = 0L) {
             "     Has never signed in with the UBEP account: the date for ",
             "the first sign-in (", limit, ") has passed and the key that was ",
             "handed over may no longer be valid. To get a new one, reply to ",
-            "the mail of the key."
+            "the keys e-mail."
           )
         } else if (nzchar(limit)) {
           paste0(
