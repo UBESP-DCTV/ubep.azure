@@ -106,8 +106,9 @@ accesses to relay that \code{changed} does not hold.
 \item \strong{One mail of the keys per owner} (\code{mail_keys_message()}), with the
 keys of all the accounts born in the round from the owner's rows,
 nobody in copy, not even IT. The owner is grouped as for the mail of
-the round, and the mail goes to the spelling of the owner's first birth
-in \code{born}, which may differ from the one the mail of the round went to.
+the round, and the mail goes to the spelling of the owner's first valid
+birth in \code{born} (one with a key, a user name and a row), which may
+differ from the one the mail of the round went to.
 A key whose row has no owner goes nowhere.
 \item \strong{The access message}, one per right granted, to the person
 (\code{mail_access_message()}), nobody in copy.

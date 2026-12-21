@@ -1393,8 +1393,9 @@ mail_redirect_note <- function(body, to, cc) {
 #' 3. **One mail of the keys per owner** (`mail_keys_message()`), with the
 #'    keys of all the accounts born in the round from the owner's rows,
 #'    nobody in copy, not even IT. The owner is grouped as for the mail of
-#'    the round, and the mail goes to the spelling of the owner's first birth
-#'    in `born`, which may differ from the one the mail of the round went to.
+#'    the round, and the mail goes to the spelling of the owner's first valid
+#'    birth in `born` (one with a key, a user name and a row), which may
+#'    differ from the one the mail of the round went to.
 #'    A key whose row has no owner goes nowhere.
 #' 4. **The access message**, one per right granted, to the person
 #'    (`mail_access_message()`), nobody in copy.
