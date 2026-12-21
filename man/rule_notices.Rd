@@ -51,7 +51,7 @@ the calendar of Rome, with its key still the one of the creation (the
 two dates within \code{report_tolerance()}: a key reset by IT has its own
 date, which IT writes to the referent) and no first visit on any server
 that was read. The date said is \code{mail_first_signin_deadline()}, the one
-of the mail with the key. An account the rule has just reset is not
+of the mail of the keys. An account the rule has just reset is not
 warned.
 }
 

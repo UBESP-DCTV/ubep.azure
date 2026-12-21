@@ -790,6 +790,17 @@ test_that("il preavviso parte a 45 giorni, non a 44 ne' a 59", {
     fixed = TRUE
   )
   expect_false(grepl("[^ -~\n]", a45[[1L]][["body"]]))
+  # Italian first, English between the markers, as every message of the
+  # channel.
+  righe <- strsplit(a45[[1L]][["body"]], "\n", fixed = TRUE)[[1L]]
+  inizio <- which(righe == "=== ENGLISH START ===")
+  fine <- which(righe == "=== ENGLISH END ===")
+  expect_length(inizio, 1L)
+  expect_length(fine, 1L)
+  italiano <- grep("entro il 2026-12-14", righe, fixed = TRUE)
+  inglese <- grep("by 2026-12-14", righe, fixed = TRUE)
+  expect_true(italiano < inizio)
+  expect_true(inizio < inglese && inglese < fine)
 })
 
 

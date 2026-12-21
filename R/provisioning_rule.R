@@ -526,7 +526,7 @@ rule_entered <- function(servers, upn) {
 #'   two dates within `report_tolerance()`: a key reset by IT has its own
 #'   date, which IT writes to the referent) and no first visit on any server
 #'   that was read. The date said is `mail_first_signin_deadline()`, the one
-#'   of the mail with the key. An account the rule has just reset is not
+#'   of the mail of the keys. An account the rule has just reset is not
 #'   warned.
 #'
 #' A notice goes only to a referent the directory says is active (enabled),
@@ -684,7 +684,7 @@ rule_notices <- function(resets, register, directory, servers = list(),
 #'
 #' The texts of the design of 2026-11-30, in Italian and then in English in
 #' the same body, as every other message of the channel. The rule is never
-#' described beyond what the mail with the key already says: the key is
+#' described beyond what the mail of the keys already says: the key is
 #' valid for at least 60 days from the creation or from the last reset.
 #'
 #' @param notice One element of what `rule_notices()` answered.
@@ -725,9 +725,7 @@ rule_message <- function(notice) {
         "no longer works: reply to this e-mail for a new one."
       )
     )
-    subject <- paste0(
-      "[REDCap] Primo accesso in scadenza // First sign-in due soon"
-    )
+    subject <- "[REDCap] Primo accesso in scadenza // First sign-in due soon"
   } else {
     off <- people[["disattivato"]]
     it <- c(
