@@ -3315,14 +3315,12 @@ test_that("an accented subject and body reach the payload as UTF-8", {
     )
   )
 
-  # The mock sees the request before httr2 serialises the body, so the JSON is
-  # rendered here the way httr2 renders it: `jsonlite::toJSON()` with the
-  # params the request carries. What is checked is what goes into it.
-  json <- do.call(
-    jsonlite::toJSON,
-    c(list(catturata[["body"]][["data"]]), catturata[["body"]][["params"]])
-  )
-  byte <- charToRaw(enc2utf8(as.character(json)))
+  # The mock sees the request before httr2 serialises the body: the dry run
+  # serialises it as a send does and hands back the bytes that would leave,
+  # so the test reads them and does not render the JSON on its own.
+  byte <- httr2::req_dry_run(catturata, quiet = TRUE)[["body"]]
+  json <- rawToChar(byte)
+  Encoding(json) <- "UTF-8"
 
   # test
   expect_true(detto[["ok"]])
@@ -3333,8 +3331,9 @@ test_that("an accented subject and body reach the payload as UTF-8", {
   expect_true(any(
     byte[-length(byte)] == as.raw(0xc3) & byte[-1L] == as.raw(0xa8)
   ))
-  expect_false(grepl("\\u00e8", as.character(json), fixed = TRUE))
-  expect_false(grepl("L'account ? pronto", as.character(json), fixed = TRUE))
+  expect_false(grepl("\\u00e8", json, fixed = TRUE))
+  expect_false(grepl("L'account ? pronto", json, fixed = TRUE))
+  expect_match(json, "L'account \u00e8 pronto", fixed = TRUE)
 })
 
 
