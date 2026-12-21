@@ -65,8 +65,8 @@ fail after the account was born, and with it the key.}
 
 \item{redirect_to}{One address replacing every recipient, for a field test.}
 
-\item{copy_to}{Address in copy, on the outcome message only; and the one
-address the outcome goes to when the row has no established owner.}
+\item{copy_to}{Address in copy on the mails of the round, and the one
+address the mail of the rows with no established owner goes to.}
 
 \item{reply_to}{Kept for the caller's symmetry with \code{mail_send()}; the
 mailer closure is what carries it to the transport.}

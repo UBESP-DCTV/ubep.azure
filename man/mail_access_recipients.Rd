@@ -33,9 +33,9 @@ by \code{identified}: to both in one message when both are there, the same
 address once.
 }
 \details{
-Nothing when neither is: the caller then sends the message to the
-referent, who tells the person (\code{mail_access_message()}). Never the UPN
-alone, for the reason above.
+Nothing when neither is: the caller then puts the access in the mail of
+the round of the row's owner, who tells the person (\code{mail_round()}).
+Never the UPN alone, for the reason above.
 
 A row that does not carry the two fields is another case, and not the
 same as one that carries them empty: the round did not say where the

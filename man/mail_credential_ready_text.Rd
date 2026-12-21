@@ -25,7 +25,7 @@ delimiters included.
 \description{
 Proposed by the coordinator of the referents on 2026-11-19 and decided the
 same day: with written steps for the first sign-in many people get in who
-would not with the welcome alone, so the message with the key brings them
+would not with the welcome alone, so the mail of the keys brings them
 ready, one text per language, for the referent to copy. It carries the
 person's first name, the key, the date of the first sign-in and the steps,
 and nothing of the context: no instance address, no project, no username.

@@ -4,16 +4,13 @@
 \alias{mail_access_message}
 \title{Tell a person they now have access to a project}
 \usage{
-mail_access_message(row, url = NULL, relay = NULL)
+mail_access_message(row, url = NULL)
 }
 \arguments{
 \item{row}{One register row as a list.}
 
 \item{url}{The address the row's instance opens at, from
 \code{mail_instance_url()}; \code{NULL}, \code{NA} or empty leaves the line out.}
-
-\item{relay}{\code{NULL} for the message to the person; \code{"referent"} or \code{"it"}
-for the one that goes to whoever has to tell them.}
 }
 \value{
 A list with \code{subject} and \code{body}.
@@ -22,8 +19,8 @@ A list with \code{subject} and \code{body}.
 The second message of a creation, and the one that carries the context the
 welcome leaves out on purpose: which project, on which instance, with which
 role and group, until when. It carries no secret and no way in, so it can
-say all of it. The key travels in \code{mail_credential_message()}, which says
-none of this.
+say all of it. The key travels to the owner in the mail of the keys
+(\code{mail_keys_message()}), which says none of this.
 }
 \details{
 The last day is the register's \code{expiration}, the day the request wrote, and
@@ -37,21 +34,18 @@ The project is named by its number and not by its title. The title is
 written by whoever builds the project, the register does not hold it, and
 fetching it would add a call to REDCap to a message whose job is to leave.
 
-The message to the person (\code{relay = NULL}) is the ninth approved draft of
-the 0.32.0 thread, in the bilingual form of \code{mail_frame()}: the subject is
-\verb{[REDCap] Hai accesso al progetto <project> su <server> // You have access to project <project> on <server>}, which already says all that a TL;DR
-would, so it has none. It names the owner as who requested the access and
-answers for the project; without one it describes them ("il referente che
-ha chiesto il tuo accesso"), so a missing owner costs no message. A
-\verb{Gruppo:} line goes under the role when the request has a group.
+The message is the ninth approved draft of the 0.32.0 thread, in the
+bilingual form of \code{mail_frame()}: the subject is \verb{[REDCap] Hai accesso al progetto <project> su <server> // You have access to project <project> on <server>}, which already says all that a TL;DR would, so it has none. It
+names the owner as who requested the access and answers for the project;
+without one it describes them ("il referente che ha chiesto il tuo
+accesso"), so a missing owner costs no message. A \verb{Gruppo:} line goes
+under the role when the request has a group, the address line only when
+there is an address. When the request has no last day the line says that
+the access does not expire, as it always did.
 
 A person whose account has neither a mailbox nor an external address
-(\code{mail_access_recipients()}) cannot be written to, and the message goes to
-somebody who can tell them: the referent, or IT when the row has no owner.
-\code{relay} says which, and puts on top of each language a line naming the
-person and asking the reader to tell them; the message below it is the one
-the person would have received, in the form it had before the bilingual
-one, with its old subject. The relay goes away in the same release (the
-per-round mail to the owner takes it over), and so does that form.
+(\code{mail_access_recipients()}) gets no message: \code{mail_round()} puts the
+access in the mail of the round of the row's owner instead, for them to
+tell the person (\code{mail_round_line()} with \code{relay}).
 }
 \keyword{internal}
