@@ -1655,6 +1655,130 @@ test_that("round line: only an outcome the package never writes takes the last-r
 })
 
 
+# Ported from the tests of `mail_outcome_message()`, on the cases the tests
+# above do not pin yet.
+test_that("round line: the seal of the register marks a collision as carried out, unless the round says otherwise", { # nolint: line_length_linter.
+  # eval
+  collisione <- casi_giro[["collisione"]][["row"]]
+  riga <- function(...) {
+    mail_round_line(utils::modifyList(collisione, list(...)))
+  }
+  dal_campo <- riga(applied_seal = "a1b2c3d4e5f6")
+  dal_campo_altrui <- riga(applied_seal = "a1b2c3d4e5f6", seal_carried = "")
+  ricordata <- riga(known_to_redcap = TRUE, seal_carried = "a1b2c3d4e5f6")
+
+  # test
+  # The seal the round believes comes as `seal_carried`; the field of the
+  # register stands only when the round did not say.
+  expect_match(
+    testo_it(dal_campo), "la richiesta \u00e8 gi\u00e0 stata eseguita",
+    fixed = TRUE
+  )
+  expect_no_match(testo_it(dal_campo), "Another person", fixed = TRUE)
+  expect_match(testo_it(dal_campo_altrui), "Another person", fixed = TRUE)
+  expect_match(
+    testo_it(dal_campo_altrui), "      marco.rossi.2@ubep.example",
+    fixed = TRUE
+  )
+  # A name REDCap remembers, on a row carried out, is still a row for IT.
+  expect_match(
+    testo_it(ricordata), "la richiesta \u00e8 gi\u00e0 stata eseguita",
+    fixed = TRUE
+  )
+  expect_no_match(testo_it(ricordata), "REDCap lo ricorda", fixed = TRUE)
+  expect_no_match(testo_it(ricordata), "ncolla", fixed = TRUE)
+})
+
+
+test_that("round line: a collision code with no proposal falls back on the row's username", { # nolint: line_length_linter.
+  # eval
+  collisione <- casi_giro[["collisione"]][["row"]]
+  collisione[["composed"]] <- NULL
+  collisione[["outcome_detail"]] <- "DATO_IDENTITA_IN_COLLISIONE"
+  x <- mail_round_line(collisione)
+  su_entra <- mail_round_line(utils::modifyList(
+    casi_giro[["collisione"]][["row"]], list(known_to_redcap = FALSE)
+  ))
+
+  # test
+  expect_match(
+    x$it[[1L]], "il nome utente composto da nome e cognome \u00e8 gi\u00e0",
+    fixed = TRUE
+  )
+  expect_identical(x$it[[4L]], "      marco.rossi.2@ubep.example")
+  expect_identical(su_entra$it, riga_del_caso("collisione")$it)
+})
+
+
+test_that("round line: only an existing account on a row never worked says no key comes", { # nolint: line_length_linter.
+  for (identita in c(
+    "created", "collision", "ambiguous", "disabled", "absent", "", NA
+  )) {
+    # eval
+    x <- mail_round_line(riga_giro(identity = identita, outcome_before = ""))
+
+    # test
+    # `created` is "absent at the previous run, found now": the line does not
+    # say the channel made it, nor that a key left.
+    expect_identical(
+      x$it,
+      paste0(
+        "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+        "accesso concesso."
+      ),
+      label = identita
+    )
+  }
+  codici <- c(
+    "TRASPORTO_IDENTITA_CAMBIATA", "TRASPORTO_NOME_RIASSEGNATO",
+    "TRASPORTO_ACCOUNT_RINOMINATO", "TRASPORTO_ACCOUNT_DIVERSO"
+  )
+  for (codice in codici) {
+    # eval
+    x <- mail_round_line(riga_trasporto(
+      codice, identity = "existing", outcome_before = ""
+    ))
+
+    # test
+    # The account under the name changed: none of this clears by itself,
+    # and the line says nothing about whose account it is.
+    expect_no_match(testo_it(x), "c'era gi\u00e0", fixed = TRUE, label = codice)
+    expect_no_match(testo_it(x), "riprova", fixed = TRUE, label = codice)
+    expect_no_match(testo_en(x), "tries again", fixed = TRUE, label = codice)
+    expect_no_match(testo_it(x), "da sol", fixed = TRUE, label = codice)
+  }
+})
+
+
+test_that("round line: only a held row talks of seals", {
+  for (nome in setdiff(names(casi_altri), "trattenuta_riaperta")) {
+    # eval
+    caso <- casi_altri[[nome]][["row"]]
+    caso[["seal_now"]] <- "a1b2c3d4e5f6"
+    x <- mail_round_line(caso)
+
+    # test
+    expect_no_match(testo_it(x), "sigillo", fixed = TRUE, label = nome)
+    expect_no_match(testo_en(x), "seal", fixed = TRUE, label = nome)
+    expect_no_match(testo_it(x), "a1b2c3d4e5f6", fixed = TRUE, label = nome)
+  }
+})
+
+
+test_that("round line: no line carries a sign-in key", {
+  for (esito in outcome_vocabulary()) {
+    # eval
+    x <- mail_round_line(riga_di_prova(outcome = esito))
+
+    # test
+    expect_no_match(
+      paste(c(x$it, x$en), collapse = "\n"), finti[["parola"]],
+      fixed = TRUE, label = esito
+    )
+  }
+})
+
+
 # Every case, the fallbacks of task 2 included, with their arguments.
 righe_tutte <- function() {
   c(
