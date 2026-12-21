@@ -1770,7 +1770,9 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
 #' with ways in must not also hold what makes them spendable. The date is not
 #' that context: it says until when a key is any use.
 #'
-#' The people are sorted by last name and first name, whatever the case. Up to
+#' The people are sorted by last name and first name, whatever the case, and
+#' namesakes by username. A person with neither name is named by the
+#' username. Up to
 #' three, the mail holds a ready text already compiled for each of them, under
 #' a line with their name and username. From four on it holds the ready text
 #' once, with `<<NOME>>` and `<<CHIAVE>>` (in English `<<NAME>>` and `<<KEY>>`)
@@ -1788,7 +1790,8 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
 #'
 #' @param keys A data frame with one row per person and the columns
 #'   `first_name`, `last_name`, `upn`, `credential` and `deadline`, the last
-#'   one a character `"YYYY-MM-DD"`, or `""` (or `NA`) when it is not known.
+#'   one a character `"YYYY-MM-DD"`, or `""` (or `NA`) when it is not known;
+#'   a value that is not a real day in that form counts as not known.
 #'   Other columns are ignored and never reach the mail.
 #' @param at The time of the round, UTC, `"%Y-%m-%d %H:%M"`; `NULL`, `NA` or
 #'   unparseable leaves the round clause out.
@@ -1822,15 +1825,27 @@ mail_keys_message <- function(keys, at = NULL) {
     nome(keys[["last_name"]]), mail_said_or, character(1L), absent = "",
     USE.NAMES = FALSE
   )
-  ordine <- order(tolower(cognomi), tolower(nomi_propri), method = "radix")
+  # The username breaks the tie between namesakes, so the order does not
+  # depend on the order of the births.
+  ordine <- order(
+    tolower(cognomi), tolower(nomi_propri), keys[["upn"]], method = "radix"
+  )
 
   # The name as the list shows it, whitespace collapsed; the username when
   # the row has no name at all.
   esteso <- trimws(gsub("[[:space:]]+", " ", paste(nomi_propri, cognomi)))
   esteso <- ifelse(nzchar(esteso), esteso, keys[["upn"]])
+  # Only a real day written `YYYY-MM-DD` is a date the mail says: `min()`
+  # compares the dates as text, and one in another form would pick the
+  # wrong nearest one. Anything else counts as a date not known.
   scadenze <- vapply(
     keys[["deadline"]],
-    function(d) if (mail_has_deadline(d)) d else "",
+    function(d) {
+      valida <- mail_has_deadline(d) &&
+        grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", d) &&
+        !is.na(as.Date(d, format = "%Y-%m-%d"))
+      if (valida) d else ""
+    },
     character(1L), USE.NAMES = FALSE
   )
   c_e_data <- any(nzchar(scadenze))

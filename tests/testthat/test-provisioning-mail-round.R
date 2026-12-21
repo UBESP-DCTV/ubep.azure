@@ -3079,6 +3079,18 @@ bozza_pronto <- function(lingua, nome, chiave, data) {
   gsub("@DATA@", data, testo, fixed = TRUE)
 }
 
+# The characters of a body outside ASCII that are not one of the six accented
+# letters of the Italian text: a dash U+2013 or U+2014, a typographic quote or
+# a letter come out wrong would show up here.
+fuori_dalle_lettere <- function(corpo) {
+  lettere <- strsplit(corpo, "")[[1L]]
+  fuori <- lettere[utf8ToInt(paste(lettere, collapse = "")) > 127L]
+  unique(setdiff(
+    fuori, c("\u00e0", "\u00e8", "\u00e9", "\u00ec", "\u00f2", "\u00f9")
+  ))
+}
+
+
 chiavi_di_prova <- function(...) {
   utils::modifyList(
     data.frame(
@@ -3545,6 +3557,8 @@ test_that("keys message: one person, singular forms", {
   expect_false(grepl("le chiavi|the keys|ciascuno|each person", x$body))
   expect_identical(sum(righe == "----- INIZIO DEL TESTO DA COPIARE -----"), 1L)
   expect_false(grepl("<<", x$body, fixed = TRUE))
+  # No draft gives this body whole: its characters are checked here.
+  expect_identical(fuori_dalle_lettere(x$body), character())
 })
 
 
@@ -3561,6 +3575,7 @@ test_that("keys message: no date, no NA and no dangling clause", {
 
   # test
   for (corpo in c(x$body, y$body, z$body, w$body)) {
+    expect_identical(fuori_dalle_lettere(corpo), character())
     expect_false(grepl("\\bNA\\b", corpo))
     for (monca in c(
       "entro il ,", "entro il .", "entro il:", "Dopo il  ", "Dopo il ",
@@ -3677,4 +3692,85 @@ test_that("keys message: a person with no date gets no trailing field", {
       "2027-02-15"
     ) %in% righe
   )
+})
+
+
+test_that("keys message: a date not in the YYYY-MM-DD form counts as not known", { # nolint: line_length_linter.
+  # eval
+  # Compared as text, "16/02/2027" would come before "2027-02-20" and make
+  # the TL;DR say the wrong nearest date.
+  x <- mail_keys_message(
+    chiavi_di_prova(deadline = c("16/02/2027", "2027-02-20"))
+  )
+  y <- mail_keys_message(
+    chiavi_di_prova(deadline = c("2027-13-45", "2027-02-30"))
+  )
+
+  # test
+  expect_match(x$body, "va fatto entro il 2027-02-20.", fixed = TRUE)
+  expect_match(x$body, "is due by 2027-02-20.", fixed = TRUE)
+  expect_false(grepl("16/02/2027", x$body, fixed = TRUE))
+  for (monca in c("2027-13-45", "2027-02-30", "entro il", "due by")) {
+    expect_false(grepl(monca, y$body, fixed = TRUE), info = monca)
+  }
+})
+
+
+test_that("keys message: namesakes are sorted by username", {
+  # eval
+  chiavi <- data.frame(
+    first_name = c("Mario", "Mario"),
+    last_name = c("Rossi", "Rossi"),
+    upn = c("b.rossi@ubep.example", "a.rossi@ubep.example"),
+    credential = c("K-B", "K-A"),
+    deadline = "2027-02-15",
+    stringsAsFactors = FALSE
+  )
+
+  # test
+  # The order does not follow the order of the births.
+  for (dati in list(chiavi, chiavi[2:1, ])) {
+    righe <- strsplit(
+      mail_keys_message(dati)$body, "\n", fixed = TRUE
+    )[[1L]]
+    expect_identical(
+      righe[grepl("^[0-9]\\) Mario Rossi, nome utente ", righe)],
+      c(
+        "1) Mario Rossi, nome utente a.rossi@ubep.example",
+        "2) Mario Rossi, nome utente b.rossi@ubep.example"
+      )
+    )
+  }
+})
+
+
+test_that("keys message: a person with no name is named by the username", {
+  # eval
+  chiavi <- chiavi_di_prova(first_name = c("", "Anna"), last_name = c(NA, ""))
+  elenco <- chiavi_89()
+  elenco$first_name[[1L]] <- ""
+  elenco$last_name[[1L]] <- " "
+
+  # test
+  righe <- strsplit(mail_keys_message(chiavi)$body, "\n", fixed = TRUE)[[1L]]
+  # Sorted on the empty last names, then on the first names: the empty one
+  # comes first.
+  expect_true(
+    "1) paolo.serra@ubep.example, nome utente paolo.serra@ubep.example" %in%
+      righe
+  )
+  expect_true(
+    "1) paolo.serra@ubep.example, username paolo.serra@ubep.example" %in%
+      righe
+  )
+  expect_true("2) Anna, nome utente anna.marini@ubep.example" %in% righe)
+  expect_true("2) Anna, username anna.marini@ubep.example" %in% righe)
+  righe <- strsplit(mail_keys_message(elenco)$body, "\n", fixed = TRUE)[[1L]]
+  expect_true(
+    paste0(
+      "- federico.bianco@ubep.example, federico.bianco@ubep.example, ",
+      "CHIAVE-DI-PROVA-0003, 2027-02-15"
+    ) %in% righe
+  )
+  expect_false(any(grepl("^- , |^[0-9]\\) , ", righe)))
 })

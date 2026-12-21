@@ -9,7 +9,8 @@ mail_keys_message(keys, at = NULL)
 \arguments{
 \item{keys}{A data frame with one row per person and the columns
 \code{first_name}, \code{last_name}, \code{upn}, \code{credential} and \code{deadline}, the last
-one a character \code{"YYYY-MM-DD"}, or \code{""} (or \code{NA}) when it is not known.
+one a character \code{"YYYY-MM-DD"}, or \code{""} (or \code{NA}) when it is not known;
+a value that is not a real day in that form counts as not known.
 Other columns are ignored and never reach the mail.}
 
 \item{at}{The time of the round, UTC, \code{"\%Y-\%m-\%d \%H:\%M"}; \code{NULL}, \code{NA} or
@@ -26,7 +27,9 @@ with ways in must not also hold what makes them spendable. The date is not
 that context: it says until when a key is any use.
 }
 \details{
-The people are sorted by last name and first name, whatever the case. Up to
+The people are sorted by last name and first name, whatever the case, and
+namesakes by username. A person with neither name is named by the
+username. Up to
 three, the mail holds a ready text already compiled for each of them, under
 a line with their name and username. From four on it holds the ready text
 once, with \verb{<<NOME>>} and \verb{<<CHIAVE>>} (in English \verb{<<NAME>>} and \verb{<<KEY>>})
