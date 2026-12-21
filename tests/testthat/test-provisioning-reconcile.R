@@ -1650,15 +1650,24 @@ test_that("nobody is created when an attachment of the welcome is missing or is 
     testthat::local_mocked_bindings(
       mail_welcome_attachments_check = function() verifica(cartella)
     )
-    esito <- giro(
-      registro_doppio(record_json(list())),
-      istanza_doppia(list()),
-      directory_vuota(),
-      dry_run = FALSE,
-      mailer = posta_accesa
+    esito <- NULL
+    # The gate tells the journal which file stopped it: captured here, so
+    # that the test says what it reads and the console stays quiet.
+    giornale <- testthat::capture_messages(
+      esito <- giro(
+        registro_doppio(record_json(list())),
+        istanza_doppia(list()),
+        directory_vuota(),
+        dry_run = FALSE,
+        mailer = posta_accesa
+      )
     )
-    list(esito = esito, nati = length(creazioni()))
+    list(
+      esito = esito, nati = length(creazioni()),
+      giornale = paste(giornale, collapse = "")
+    )
   })
+  names(esiti) <- names(casi)
 
   # test
   # A welcome lost is not sent again, and the file is the one thing a
@@ -1671,6 +1680,16 @@ test_that("nobody is created when an attachment of the welcome is missing or is 
       "TRASPORTO_CREAZIONE_SENZA_POSTA" %in% r[["esito"]][["errori"]]
     )
   }
+  primo <- allegati[[1L]][["file"]]
+  expect_match(
+    esiti[["mancante"]][["giornale"]],
+    paste0("allegato del benvenuto mancante: ", primo), fixed = TRUE
+  )
+  expect_match(
+    esiti[["diverso"]][["giornale"]],
+    paste0("allegato del benvenuto diverso dall'approvato: ", primo),
+    fixed = TRUE
+  )
 })
 
 
