@@ -24,9 +24,10 @@ the work instruction on the first sign-in, as
 \code{mail_welcome_attachments()} fixes them (\code{path}, \code{name}, \code{type}).
 }
 \description{
-The eighth approved draft of the 0.32.0 thread, in the bilingual form of
-\code{mail_frame()}: the subject is \verb{[REDCap] Il tuo account UBEP // Your UBEP account: <upn>}, a TL;DR says who sends the key and by when to sign in, and
-the body is Italian first and English after.
+The welcome, in the bilingual form of \code{mail_frame()}: the subject is
+\verb{[REDCap] Il tuo account UBEP // Your UBEP account: <upn>}, a TL;DR says who
+sends the key and by when to sign in, and the body is Italian first and
+English after.
 }
 \details{
 It carries no way in, and that is the decision rather than an omission:

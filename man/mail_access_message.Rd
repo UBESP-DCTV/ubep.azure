@@ -34,8 +34,9 @@ The project is named by its number and not by its title. The title is
 written by whoever builds the project, the register does not hold it, and
 fetching it would add a call to REDCap to a message whose job is to leave.
 
-The message is the ninth approved draft of the 0.32.0 thread, in the
-bilingual form of \code{mail_frame()}: the subject is \verb{[REDCap] Hai accesso al progetto <project> su <server> // You have access to project <project> on <server>}, which already says all that a TL;DR would, so it has none. It
+The message is in the bilingual form of \code{mail_frame()}: the subject is
+\verb{[REDCap] Hai accesso al progetto <project> su <server> // You have access to project <project> on <server>}, which already says all that a TL;DR
+would, so it has none. It
 names the owner as who requested the access and answers for the project;
 without one it describes them ("il referente che ha chiesto il tuo
 accesso"), so a missing owner costs no message. A \verb{Gruppo:} line goes

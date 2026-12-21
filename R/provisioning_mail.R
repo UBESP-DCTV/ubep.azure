@@ -545,10 +545,10 @@ mail_welcome_attachments_check <- function(
 
 #' Tell a person an account now exists for them, and what stands in the way
 #'
-#' The eighth approved draft of the 0.32.0 thread, in the bilingual form of
-#' `mail_frame()`: the subject is `[REDCap] Il tuo account UBEP // Your UBEP
-#' account: <upn>`, a TL;DR says who sends the key and by when to sign in, and
-#' the body is Italian first and English after.
+#' The welcome, in the bilingual form of `mail_frame()`: the subject is
+#' `[REDCap] Il tuo account UBEP // Your UBEP account: <upn>`, a TL;DR says who
+#' sends the key and by when to sign in, and the body is Italian first and
+#' English after.
 #'
 #' It carries no way in, and that is the decision rather than an omission:
 #' `contact_email` is chosen by whoever fills the form and verified by nobody,
@@ -796,10 +796,10 @@ mail_welcome_message <- function(row, upn, url = NULL, deadline = NULL) {
 #' written by whoever builds the project, the register does not hold it, and
 #' fetching it would add a call to REDCap to a message whose job is to leave.
 #'
-#' The message is the ninth approved draft of the 0.32.0 thread, in the
-#' bilingual form of `mail_frame()`: the subject is `[REDCap] Hai accesso al
-#' progetto <project> su <server> // You have access to project <project> on
-#' <server>`, which already says all that a TL;DR would, so it has none. It
+#' The message is in the bilingual form of `mail_frame()`: the subject is
+#' `[REDCap] Hai accesso al progetto <project> su <server> // You have access
+#' to project <project> on <server>`, which already says all that a TL;DR
+#' would, so it has none. It
 #' names the owner as who requested the access and answers for the project;
 #' without one it describes them ("il referente che ha chiesto il tuo
 #' accesso"), so a missing owner costs no message. A `Gruppo:` line goes
@@ -917,11 +917,10 @@ mail_access_message <- function(row, url = NULL) {
 #' when the access e-mail arrives; the text says where to find them. Key and
 #' context do not travel together.
 #'
-#' The wording is the one of the sixth approved draft of the 0.32.0 thread:
-#' the mails it names are cited with their subject, `[REDCap] Il tuo account
-#' UBEP` and `[REDCap] Hai accesso al progetto`, and the date of the first
-#' sign-in comes first in the sentence that says where the welcome is, so
-#' that without a date the sentence simply starts later.
+#' The mails the text names are cited with their subject, `[REDCap] Il tuo
+#' account UBEP` and `[REDCap] Hai accesso al progetto`, and the date of the
+#' first sign-in comes first in the sentence that says where the welcome is,
+#' so that without a date the sentence simply starts later.
 #'
 #' The steps are those of the work instruction on the first sign-in, cut to
 #' what a person needs on the day, with three choices made there: a private
@@ -957,13 +956,13 @@ mail_access_message <- function(row, url = NULL) {
 #'
 #' Each text sits between two delimiter lines, because the line with the
 #' username stands above it in the same message, and a referent copying by
-#' hand should know where to stop. The delimiters are not a bare `---`, the
-#' line that separates the two languages of the mail of the round.
+#' hand should know where to stop: they are the only marks of where the text
+#' starts and ends, whatever stands around it in the message.
 #'
-#' With `first_name = "<<NOME>>"` and `credential = "<<KEY>>"` the text is
+#' With `first_name = "<<NOME>>"` and `credential = "<<CHIAVE>>"` the text is
 #' the one with the placeholders, the form the mail of the keys uses from four
 #' people on (`mail_keys_message()`); for the English one, a second call
-#' with the English placeholders.
+#' with `<<NAME>>` and `<<KEY>>`.
 #'
 #' @param first_name The person's first name, from the row; missing or empty
 #'   leaves the greeting without it. The referent fills the field, so white

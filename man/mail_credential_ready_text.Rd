@@ -34,10 +34,9 @@ when the access e-mail arrives; the text says where to find them. Key and
 context do not travel together.
 }
 \details{
-The wording is the one of the sixth approved draft of the 0.32.0 thread:
-the mails it names are cited with their subject, \verb{[REDCap] Il tuo account UBEP} and \verb{[REDCap] Hai accesso al progetto}, and the date of the first
-sign-in comes first in the sentence that says where the welcome is, so
-that without a date the sentence simply starts later.
+The mails the text names are cited with their subject, \verb{[REDCap] Il tuo account UBEP} and \verb{[REDCap] Hai accesso al progetto}, and the date of the
+first sign-in comes first in the sentence that says where the welcome is,
+so that without a date the sentence simply starts later.
 
 The steps are those of the work instruction on the first sign-in, cut to
 what a person needs on the day, with three choices made there: a private
@@ -73,12 +72,12 @@ step is the one that offers it.
 
 Each text sits between two delimiter lines, because the line with the
 username stands above it in the same message, and a referent copying by
-hand should know where to stop. The delimiters are not a bare \verb{---}, the
-line that separates the two languages of the mail of the round.
+hand should know where to stop: they are the only marks of where the text
+starts and ends, whatever stands around it in the message.
 
-With \code{first_name = "<<NOME>>"} and \code{credential = "<<KEY>>"} the text is
+With \code{first_name = "<<NOME>>"} and \code{credential = "<<CHIAVE>>"} the text is
 the one with the placeholders, the form the mail of the keys uses from four
 people on (\code{mail_keys_message()}); for the English one, a second call
-with the English placeholders.
+with \verb{<<NAME>>} and \verb{<<KEY>>}.
 }
 \keyword{internal}
