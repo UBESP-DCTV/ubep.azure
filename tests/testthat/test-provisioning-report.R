@@ -2119,12 +2119,14 @@ test_that("una data limite gia' passata non e' scritta come scadenza", {
   expect_true(paste0(
     "     Non e' mai entrata con l'account UBEP: la data per il primo ",
     "accesso (2026-10-01) e' passata e la chiave consegnata puo' non valere ",
-    "piu'. Per averne una nuova, rispondi alla mail della chiave."
+    "piu'. Per averne una nuova, rispondi alla mail delle chiavi, senza le ",
+    "chiavi."
   ) %in% testo[["it"]])
   expect_true(paste0(
     "     Has never signed in with the UBEP account: the date for the first ",
     "sign-in (2026-10-01) has passed and the key that was handed over may ",
-    "no longer be valid. To get a new one, reply to the mail of the key."
+    "no longer be valid. To get a new one, reply to the keys e-mail, without ",
+    "the keys."
   ) %in% testo[["en"]])
   expect_false(any(grepl("deve entrare entro", testo[["it"]], fixed = TRUE)))
   expect_false(any(grepl("must sign in by", testo[["en"]], fixed = TRUE)))

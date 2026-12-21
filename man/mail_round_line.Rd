@@ -41,17 +41,16 @@ From the 0.32.0 the channel sends each owner one mail per round, with one
 entry per request, instead of one outcome mail per request. This function
 writes the entry of one request, in Italian and in English, and says in
 which of the three groups of the mail it goes: what needs the referent's
-action, what the channel or IT carries on by itself, what is done. The rule
-that assigns a case to a group is the design's: an action asked of the
-referent puts the row in \code{intervento}, an action of the channel or of IT in
-\code{in_corso}, a finished one in \code{fatto}.
+action, what the channel or IT carries on by itself, what is done. An
+action asked of the referent puts the row in \code{intervento}, an action of the
+channel or of IT in \code{in_corso}, a finished one in \code{fatto}.
 }
 \details{
 The first line names the request, the person, the instance, the project and
 the role, and says what happened. In \code{intervento} the lines after it say
 what to do, indented by two spaces, with the value to paste, if any, on a
-line of its own indented by six spaces between two blank lines: the layout
-of the approved drafts. No code of the register, no raw outcome word and no
+line of its own indented by six spaces between two blank lines. No code of
+the register, no raw outcome word and no
 \code{field=value} reaches the text: they stay in the register and in the work
 instruction. A part of the first line the row leaves empty is left out,
 with its comma, rather than written as a gap.

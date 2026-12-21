@@ -1650,15 +1650,24 @@ test_that("nobody is created when an attachment of the welcome is missing or is 
     testthat::local_mocked_bindings(
       mail_welcome_attachments_check = function() verifica(cartella)
     )
-    esito <- giro(
-      registro_doppio(record_json(list())),
-      istanza_doppia(list()),
-      directory_vuota(),
-      dry_run = FALSE,
-      mailer = posta_accesa
+    esito <- NULL
+    # The gate tells the journal which file stopped it: captured here, so
+    # that the test says what it reads and the console stays quiet.
+    giornale <- testthat::capture_messages(
+      esito <- giro(
+        registro_doppio(record_json(list())),
+        istanza_doppia(list()),
+        directory_vuota(),
+        dry_run = FALSE,
+        mailer = posta_accesa
+      )
     )
-    list(esito = esito, nati = length(creazioni()))
+    list(
+      esito = esito, nati = length(creazioni()),
+      giornale = paste(giornale, collapse = "")
+    )
   })
+  names(esiti) <- names(casi)
 
   # test
   # A welcome lost is not sent again, and the file is the one thing a
@@ -1671,6 +1680,16 @@ test_that("nobody is created when an attachment of the welcome is missing or is 
       "TRASPORTO_CREAZIONE_SENZA_POSTA" %in% r[["esito"]][["errori"]]
     )
   }
+  primo <- allegati[[1L]][["file"]]
+  expect_match(
+    esiti[["mancante"]][["giornale"]],
+    paste0("allegato del benvenuto mancante: ", primo), fixed = TRUE
+  )
+  expect_match(
+    esiti[["diverso"]][["giornale"]],
+    paste0("allegato del benvenuto diverso dall'approvato: ", primo),
+    fixed = TRUE
+  )
 })
 
 
@@ -2401,7 +2420,7 @@ test_that("il messaggio nomina l'identita' che questo giro ha stabilito", {
     istanza_che_scrive(),
     dry_run = FALSE,
     mailer = function(to, cc, subject, body, attachments = NULL) {
-      # The outcome message, not the access message the grant also sends.
+      # The mail of the round, not the access message the grant also sends.
       if (!e_di_accesso(subject)) {
         corpo <<- body # nolint: assignment_linter.
       }
@@ -12861,7 +12880,7 @@ test_that("la mail del nome ridato chiede la revoca e poi una richiesta nuova, r
   # The sentence on the pair the revoked row holds against the new request
   # left the mail with the 0.32.0 (it was text, not something the round
   # computes); the pair itself is pinned by the two tests of the 0.29.1 on
-  # the revoked row below. The entry asks, reactivated or not, for the
+  # the revoked row above. The entry asks, reactivated or not, for the
   # revocation and then a new request.
   for (corpo in corpi) {
     expect_match(

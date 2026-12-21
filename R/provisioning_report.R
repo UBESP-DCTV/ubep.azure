@@ -1748,7 +1748,7 @@ report_activated_lines <- function(rows) {
 #' used replaces the key, and the deactivation comes after (D-31, sentence
 #' decided on 2026-12-02); when that day is already past, that the key
 #' handed over may no longer be valid and that a new one is asked for by
-#' replying to the mail of the key, which is what the D-31 rule has for an
+#' replying to the mail of the keys, which is what the D-31 rule has for an
 #' expired key; without a `limite`, only that the person never entered the
 #' server, since the dates on Entra no longer tell whether they use the
 #' account. An entry read from Entra, because the server did not answer, says
@@ -1829,7 +1829,7 @@ report_people_lines <- function(people, period, to_it = 0L) {
             "     Non e' mai entrata con l'account UBEP: la data per il ",
             "primo accesso (", limit, ") e' passata e la chiave consegnata ",
             "puo' non valere piu'. Per averne una nuova, rispondi alla mail ",
-            "della chiave."
+            "delle chiavi, senza le chiavi."
           )
         } else if (nzchar(limit)) {
           paste0(
@@ -1866,7 +1866,7 @@ report_people_lines <- function(people, period, to_it = 0L) {
             "     Has never signed in with the UBEP account: the date for ",
             "the first sign-in (", limit, ") has passed and the key that was ",
             "handed over may no longer be valid. To get a new one, reply to ",
-            "the mail of the key."
+            "the keys e-mail, without the keys."
           )
         } else if (nzchar(limit)) {
           paste0(
@@ -2065,8 +2065,8 @@ report_idle_lines <- function(report) {
 #'
 #' Information only: it is not an item to look at, and it does not count in
 #' the number of the subject. Each expiration is one line with the person,
-#' the server, the project and the day, as in the approved draft (`Name:
-#' server, progetto N, scade il AAAA-MM-GG.`). Without any, no lines at all,
+#' the server, the project and the day (`Name: server, progetto N, scade il
+#' AAAA-MM-GG.`). Without any, no lines at all,
 #' since "none" would be a claim and the item is only a reminder.
 #'
 #' @param rows The `scadenze` of a referent's report.
@@ -2152,7 +2152,7 @@ report_read_words <- function(period) {
 #' items (the user name compared without case), and not the accesses
 #' activated or the expirations, which are information.
 #'
-#' The items come in the order of the draft: 1. no first sign-in on the
+#' The items come in this order: 1. no first sign-in on the
 #' server, 2. no access in more than a year, 3. the expirations of the month
 #' (only if there are any), then the accesses activated. In the all-clear
 #' form items 1 and 2 say "none" with their number. The people of the

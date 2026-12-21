@@ -619,7 +619,7 @@ test_that("senza posta, o senza mandare, il giro calcola e non scrive", {
 
   # test
   # Un reset e niente preavviso: la chiave di Carla l'ha appena sostituita
-  # la regola, e la data della mail della chiave non vale piu'.
+  # la regola, e la data della mail delle chiavi non vale piu'.
   expect_equal(spenta[["avvisi"]][["tipo"]], "reset")
   expect_equal(spenta[["avvisi"]][["esito"]], "non_mandato")
   expect_equal(forzata[["avvisi"]][["esito"]], "non_mandato")
@@ -772,7 +772,7 @@ test_that("il preavviso parte a 45 giorni, non a 44 ne' a 59", {
     a45[[1L]][["subject"]],
     "[REDCap] Primo accesso in scadenza // First sign-in due soon"
   )
-  # La data della mail della chiave: la nascita a Roma piu' 59 giorni.
+  # La data della mail delle chiavi: la nascita a Roma piu' 59 giorni.
   expect_match(
     a45[[1L]][["body"]], paste0("- ", carla, ": entro il 2026-12-14"),
     fixed = TRUE
@@ -790,6 +790,17 @@ test_that("il preavviso parte a 45 giorni, non a 44 ne' a 59", {
     fixed = TRUE
   )
   expect_false(grepl("[^ -~\n]", a45[[1L]][["body"]]))
+  # Italian first, English between the markers, as every message of the
+  # channel.
+  righe <- strsplit(a45[[1L]][["body"]], "\n", fixed = TRUE)[[1L]]
+  inizio <- which(righe == "=== ENGLISH START ===")
+  fine <- which(righe == "=== ENGLISH END ===")
+  expect_length(inizio, 1L)
+  expect_length(fine, 1L)
+  italiano <- grep("entro il 2026-12-14", righe, fixed = TRUE)
+  inglese <- grep("by 2026-12-14", righe, fixed = TRUE)
+  expect_true(italiano < inizio)
+  expect_true(inizio < inglese && inglese < fine)
 })
 
 

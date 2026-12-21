@@ -4,16 +4,15 @@
 #' entry per request, instead of one outcome mail per request. This function
 #' writes the entry of one request, in Italian and in English, and says in
 #' which of the three groups of the mail it goes: what needs the referent's
-#' action, what the channel or IT carries on by itself, what is done. The rule
-#' that assigns a case to a group is the design's: an action asked of the
-#' referent puts the row in `intervento`, an action of the channel or of IT in
-#' `in_corso`, a finished one in `fatto`.
+#' action, what the channel or IT carries on by itself, what is done. An
+#' action asked of the referent puts the row in `intervento`, an action of the
+#' channel or of IT in `in_corso`, a finished one in `fatto`.
 #'
 #' The first line names the request, the person, the instance, the project and
 #' the role, and says what happened. In `intervento` the lines after it say
 #' what to do, indented by two spaces, with the value to paste, if any, on a
-#' line of its own indented by six spaces between two blank lines: the layout
-#' of the approved drafts. No code of the register, no raw outcome word and no
+#' line of its own indented by six spaces between two blank lines. No code of
+#' the register, no raw outcome word and no
 #' `field=value` reaches the text: they stay in the register and in the work
 #' instruction. A part of the first line the row leaves empty is left out,
 #' with its comma, rather than written as a gap.
@@ -237,8 +236,8 @@ mail_round_join <- function(parti, e) {
 #'
 #' A revocation says the access was removed. A row whose last day passed
 #' with the person gone from the project says so, and so does one whose
-#' person is still on the project but whom REDCap no longer lets in: the text
-#' of today asks nothing of the referent in either case, so both are done. A
+#' person is still on the project but whom REDCap no longer lets in: neither
+#' asks anything of the referent, so both are done. A
 #' grant says it was granted; when the round found the account already there
 #' on a row never worked before, it adds that no key comes. Only then: the
 #' round after a creation says `existing` of the account the channel made,
@@ -402,8 +401,8 @@ mail_round_applied_case <- function(row, url, relay) {
 #' A row that shares another row's creation (the same person on more requests
 #' in the same round) names that request, whose owner receives the key. Any
 #' other waiting row, a namesake of somebody created in the round among them,
-#' is taken up again by the next round; the text of today, and the work
-#' instruction, ask the referent to write to IT only if it lasts a day.
+#' is taken up again by the next round; the entry, as the work instruction,
+#' asks the referent to write to IT only if it lasts a day.
 #'
 #' @inheritParams mail_round_case
 #'
@@ -452,7 +451,7 @@ mail_round_pending <- function(id, born_with) {
 #' in the work instruction, not here. `seal_now` is the seal `mail_round()`
 #' computes on the row; without it the referent is sent to IT for one, rather
 #' than given an empty value to paste. A row closed and set back to active is
-#' held the same way: today's text says nothing else for it.
+#' held the same way, with nothing more to say.
 #'
 #' @inheritParams mail_round_line
 #'
@@ -561,8 +560,11 @@ mail_round_data_error <- function(row, id, codici, nomi) {
   if (length(nomi) == 0L) {
     codici <- nomi <- ""
   }
+  solo <- length(nomi) == 1L
   voci <- Map(
-    function(codice, nome) mail_round_data_code(row, id, codice, nome),
+    function(codice, nome) {
+      mail_round_data_code(row, id, codice, nome, solo = solo)
+    },
     codici, nomi
   )
   parte <- function(campo) lapply(voci, `[[`, campo)
@@ -601,12 +603,15 @@ mail_round_data_error <- function(row, id, codici, nomi) {
 #' @inheritParams mail_round_case
 #' @param codice The code as `outcome_detail` carries it.
 #' @param nome The code's name, without what follows a colon.
+#' @param solo `TRUE` when the code is the row's only data code, so that the
+#'   lines of what to do come right after its cause; with `FALSE` the lines
+#'   of a collision name the username they are about.
 #'
 #' @return A list with `cause_it`, `cause_en` (a clause, no final stop) and
 #'   `do_it`, `do_en` (whole lines).
 #'
 #' @keywords internal
-mail_round_data_code <- function(row, id, codice, nome) {
+mail_round_data_code <- function(row, id, codice, nome, solo = TRUE) {
   rispondi <- mail_round_reply(id)
   voce <- function(cause_it, do_it, cause_en, do_en) {
     list(
@@ -618,7 +623,7 @@ mail_round_data_code <- function(row, id, codice, nome) {
   utente_en <- "Correct the Username (UPN) field, or empty it."
 
   if (identical(nome, "DATO_IDENTITA_IN_COLLISIONE")) {
-    return(mail_round_collision(row, id, codice))
+    return(mail_round_collision(row, id, codice, solo = solo))
   }
   if (identical(nome, "DATO_COPPIA_CAMBIATA")) {
     return(mail_round_pair(row))
@@ -626,22 +631,22 @@ mail_round_data_code <- function(row, id, codice, nome) {
   if (identical(nome, "DATO_DAG_INESISTENTE")) {
     gruppo <- trimws(mail_said_or(row[["dag_name"]], ""))
     return(voce(
-      if (nzchar(gruppo)) {
+      cause_it = if (nzchar(gruppo)) {
         paste0("il gruppo \"", gruppo, "\" non c'\u00e8 nel progetto")
       } else {
         "il gruppo della richiesta non c'\u00e8 nel progetto"
       },
-      paste0(
+      do_it = paste0(
         "Nel campo Data access group scrivi un gruppo del progetto, con il ",
         "nome che il progetto mostra, oppure lascialo vuoto. Al giro dopo la ",
         "richiesta riparte."
       ),
-      if (nzchar(gruppo)) {
+      cause_en = if (nzchar(gruppo)) {
         paste0("the group \"", gruppo, "\" is not in the project")
       } else {
         "the request's group is not in the project"
       },
-      paste0(
+      do_en = paste0(
         "In the Data access group field, enter a group of the project, with ",
         "the name the project shows, or leave the field blank. On the next ",
         "round the request starts again."
@@ -651,44 +656,47 @@ mail_round_data_code <- function(row, id, codice, nome) {
   if (identical(nome, "DATO_RUOLO_INESISTENTE")) {
     ruolo <- trimws(mail_said_or(row[["role_name"]], ""))
     return(voce(
-      if (nzchar(ruolo)) {
+      cause_it = if (nzchar(ruolo)) {
         paste0("il ruolo \"", ruolo, "\" non c'\u00e8 nel progetto")
       } else {
         "il ruolo della richiesta non c'\u00e8 nel progetto"
       },
-      paste0(
+      do_it = paste0(
         "Nel campo Role name copia il nome di un ruolo da User Rights del ",
         "progetto."
       ),
-      if (nzchar(ruolo)) {
+      cause_en = if (nzchar(ruolo)) {
         paste0("the role \"", ruolo, "\" is not in the project")
       } else {
         "the request's role is not in the project"
       },
-      "In the Role name field, copy a role's name from the project's User Rights." # nolint: line_length_linter.
+      do_en = paste0(
+        "In the Role name field, copy a role's name from the project's User ",
+        "Rights."
+      )
     ))
   }
   if (identical(nome, "DATO_RECAPITO_NON_IDENTIFICA") &&
         identical(mail_said_or(row[["closed_revoked"]], ""), "yes")) {
     return(voce(
-      paste0(
+      cause_it = paste0(
         "la richiesta era stata chiusa quando la persona non era pi\u00f9 su ",
         "Entra, e il recapito non dice quale account revocare: c'\u00e8 un ",
         "altro account con lo stesso nome e cognome, di solito un omonimo"
       ),
-      paste0(
+      do_it = paste0(
         "Non cambiare il campo Contact e-mail: con il recapito di un ",
         "omonimo, la revoca potrebbe togliere un suo accesso. ",
         mail_round_capital(rispondi[["it"]]), ": IT toglie a mano il vecchio ",
         "login dal progetto e cancella la richiesta."
       ),
-      paste0(
+      cause_en = paste0(
         "the request had been closed when the person was no longer on Entra, ",
         "and the contact address doesn't say which account to revoke: there's ",
         "another account with the same first and last name, usually a ",
         "namesake"
       ),
-      paste0(
+      do_en = paste0(
         "Don't change the Contact e-mail field: with a namesake's contact ",
         "address, the revocation could remove an access of theirs. ",
         mail_round_capital(rispondi[["en"]]), ": IT removes the old login ",
@@ -699,148 +707,161 @@ mail_round_data_code <- function(row, id, codice, nome) {
 
   switch(nome,
     DATO_AMBITO_NON_AUTORIZZATO = voce(
-      paste0(
+      cause_it = paste0(
         "chi ha scritto la richiesta, o l'ha modificata, non ha User Rights ",
         "con Full Access sul progetto"
       ),
-      paste0(
+      do_it = paste0(
         "Se il campo Project PID \u00e8 sbagliato, correggilo. Se \u00e8 ",
         "giusto, chi non ha il diritto lo chiede a IT."
       ),
-      paste0(
+      cause_en = paste0(
         "whoever wrote or changed the request doesn't hold User Rights with ",
         "Full Access on the project"
       ),
-      paste0(
+      do_en = paste0(
         "If the Project PID field is wrong, correct it. If it's right, ",
         "whoever lacks the right asks IT for it."
       )
     ),
     DATO_COGNOME_ASSENTE = voce(
-      "manca il cognome", "Scrivi il cognome nel campo Last name.",
-      "the last name is missing", "Enter the last name in the Last name field."
+      cause_it = "manca il cognome",
+      do_it = "Scrivi il cognome nel campo Last name.",
+      cause_en = "the last name is missing",
+      do_en = "Enter the last name in the Last name field."
     ),
     DATO_COPPIA_DUPLICATA = voce(
-      paste0(
+      cause_it = paste0(
         "c'\u00e8 una richiesta pi\u00f9 vecchia per la stessa persona sullo ",
         "stesso progetto, e vale quella"
       ),
-      paste0(
+      do_it = paste0(
         "Per cambiare o togliere l'accesso usa la richiesta pi\u00f9 vecchia. ",
         "Se questa ha sbagliato REDCap instance o Project PID, correggili."
       ),
-      paste0(
+      cause_en = paste0(
         "there's an older request for the same person on the same project, ",
         "and that one counts"
       ),
-      paste0(
+      do_en = paste0(
         "To change or remove the access, use the older request. If this one ",
         "has the wrong REDCap instance or Project PID, correct them."
       )
     ),
     DATO_NOME_DIVERGENTE = voce(
-      "l'account con l'indirizzo UBEP del recapito ha un altro nome o cognome",
-      paste0(
+      cause_it = paste0(
+        "l'account con l'indirizzo UBEP del recapito ha un altro nome o ",
+        "cognome"
+      ),
+      do_it = paste0(
         "Correggi First name e Last name, oppure l'indirizzo nel campo ",
         "Contact e-mail."
       ),
-      paste0(
+      cause_en = paste0(
         "the account with the UBEP address of the contact has a different ",
         "first or last name"
       ),
-      paste0(
+      do_en = paste0(
         "Correct First name and Last name, or the address in the Contact ",
         "e-mail field."
       )
     ),
     DATO_PROGETTO_INESISTENTE = voce(
-      "il numero del progetto non \u00e8 valido",
-      "Nel campo Project PID scrivi il numero intero del progetto.",
-      "the project number is not valid",
-      "In the Project PID field, enter the project's whole number."
+      cause_it = "il numero del progetto non \u00e8 valido",
+      do_it = "Nel campo Project PID scrivi il numero intero del progetto.",
+      cause_en = "the project number is not valid",
+      do_en = "In the Project PID field, enter the project's whole number."
     ),
     DATO_RECAPITO_ASSENTE = voce(
-      "manca il recapito della persona",
-      "Scrivi il recapito nel campo Contact e-mail.",
-      "the person's contact address is missing",
-      "Enter the contact address in the Contact e-mail field."
+      cause_it = "manca il recapito della persona",
+      do_it = "Scrivi il recapito nel campo Contact e-mail.",
+      cause_en = "the person's contact address is missing",
+      do_en = "Enter the contact address in the Contact e-mail field."
     ),
     DATO_RECAPITO_INTERNO_DIVERGENTE = voce(
-      "il recapito e il nome utente indicano due persone diverse",
-      paste0(
+      cause_it = "il recapito e il nome utente indicano due persone diverse",
+      do_it = paste0(
         "Correggi uno dei due campi, Contact e-mail o Username (UPN); nel ",
         "dubbio svuota Username (UPN)."
       ),
-      "the contact address and the username point to two different people",
-      paste0(
+      cause_en = paste0(
+        "the contact address and the username point to two different people"
+      ),
+      do_en = paste0(
         "Correct one of the two fields, Contact e-mail or Username (UPN); if ",
         "in doubt, empty Username (UPN)."
       )
     ),
     DATO_RECAPITO_INTERNO_INESISTENTE = voce(
-      paste0(
+      cause_it = paste0(
         "l'indirizzo UBEP del recapito non \u00e8 di nessun account, di ",
         "solito per un refuso"
       ),
-      "Correggilo nel campo Contact e-mail.",
-      paste0(
+      do_it = "Correggilo nel campo Contact e-mail.",
+      cause_en = paste0(
         "the UBEP address of the contact belongs to no account, usually ",
         "because of a typo"
       ),
-      "Correct it in the Contact e-mail field."
+      do_en = "Correct it in the Contact e-mail field."
     ),
     DATO_RECAPITO_NON_IDENTIFICA = voce(
-      paste0(
+      cause_it = paste0(
         "qualcuno ha gi\u00e0 lo stesso nome e cognome, e il recapito non ",
         "dice se \u00e8 la stessa persona"
       ),
-      paste0(
+      do_it = paste0(
         "Se \u00e8 la stessa persona e ha gi\u00e0 un account UBEP, scrivi il ",
         "suo indirizzo UBEP nel campo Contact e-mail. Se \u00e8 una persona ",
         "nuova con lo stesso nome, ", rispondi[["it"]], "."
       ),
-      paste0(
+      cause_en = paste0(
         "someone already has the same first and last name, and the contact ",
         "address doesn't say whether it's the same person"
       ),
-      paste0(
+      do_en = paste0(
         "If it's the same person and they already have a UBEP account, enter ",
         "their UBEP address in the Contact e-mail field. If it's a new person ",
         "with the same name, ", rispondi[["en"]], "."
       )
     ),
     DATO_SCADENZA_NON_VALIDA = voce(
-      paste0(
+      cause_it = paste0(
         "la data dell'ultimo giorno di accesso non \u00e8 valida, o \u00e8 ",
         "gi\u00e0 passata"
       ),
-      paste0(
+      do_it = paste0(
         "Nel campo Last day of access scrivi una data valida e non passata; ",
         "non svuotarlo, perch\u00e9 vuoto vuol dire un accesso senza fine."
       ),
-      "the last day of access is not a valid date, or has already passed",
-      paste0(
+      cause_en = paste0(
+        "the last day of access is not a valid date, or has already passed"
+      ),
+      do_en = paste0(
         "In the Last day of access field, enter a valid date that hasn't ",
         "passed; don't empty it, since an empty field means access with no ",
         "end."
       )
     ),
     DATO_UTENTE_DICHIARATO_DIVERSO = voce(
-      "il nome utente scritto non corrisponde all'account trovato", utente_it,
-      "the username written doesn't match the account found", utente_en
+      cause_it = "il nome utente scritto non corrisponde all'account trovato",
+      do_it = utente_it,
+      cause_en = "the username written doesn't match the account found",
+      do_en = utente_en
     ),
     DATO_UTENTE_NON_VALIDO = voce(
-      "il nome utente non ha la forma di un indirizzo", utente_it,
-      "the username is not in the form of an address", utente_en
+      cause_it = "il nome utente non ha la forma di un indirizzo",
+      do_it = utente_it,
+      cause_en = "the username is not in the form of an address",
+      do_en = utente_en
     ),
     voce(
-      "un dato della richiesta non va bene",
-      paste0(
+      cause_it = "un dato della richiesta non va bene",
+      do_it = paste0(
         "Controlla i campi della richiesta; se non trovi che cosa correggere, ",
         rispondi[["it"]], "."
       ),
-      "a field of the request is not right",
-      paste0(
+      cause_en = "a field of the request is not right",
+      do_en = paste0(
         "Check the request's fields; if you can't find what to correct, ",
         rispondi[["en"]], "."
       )
@@ -855,18 +876,22 @@ mail_round_data_code <- function(row, id, codice, nome) {
 #' is the one the code carries, or the row's username when the code carries
 #' none. A name Entra no longer holds and REDCap remembers (`known_to_redcap`)
 #' has nobody to look up in the directory, so the entry asks only for the
-#' proposal, and keeps the one warning of today's text: the person who had
-#' that name does not find the old login's projects under the new one. With
+#' proposal, and keeps one warning: the person who had that name does not
+#' find the old login's projects under the new one. With
 #' no proposal at all IT gives the name, rather than an empty value to paste.
 #' A row the channel has already carried out takes no such answer: a name
 #' pasted there creates nothing, and the referent is sent to IT.
+#'
+#' The line that asks to look the name up in the directory says "Cercalo"
+#' ("Look it up") when the collision is the row's one cause, right above it;
+#' among more causes it names the username again.
 #'
 #' @inheritParams mail_round_data_code
 #'
 #' @return As `mail_round_data_code()`.
 #'
 #' @keywords internal
-mail_round_collision <- function(row, id, codice) {
+mail_round_collision <- function(row, id, codice, solo = TRUE) {
   rispondi <- mail_round_reply(id)
   occupato <- trimws(mail_said_or(row[["composed"]], ""))
   nome_it <- if (nzchar(occupato)) {
@@ -977,38 +1002,48 @@ mail_round_collision <- function(row, id, codice) {
     "If it's the same person, leave the field blank: correct the first or ",
     "last name in the request, or write to IT if the account is wrong."
   )
+  # Among more causes the pronoun has no antecedent right above it.
+  cerca_it <- if (solo) {
+    "Cercalo in rubrica."
+  } else {
+    paste0("Cerca in rubrica ", nome_it, ".")
+  }
+  cerca_en <- if (solo) {
+    "Look it up in the directory."
+  } else {
+    paste0("Look up ", nome_en, " in the directory.")
+  }
   list(
     cause_it = preso_it,
     cause_en = preso_en,
     do_it = if (nzchar(proposta)) {
       c(
         mail_round_action(
-          "Cercalo in rubrica. Se \u00e8 un'altra persona, incolla questo ",
-          "nome ", campo_it, ":"
+          cerca_it, " Se \u00e8 un'altra persona, incolla questo nome ",
+          campo_it, ":"
         ),
         mail_round_value(proposta),
         mail_round_action(crea_it, " ", stessa_it)
       )
     } else {
       mail_round_action(
-        "Cercalo in rubrica. Se \u00e8 un'altra persona, ", rispondi[["it"]],
+        cerca_it, " Se \u00e8 un'altra persona, ", rispondi[["it"]],
         ": IT ti dice il nome da incollare ", campo_it, ". ", stessa_it
       )
     },
     do_en = if (nzchar(proposta)) {
       c(
         mail_round_action(
-          "Look it up in the directory. If it's another person, paste this ",
-          "name ", campo_en, ":"
+          cerca_en, " If it's another person, paste this name ", campo_en,
+          ":"
         ),
         mail_round_value(proposta),
         mail_round_action(crea_en, " ", stessa_en)
       )
     } else {
       mail_round_action(
-        "Look it up in the directory. If it's another person, ",
-        rispondi[["en"]], ": IT tells you the name to paste ", campo_en, ". ",
-        stessa_en
+        cerca_en, " If it's another person, ", rispondi[["en"]],
+        ": IT tells you the name to paste ", campo_en, ". ", stessa_en
       )
     }
   )
@@ -1022,7 +1057,7 @@ mail_round_collision <- function(row, id, codice) {
 #' (the referent sets the fields back to them) and the two ways out. A
 #' revocation with the fields not set back stays stopped when the round says
 #' so (`revocation_stays`); without it, when the instance or the project
-#' moved, as in today's text.
+#' moved.
 #'
 #' @inheritParams mail_round_line
 #'
@@ -1115,15 +1150,18 @@ mail_round_pair <- function(row) {
 
 #' The entry of a row stopped on the channel's side
 #'
-#' A deactivated account is the one transport code the referent clears, with
-#' a reply naming the request, since the mail carries several. An account
-#' changed on Entra under a row carried out does not clear by itself either
-#' (`mail_round_account_changed()`). A data code travelling with a transport
-#' one asks for its correction, as today's text does. An owner the event log
-#' does not name leaves the row untouched until the next round; a round
-#' stopped because the date in Rome turned did nothing, and the next round
-#' judges the row on its own day. Any other transport code is a problem the
-#' channel retries by itself.
+#' The codes are looked at in this order, and the first that applies writes
+#' the entry. A deactivated account asks the referent for a reply naming the
+#' request, since the mail carries several, and IT reactivates the account.
+#' An account changed on Entra under a row carried out does not clear by
+#' itself either: `mail_round_account_changed()` writes the entry, in
+#' `intervento` or in `in_corso` as the case asks. A data code travelling
+#' with a transport one asks for its correction, as `mail_round_data_error()`
+#' writes it. An owner the event log does not name leaves the row untouched
+#' until the next round; a round stopped because the date in Rome turned did
+#' nothing, and the next round judges the row on its own day. Any other
+#' transport code is a problem the channel retries by itself, and the entry
+#' asks the referent to write to IT if it lasts a day.
 #'
 #' @inheritParams mail_round_data_error
 #'
@@ -1222,15 +1260,15 @@ mail_round_transport <- function(row, id, codici, nomi) {
 #' account with the same username (`TRASPORTO_ACCOUNT_DIVERSO`). None clears
 #' by itself, and nothing changed on the instance.
 #'
-#' The group follows today's text, as the design's rule says. Where it asks
-#' the referent nothing but to leave the row alone while IT, in copy, checks
-#' the account, the entry is `in_corso`, waits on IT (`waits_on_it`) and says
-#' that IT is checking and the row stays stopped until then: a changed
-#' identity on a row never closed, and another account under the name of a
-#' closed row. The second keeps the one prohibition of today's text, not to
+#' Where the referent has nothing to do but leave the row alone while IT, in
+#' copy, checks the account, the entry is `in_corso`, waits on IT
+#' (`waits_on_it`) and says that IT is checking and the row stays stopped
+#' until then: a changed identity on a row never closed, and another account
+#' under the name of a closed row. The second carries a prohibition, not to
 #' change the contact, since that could revoke a namesake's own access, in
 #' its second sentence: a prohibition, not an action, so the entry stays in
-#' progress. Where it asks for something, the entry is `intervento` with that
+#' progress. Where the referent has something to do, the entry is
+#' `intervento` with that
 #' action: a revocation, and a new request if the access is still needed, for
 #' a username given again; a revocation and a new request if the new name of
 #' a renamed account stays; on a closed row set back to active
@@ -1243,12 +1281,15 @@ mail_round_transport <- function(row, id, codici, nomi) {
 #' it is to be done now the line says to change no other field and to set
 #' Requested state to revoked; when it comes only after IT's check, the line
 #' opens with "for now, don't change the request" and the later instruction
-#' sets Requested state to revoked. Where today's text says the revoked row
-#' keeps the pair against the new request until IT deletes it (a closed row
-#' set back to active with the account found, whether the round could judge it
-#' or not, and a renamed account on a closed row), the line adds that the new
-#' request starts once IT has deleted the old one and stays stopped until
-#' then.
+#' sets Requested state to revoked. Where the revoked row keeps the pair
+#' against the new request until IT deletes it (a closed row set back to
+#' active with the account found, whether the round could judge it or not,
+#' and a renamed account on a closed row), the line adds that the new request
+#' starts once IT has deleted the old one and stays stopped until then. Not
+#' on a username given again: there the old row keeps the pair only when the
+#' new holder of the name is the person of then, with the account made again
+#' by hand, and the round cannot tell that case from a name given to somebody
+#' else, whose new request no pair stops.
 #'
 #' @inheritParams mail_round_data_error
 #'
@@ -1267,8 +1308,8 @@ mail_round_account_changed <- function(row, nomi) {
   in_corso <- function(it, en) {
     list(group = "in_corso", it = it, en = en, waits_on_it = TRUE)
   }
-  # Where today's text says the revoked row keeps the pair against the new
-  # request until IT deletes it, the referent is told that the new request
+  # Where the revoked row keeps the pair against the new request until IT
+  # deletes it, the referent is told that the new request
   # waits, and that this is how it should be.
   nuova_it <- paste0(
     "La richiesta nuova parte quando IT ha cancellato quella vecchia; fino ",
@@ -1326,9 +1367,9 @@ mail_round_account_changed <- function(row, nomi) {
       "on Entra the account no longer matches the one the channel had given ",
       "the access to (renamed, deleted, or with another first or last name)"
     )
-    # Only on a closed row set back to active, with an account found, does
-    # today's text ask the referent something: a revocation if IT concludes
-    # the account is not the one of then.
+    # Only on a closed row set back to active, with an account found, is the
+    # referent asked something: a revocation if IT concludes the account is
+    # not the one of then.
     if (!(chiusa && trovato)) {
       return(in_corso(
         paste0(
@@ -1537,6 +1578,8 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
   )
   keys <- as.integer(keys)
   gruppo <- vapply(lines, function(x) x[["group"]], character(1L))
+  # A group outside the three would leave its entries out of every section.
+  stopifnot(all(gruppo %in% c("intervento", "in_corso", "fatto")))
   n <- length(lines)
   a <- sum(gruppo == "intervento")
   p <- sum(gruppo == "in_corso")
@@ -1550,10 +1593,9 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
 
   # --- subject ---
   testa <- if (a > 0L) {
-    c(it = paste0("Serve un tuo intervento: ", a, " ",
-                  if (a == 1L) "richiesta" else "richieste", " su ", n),
-      en = paste0("Action needed: ", a, " ",
-                  if (a == 1L) "request" else "requests", " of ", n))
+    c(it = paste0("Serve un tuo intervento: ", richieste(a)[["it"]],
+                  " su ", n),
+      en = paste0("Action needed: ", richieste(a)[["en"]], " of ", n))
   } else if (p > 0L) {
     c(it = paste0("In corso: ", richieste(n)[["it"]]),
       en = paste0("In progress: ", richieste(n)[["en"]]))
@@ -1678,9 +1720,13 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
     chiave <- function(f) {
       vapply(voci, function(x) as.character(x[["order"]][[f]]), character(1L))
     }
+    # `mail_round_line()` already made the project an integer, NA when not
+    # one: taken as it is, so 57 comes before 812.
+    progetto <- vapply(
+      voci, function(x) as.integer(x[["order"]][["project_id"]]), integer(1L)
+    )
     ordine <- order(
-      tolower(chiave("server")),
-      suppressWarnings(as.integer(chiave("project_id"))),
+      tolower(chiave("server")), progetto,
       tolower(chiave("last_name")), tolower(chiave("first_name")),
       method = "radix"
     )
@@ -1724,7 +1770,9 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
 #' with ways in must not also hold what makes them spendable. The date is not
 #' that context: it says until when a key is any use.
 #'
-#' The people are sorted by last name and first name, whatever the case. Up to
+#' The people are sorted by last name and first name, whatever the case, and
+#' namesakes by username. A person with neither name is named by the
+#' username. Up to
 #' three, the mail holds a ready text already compiled for each of them, under
 #' a line with their name and username. From four on it holds the ready text
 #' once, with `<<NOME>>` and `<<CHIAVE>>` (in English `<<NAME>>` and `<<KEY>>`)
@@ -1742,7 +1790,8 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
 #'
 #' @param keys A data frame with one row per person and the columns
 #'   `first_name`, `last_name`, `upn`, `credential` and `deadline`, the last
-#'   one a character `"YYYY-MM-DD"`, or `""` (or `NA`) when it is not known.
+#'   one a character `"YYYY-MM-DD"`, or `""` (or `NA`) when it is not known;
+#'   a value that is not a real day in that form counts as not known.
 #'   Other columns are ignored and never reach the mail.
 #' @param at The time of the round, UTC, `"%Y-%m-%d %H:%M"`; `NULL`, `NA` or
 #'   unparseable leaves the round clause out.
@@ -1776,15 +1825,27 @@ mail_keys_message <- function(keys, at = NULL) {
     nome(keys[["last_name"]]), mail_said_or, character(1L), absent = "",
     USE.NAMES = FALSE
   )
-  ordine <- order(tolower(cognomi), tolower(nomi_propri), method = "radix")
+  # The username breaks the tie between namesakes, so the order does not
+  # depend on the order of the births.
+  ordine <- order(
+    tolower(cognomi), tolower(nomi_propri), keys[["upn"]], method = "radix"
+  )
 
   # The name as the list shows it, whitespace collapsed; the username when
   # the row has no name at all.
   esteso <- trimws(gsub("[[:space:]]+", " ", paste(nomi_propri, cognomi)))
   esteso <- ifelse(nzchar(esteso), esteso, keys[["upn"]])
+  # Only a real day written `YYYY-MM-DD` is a date the mail says: `min()`
+  # compares the dates as text, and one in another form would pick the
+  # wrong nearest one. Anything else counts as a date not known.
   scadenze <- vapply(
     keys[["deadline"]],
-    function(d) if (mail_has_deadline(d)) d else "",
+    function(d) {
+      valida <- mail_has_deadline(d) &&
+        grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", d) &&
+        !is.na(as.Date(d, format = "%Y-%m-%d"))
+      if (valida) d else ""
+    },
     character(1L), USE.NAMES = FALSE
   )
   c_e_data <- any(nzchar(scadenze))

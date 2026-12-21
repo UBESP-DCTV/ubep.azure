@@ -833,6 +833,69 @@ test_that("round line: group not in the project", {
 })
 
 
+test_that("round line: a group not in the project with no name still reads", {
+  # eval
+  riga <- casi_giro[["gruppo"]][["row"]]
+  x <- lapply(list("", NA_character_, "  "), function(gruppo) {
+    riga[["dag_name"]] <- gruppo
+    mail_round_line(riga)
+  })
+
+  # test
+  for (voce in x) {
+    expect_identical(
+      voce$it[[1L]],
+      paste0(
+        "- Richiesta 1047: Giulia Ferri, mst01 progetto 9812, Studente: ",
+        "ferma, perch\u00e9 il gruppo della richiesta non c'\u00e8 nel ",
+        "progetto."
+      )
+    )
+    expect_identical(
+      voce$en[[1L]],
+      paste0(
+        "- Request 1047: Giulia Ferri, mst01 project 9812, Studente: ",
+        "stopped, because the request's group is not in the project."
+      )
+    )
+    expect_no_match(paste(voce$it, collapse = "\n"), "\"\"", fixed = TRUE)
+  }
+})
+
+
+test_that("round line: a name REDCap remembers with no proposal asks IT, and keeps the warning", { # nolint: line_length_linter.
+  # eval
+  riga <- casi_giro[["collisione_ricordata"]][["row"]]
+  riga[["outcome_detail"]] <- "DATO_IDENTITA_IN_COLLISIONE"
+  riga[["username"]] <- ""
+  x <- mail_round_line(riga)
+
+  # test
+  # No empty value to paste: IT gives the name, and the warning on the old
+  # login's projects stays.
+  expect_identical(x$group, "intervento")
+  expect_identical(
+    x$it[-1L],
+    paste0(
+      "  Rispondi a questa mail indicando la richiesta 1088: IT ti dice il ",
+      "nome da incollare nel campo Another person: create this username. ",
+      "Se \u00e8 la persona che aveva quel nome, con il nome nuovo non ",
+      "ritrova i progetti del vecchio login: chiedili di nuovo per il nome ",
+      "nuovo."
+    )
+  )
+  expect_identical(
+    x$en[-1L],
+    paste0(
+      "  Reply to this e-mail and mention request 1088: IT tells you the ",
+      "name to paste into the Another person: create this username field. ",
+      "If it's the person who had that name, with the new name they won't ",
+      "find the old login's projects: ask for them again for the new name."
+    )
+  )
+})
+
+
 test_that("round line: an outcome the package never writes asks for a reply", { # nolint: line_length_linter.
   # eval
   x <- mail_round_line(riga_giro(outcome = "inventato"))
@@ -1408,6 +1471,66 @@ test_that("round line: more data codes join the causes and list the actions", { 
   )
   expect_match(x$it[[2L]], "^  .*Last name")
   expect_match(x$it[[3L]], "^  .*Contact e-mail")
+})
+
+
+test_that("round line: a collision among more causes names the username to look up", { # nolint: line_length_linter.
+  # eval
+  riga <- casi_giro[["collisione"]][["row"]]
+  riga[["outcome_detail"]] <- paste0(
+    riga[["outcome_detail"]], ",DATO_SCADENZA_NON_VALIDA"
+  )
+  x <- mail_round_line(riga)
+  sola <- riga_del_caso("collisione")
+
+  # test
+  # With one cause the pronoun follows the username at once; among more the
+  # line names it again.
+  expect_match(
+    x$it[[2L]],
+    paste0(
+      "^  Cerca in rubrica il nome utente marco.rossi@ubep.example\\. Se ",
+      "\u00e8 un'altra persona, incolla questo nome"
+    )
+  )
+  expect_match(
+    x$en[[2L]],
+    paste0(
+      "^  Look up the username marco.rossi@ubep.example in the directory\\. ",
+      "If it's another person, paste this name"
+    )
+  )
+  expect_no_match(testo_it(x), "Cercalo", fixed = TRUE)
+  expect_no_match(testo_en(x), "Look it up", fixed = TRUE)
+  expect_match(sola$it[[2L]], "^  Cercalo in rubrica\\. ")
+  expect_match(sola$en[[2L]], "^  Look it up in the directory\\. ")
+})
+
+
+test_that("round line: a collision with no proposal among more causes names the username too", { # nolint: line_length_linter.
+  # eval
+  riga <- casi_giro[["collisione"]][["row"]]
+  riga[["outcome_detail"]] <- "DATO_IDENTITA_IN_COLLISIONE,DATO_COGNOME_ASSENTE"
+  riga[["username"]] <- ""
+  x <- mail_round_line(riga)
+
+  # test
+  expect_match(
+    testo_it(x),
+    paste0(
+      "  Cerca in rubrica il nome utente marco.rossi@ubep.example. Se \u00e8 ",
+      "un'altra persona, rispondi a questa mail indicando la richiesta 1088"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    testo_en(x),
+    paste0(
+      "  Look up the username marco.rossi@ubep.example in the directory. If ",
+      "it's another person, reply to this e-mail and mention request 1088"
+    ),
+    fixed = TRUE
+  )
 })
 
 
@@ -2854,7 +2977,22 @@ test_that("round message: no time, no round clause", {
   )
   expect_identical(righe_tldr(nota$body), righe_tldr(senza$body))
   expect_length(righe_tldr(con_chiavi$body), 2L)
-  expect_false(grepl("Giro del|Round of|NA", senza$body))
+  # A missing time printed as such would read "NA" as a word of its own.
+  for (corpo in c(senza$body, nota$body, con_chiavi$body)) {
+    expect_false(grepl("Giro del|Round of", corpo))
+    expect_false(grepl("\\bNA\\b", corpo))
+  }
+})
+
+
+test_that("round message: an entry outside the three groups stops the mail", {
+  # eval
+  linee <- linee_gruppo("fatto", 2L)
+  linee[[2L]][["group"]] <- "altro"
+
+  # test
+  # An entry of an unknown group would fall out of every section unseen.
+  expect_error(mail_round_message(linee))
 })
 
 
@@ -3003,6 +3141,18 @@ bozza_pronto <- function(lingua, nome, chiave, data) {
   testo <- gsub("@CHIAVE@", chiave, testo, fixed = TRUE)
   gsub("@DATA@", data, testo, fixed = TRUE)
 }
+
+# The characters of a body outside ASCII that are not one of the six accented
+# letters of the Italian text: a dash U+2013 or U+2014, a typographic quote or
+# a letter come out wrong would show up here.
+fuori_dalle_lettere <- function(corpo) {
+  lettere <- strsplit(corpo, "")[[1L]]
+  fuori <- lettere[utf8ToInt(paste(lettere, collapse = "")) > 127L]
+  unique(setdiff(
+    fuori, c("\u00e0", "\u00e8", "\u00e9", "\u00ec", "\u00f2", "\u00f9")
+  ))
+}
+
 
 chiavi_di_prova <- function(...) {
   utils::modifyList(
@@ -3470,6 +3620,8 @@ test_that("keys message: one person, singular forms", {
   expect_false(grepl("le chiavi|the keys|ciascuno|each person", x$body))
   expect_identical(sum(righe == "----- INIZIO DEL TESTO DA COPIARE -----"), 1L)
   expect_false(grepl("<<", x$body, fixed = TRUE))
+  # No draft gives this body whole: its characters are checked here.
+  expect_identical(fuori_dalle_lettere(x$body), character())
 })
 
 
@@ -3486,6 +3638,7 @@ test_that("keys message: no date, no NA and no dangling clause", {
 
   # test
   for (corpo in c(x$body, y$body, z$body, w$body)) {
+    expect_identical(fuori_dalle_lettere(corpo), character())
     expect_false(grepl("\\bNA\\b", corpo))
     for (monca in c(
       "entro il ,", "entro il .", "entro il:", "Dopo il  ", "Dopo il ",
@@ -3602,4 +3755,85 @@ test_that("keys message: a person with no date gets no trailing field", {
       "2027-02-15"
     ) %in% righe
   )
+})
+
+
+test_that("keys message: a date not in the YYYY-MM-DD form counts as not known", { # nolint: line_length_linter.
+  # eval
+  # Compared as text, "16/02/2027" would come before "2027-02-20" and make
+  # the TL;DR say the wrong nearest date.
+  x <- mail_keys_message(
+    chiavi_di_prova(deadline = c("16/02/2027", "2027-02-20"))
+  )
+  y <- mail_keys_message(
+    chiavi_di_prova(deadline = c("2027-13-45", "2027-02-30"))
+  )
+
+  # test
+  expect_match(x$body, "va fatto entro il 2027-02-20.", fixed = TRUE)
+  expect_match(x$body, "is due by 2027-02-20.", fixed = TRUE)
+  expect_false(grepl("16/02/2027", x$body, fixed = TRUE))
+  for (monca in c("2027-13-45", "2027-02-30", "entro il", "due by")) {
+    expect_false(grepl(monca, y$body, fixed = TRUE), info = monca)
+  }
+})
+
+
+test_that("keys message: namesakes are sorted by username", {
+  # eval
+  chiavi <- data.frame(
+    first_name = c("Mario", "Mario"),
+    last_name = c("Rossi", "Rossi"),
+    upn = c("b.rossi@ubep.example", "a.rossi@ubep.example"),
+    credential = c("K-B", "K-A"),
+    deadline = "2027-02-15",
+    stringsAsFactors = FALSE
+  )
+
+  # test
+  # The order does not follow the order of the births.
+  for (dati in list(chiavi, chiavi[2:1, ])) {
+    righe <- strsplit(
+      mail_keys_message(dati)$body, "\n", fixed = TRUE
+    )[[1L]]
+    expect_identical(
+      righe[grepl("^[0-9]\\) Mario Rossi, nome utente ", righe)],
+      c(
+        "1) Mario Rossi, nome utente a.rossi@ubep.example",
+        "2) Mario Rossi, nome utente b.rossi@ubep.example"
+      )
+    )
+  }
+})
+
+
+test_that("keys message: a person with no name is named by the username", {
+  # eval
+  chiavi <- chiavi_di_prova(first_name = c("", "Anna"), last_name = c(NA, ""))
+  elenco <- chiavi_89()
+  elenco$first_name[[1L]] <- ""
+  elenco$last_name[[1L]] <- " "
+
+  # test
+  righe <- strsplit(mail_keys_message(chiavi)$body, "\n", fixed = TRUE)[[1L]]
+  # Sorted on the empty last names, then on the first names: the empty one
+  # comes first.
+  expect_true(
+    "1) paolo.serra@ubep.example, nome utente paolo.serra@ubep.example" %in%
+      righe
+  )
+  expect_true(
+    "1) paolo.serra@ubep.example, username paolo.serra@ubep.example" %in%
+      righe
+  )
+  expect_true("2) Anna, nome utente anna.marini@ubep.example" %in% righe)
+  expect_true("2) Anna, username anna.marini@ubep.example" %in% righe)
+  righe <- strsplit(mail_keys_message(elenco)$body, "\n", fixed = TRUE)[[1L]]
+  expect_true(
+    paste0(
+      "- federico.bianco@ubep.example, federico.bianco@ubep.example, ",
+      "CHIAVE-DI-PROVA-0003, 2027-02-15"
+    ) %in% righe
+  )
+  expect_false(any(grepl("^- , |^[0-9]\\) , ", righe)))
 })

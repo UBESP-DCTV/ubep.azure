@@ -134,9 +134,9 @@ mail_clean_first_name <- function(first_name) {
 
 #' The greeting of a mail to a person, for `mail_frame()`
 #'
-#' "Ciao Anna" and "Hi Anna", the form of the approved drafts: no comma, since
-#' `mail_frame()` joins the two with " // " and writes "(English below)". A
-#' missing name leaves the bare "Ciao" and "Hi".
+#' "Ciao Anna" and "Hi Anna", with no comma, since `mail_frame()` joins the
+#' two with " // " and writes "(English below)". A missing name leaves the
+#' bare "Ciao" and "Hi".
 #'
 #' @param first_name The person's first name, from the row.
 #'
@@ -155,7 +155,7 @@ mail_person_greeting <- function(first_name) {
 #' The two closing lines of every channel mail
 #'
 #' The sign-off and the line that says the message is automatic, each in
-#' Italian and in English on the same line, as the approved drafts have them.
+#' Italian and in English on the same line.
 #'
 #' @format A character vector of length 2.
 #'
@@ -192,11 +192,12 @@ mail_bilingual_body <- function(it, en) {
 }
 
 
-#' The whole body of a channel mail, in the form of the approved drafts
+#' The whole body of a channel mail
 #'
 #' Greeting, an optional TL;DR, the bilingual body
 #' (`mail_bilingual_body()`), an optional line for questions and the closing
-#' (`MAIL_CLOSING`). The greeting reads "<it> // <en> (English below)". The
+#' (`MAIL_CLOSING`), in this order. The greeting reads
+#' `<it> // <en> (English below)`, the Italian and the English greeting. The
 #' TL;DR is a block of one line per entry, each "it // en", closed by a rule
 #' line; without entries there is no block and no rule, since a rule that
 #' closes nothing is noise.
@@ -223,6 +224,16 @@ mail_frame <- function(it,
     is.null(tldr) || is.list(tldr),
     is.null(reply) || has_both(reply)
   )
+  # Said here, with the entry's place: otherwise the first entry without a
+  # language fails deep in the paste with "subscript out of bounds".
+  senza <- which(!vapply(tldr, has_both, logical(1L)))
+  if (length(senza) > 0L) {
+    stop(
+      "mail_frame(): the TL;DR entry ", senza[[1L]], " is not a character ",
+      "vector with `it` and `en`.",
+      call. = FALSE
+    )
+  }
 
   # One "it // en" line, whatever the pair carries.
   bilingue <- function(pair) paste0(pair[["it"]], " // ", pair[["en"]])
@@ -447,7 +458,7 @@ mail_has_deadline <- function(deadline) {
 
 #' The attachments the welcome carries, as approved
 #'
-#' The work instruction on the first sign-in (UBEP-WI_004b, version 01.00), in
+#' The work instruction on the first sign-in (UBEP-WI_004b, version 01.01), in
 #' Italian and in English, as PDF. They sit in `inst/extdata/benvenuto/`, and
 #' this is where the approved version is fixed: the file in the package, the
 #' name the recipient sees, the media type and the SHA-256 of the bytes.
@@ -468,19 +479,19 @@ mail_welcome_attachments <- function(
 ) {
   approvati <- list(
     list(
-      file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP.pdf",
-      name = "Istruzioni primo accesso REDCap (UBEP-WI_004b 01.00).pdf",
+      file = "UBEP-WI_004b_01.01-PRIMO_ACCESSO_REDCAP.pdf",
+      name = "Istruzioni primo accesso REDCap (UBEP-WI_004b 01.01).pdf",
       type = "application/pdf",
       sha256 = paste0(
-        "9cf016b5aece11f7a144bd74d11229d7ee1e6c489eadfc94f7be84c213acbe62"
+        "461046ff725f025819fca4c1f88b2d9f2eda121d7b60d7c358783583ca02e6f5"
       )
     ),
     list(
-      file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP-EN.pdf",
-      name = "REDCap first access instructions (UBEP-WI_004b 01.00).pdf",
+      file = "UBEP-WI_004b_01.01-PRIMO_ACCESSO_REDCAP-EN.pdf",
+      name = "REDCap first access instructions (UBEP-WI_004b 01.01).pdf",
       type = "application/pdf",
       sha256 = paste0(
-        "db83e4121157a8d3794ee15096d0de90cd638e5579304758cd5fa18d5505a370"
+        "a4b8cd0169c0e06a82e4df99438dd093625052f9b4f25ee8d1ba827f47b277ba"
       )
     )
   )
@@ -1381,7 +1392,11 @@ mail_redirect_note <- function(body, to, cc) {
 #'    (`mail_welcome_message()`), nobody in copy.
 #' 3. **One mail of the keys per owner** (`mail_keys_message()`), with the
 #'    keys of all the accounts born in the round from the owner's rows,
-#'    nobody in copy, not even IT. A key whose row has no owner goes nowhere.
+#'    nobody in copy, not even IT. The owner is grouped as for the mail of
+#'    the round, and the mail goes to the spelling of the owner's first valid
+#'    birth in `born` (one with a key, a user name and a row), which may
+#'    differ from the one the mail of the round went to.
+#'    A key whose row has no owner goes nowhere.
 #' 4. **The access message**, one per right granted, to the person
 #'    (`mail_access_message()`), nobody in copy.
 #'
@@ -1816,11 +1831,9 @@ mail_round <- function(changed,
     riga <- riga_di(nato[["record_id"]])
     if (is.null(riga)) {
       # Neither the welcome nor the key has a row to be composed from, so
-      # both are lost, and counted the way each is counted when its own send
-      # fails.
-      errori <- c(errori, "POSTA_BENVENUTO_PERSO", "POSTA_CREDENZIALE_PERSA")
+      # both are lost: the welcome is counted here, the key with the others.
+      errori <- c(errori, "POSTA_BENVENUTO_PERSO")
       conto[["benvenuti_persi"]] <- conto[["benvenuti_persi"]] + 1L
-      conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + 1L
       next
     }
     if (!stringa_piena(nato[["upn"]])) {
@@ -1849,13 +1862,16 @@ mail_round <- function(changed,
   # To the owner, and not to the `requested_by` the row carries: an import
   # writes that one as it likes. With no owner the key has nowhere to go and
   # is lost and counted: not even IT receives it. So is a birth with no key
-  # to send, whoever its owner is.
+  # to send, whoever its owner is, and one whose row the register does not
+  # hold. Every lost key is counted once, below, whatever lost it: the
+  # births that never reach a keys mail, and the keys of a mail that did not
+  # leave.
+  perse <- 0L
   for (nato in born) {
     riga <- riga_di(nato[["record_id"]])
-    if (!is.null(riga) &&
-          (!nzchar(chiave_di(mail_referent(riga))) || !nascita_valida(nato))) {
-      conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + 1L
-      errori <- c(errori, "POSTA_CREDENZIALE_PERSA")
+    if (is.null(riga) || !nzchar(chiave_di(mail_referent(riga))) ||
+          !nascita_valida(nato)) {
+      perse <- perse + 1L
     }
   }
   for (k in names(chiavi)) {
@@ -1867,12 +1883,13 @@ mail_round <- function(changed,
     if (isTRUE(segreto[["ok"]])) {
       conto[["credenziali_recapitate"]] <- conto[["credenziali_recapitate"]] + n
     } else {
-      conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + n
-      # The code carries no value with it: this string reaches the telemetry
-      # record, which is shipped to a workspace and kept.
-      errori <- c(errori, rep("POSTA_CREDENZIALE_PERSA", n))
+      perse <- perse + n
     }
   }
+  conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + perse
+  # The code carries no value with it: this string reaches the telemetry
+  # record, which is shipped to a workspace and kept.
+  errori <- c(errori, rep("POSTA_CREDENZIALE_PERSA", perse))
 
   # --- the accesses to the person ---
   # After the welcomes, so a person created and granted in one round reads

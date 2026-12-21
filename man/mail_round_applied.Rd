@@ -29,8 +29,8 @@ A list with \code{group}, \code{it} and \code{en}.
 \description{
 A revocation says the access was removed. A row whose last day passed
 with the person gone from the project says so, and so does one whose
-person is still on the project but whom REDCap no longer lets in: the text
-of today asks nothing of the referent in either case, so both are done. A
+person is still on the project but whom REDCap no longer lets in: neither
+asks anything of the referent, so both are done. A
 grant says it was granted; when the round found the account already there
 on a row never worked before, it adds that no key comes. Only then: the
 round after a creation says \code{existing} of the account the channel made,

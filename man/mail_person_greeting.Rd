@@ -13,8 +13,8 @@ mail_person_greeting(first_name)
 A character vector named \code{it} and \code{en}.
 }
 \description{
-"Ciao Anna" and "Hi Anna", the form of the approved drafts: no comma, since
-\code{mail_frame()} joins the two with " // " and writes "(English below)". A
-missing name leaves the bare "Ciao" and "Hi".
+"Ciao Anna" and "Hi Anna", with no comma, since \code{mail_frame()} joins the
+two with " // " and writes "(English below)". A missing name leaves the
+bare "Ciao" and "Hi".
 }
 \keyword{internal}

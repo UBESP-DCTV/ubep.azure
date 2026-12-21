@@ -25,6 +25,6 @@ do if it is not. The validity of the seal and the check on Full Access are
 in the work instruction, not here. \code{seal_now} is the seal \code{mail_round()}
 computes on the row; without it the referent is sent to IT for one, rather
 than given an empty value to paste. A row closed and set back to active is
-held the same way: today's text says nothing else for it.
+held the same way, with nothing more to say.
 }
 \keyword{internal}

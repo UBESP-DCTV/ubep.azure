@@ -2698,24 +2698,24 @@ test_that("il benvenuto e la mail di accesso non spezzano il saluto", {
 # --- gli allegati del benvenuto (0.31.0) ------------------------------------
 
 # What was approved, written here again on purpose and not read from the code:
-# the work instruction on the first sign-in, version 01.00, in the two
+# the work instruction on the first sign-in, version 01.01, in the two
 # languages. Changing the attached document asks for changing this table too,
 # in the same commit.
 allegati_approvati <- list(
   list(
-    file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP.pdf",
-    name = "Istruzioni primo accesso REDCap (UBEP-WI_004b 01.00).pdf",
+    file = "UBEP-WI_004b_01.01-PRIMO_ACCESSO_REDCAP.pdf",
+    name = "Istruzioni primo accesso REDCap (UBEP-WI_004b 01.01).pdf",
     type = "application/pdf",
     sha256 = paste0(
-      "9cf016b5aece11f7a144bd74d11229d7ee1e6c489eadfc94f7be84c213acbe62"
+      "461046ff725f025819fca4c1f88b2d9f2eda121d7b60d7c358783583ca02e6f5"
     )
   ),
   list(
-    file = "UBEP-WI_004b_01.00-PRIMO_ACCESSO_REDCAP-EN.pdf",
-    name = "REDCap first access instructions (UBEP-WI_004b 01.00).pdf",
+    file = "UBEP-WI_004b_01.01-PRIMO_ACCESSO_REDCAP-EN.pdf",
+    name = "REDCap first access instructions (UBEP-WI_004b 01.01).pdf",
     type = "application/pdf",
     sha256 = paste0(
-      "db83e4121157a8d3794ee15096d0de90cd638e5579304758cd5fa18d5505a370"
+      "a4b8cd0169c0e06a82e4df99438dd093625052f9b4f25ee8d1ba827f47b277ba"
     )
   )
 )
@@ -3268,6 +3268,20 @@ test_that("mail_frame() writes one line for each TL;DR entry", {
 })
 
 
+test_that("mail_frame() names the TL;DR entry that lacks a language", {
+  # test
+  for (voce in list(c(it = "due"), "due", list(it = "due", en = "two"))) {
+    expect_error(
+      mail_frame(
+        it = "a", en = "b", tldr = list(c(it = "uno", en = "one"), voce)
+      ),
+      "the TL;DR entry 2 is not a character vector with `it` and `en`",
+      fixed = TRUE
+    )
+  }
+})
+
+
 test_that("mail_bilingual_body() wraps English in the markers", {
   # eval
   testo <- mail_bilingual_body("testo italiano", "english text")
@@ -3301,14 +3315,12 @@ test_that("an accented subject and body reach the payload as UTF-8", {
     )
   )
 
-  # The mock sees the request before httr2 serialises the body, so the JSON is
-  # rendered here the way httr2 renders it: `jsonlite::toJSON()` with the
-  # params the request carries. What is checked is what goes into it.
-  json <- do.call(
-    jsonlite::toJSON,
-    c(list(catturata[["body"]][["data"]]), catturata[["body"]][["params"]])
-  )
-  byte <- charToRaw(enc2utf8(as.character(json)))
+  # The mock sees the request before httr2 serialises the body: the dry run
+  # serialises it as a send does and hands back the bytes that would leave,
+  # so the test reads them and does not render the JSON on its own.
+  byte <- httr2::req_dry_run(catturata, quiet = TRUE)[["body"]]
+  json <- rawToChar(byte)
+  Encoding(json) <- "UTF-8"
 
   # test
   expect_true(detto[["ok"]])
@@ -3319,8 +3331,9 @@ test_that("an accented subject and body reach the payload as UTF-8", {
   expect_true(any(
     byte[-length(byte)] == as.raw(0xc3) & byte[-1L] == as.raw(0xa8)
   ))
-  expect_false(grepl("\\u00e8", as.character(json), fixed = TRUE))
-  expect_false(grepl("L'account ? pronto", as.character(json), fixed = TRUE))
+  expect_false(grepl("\\u00e8", json, fixed = TRUE))
+  expect_false(grepl("L'account ? pronto", json, fixed = TRUE))
+  expect_match(json, "L'account \u00e8 pronto", fixed = TRUE)
 })
 
 

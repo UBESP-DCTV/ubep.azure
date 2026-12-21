@@ -24,14 +24,17 @@ as created.}
 A list with \code{group}, \code{it} and \code{en}.
 }
 \description{
-A deactivated account is the one transport code the referent clears, with
-a reply naming the request, since the mail carries several. An account
-changed on Entra under a row carried out does not clear by itself either
-(\code{mail_round_account_changed()}). A data code travelling with a transport
-one asks for its correction, as today's text does. An owner the event log
-does not name leaves the row untouched until the next round; a round
-stopped because the date in Rome turned did nothing, and the next round
-judges the row on its own day. Any other transport code is a problem the
-channel retries by itself.
+The codes are looked at in this order, and the first that applies writes
+the entry. A deactivated account asks the referent for a reply naming the
+request, since the mail carries several, and IT reactivates the account.
+An account changed on Entra under a row carried out does not clear by
+itself either: \code{mail_round_account_changed()} writes the entry, in
+\code{intervento} or in \code{in_corso} as the case asks. A data code travelling
+with a transport one asks for its correction, as \code{mail_round_data_error()}
+writes it. An owner the event log does not name leaves the row untouched
+until the next round; a round stopped because the date in Rome turned did
+nothing, and the next round judges the row on its own day. Any other
+transport code is a problem the channel retries by itself, and the entry
+asks the referent to write to IT if it lasts a day.
 }
 \keyword{internal}
