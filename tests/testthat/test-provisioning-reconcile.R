@@ -6589,8 +6589,35 @@ test_that("la riga eseguita in ordine tiene la coppia e la piu' recente resta do
 })
 
 
+# What the round settled about each row and handed to `mail_round()`, as
+# `identified` (the name carried out, `executed_*`, who changed the row,
+# `edited_by`, the account found, `username`). Since the 0.32.0 the entry of
+# the mail of the round names less of it than the outcome message did, so a
+# test on what the round settles reads it here and not in a body. Returns a
+# function that gives the last `identified` seen in the test.
+identified_del_giro <- function(env = parent.frame()) {
+  visto <- new.env()
+  reale <- mail_round
+  testthat::local_mocked_bindings(
+    mail_round = function(...) {
+      visto[["identified"]] <- list(...)[["identified"]]
+      reale(...)
+    },
+    .env = env
+  )
+  function() visto[["identified"]]
+}
+
+
+# The field `campo` of `identified` for the row `id`.
+stabilito <- function(identified, campo, id = "1") {
+  as.character(identified[[campo]][identified[["record_id"]] == id])
+}
+
+
 test_that("una riga ferma per cambio di coppia scrive al proprietario che cosa era eseguito", { # nolint: line_length_linter.
   # eval
+  identified <- identified_del_giro()
   posta <- posta_raccolta()
   giro_coppia(
     list(server = "edc12"), list(cambio(bruno, "server = 'edc12'")),
@@ -6601,7 +6628,9 @@ test_that("una riga ferma per cambio di coppia scrive al proprietario che cosa e
   # test
   # To the owner, IT in copy, as every mail of the round; with the pair
   # carried out, which is what the fields go back to. Who wrote the change
-  # is in the register, not in the entry of a pair (task 3 of the 0.32.0).
+  # the round still reads from the row's log; the entry of a pair no longer
+  # names it (task 3 of the 0.32.0).
+  expect_equal(stabilito(identified(), "edited_by"), bruno)
   expect_length(mandate, 1L)
   expect_equal(mandate[[1L]][["to"]], anna)
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
@@ -6618,6 +6647,7 @@ test_that("una riga ferma per cambio di coppia scrive al proprietario che cosa e
 
 test_that("un account rinominato su Entra si annuncia al proprietario con IT in copia", { # nolint: line_length_linter.
   # eval
+  identified <- identified_del_giro()
   posta <- posta_raccolta()
   giro_coppia(
     directory = directory_doppia(
@@ -6631,8 +6661,17 @@ test_that("un account rinominato su Entra si annuncia al proprietario con IT in 
   expect_length(mandate, 1L)
   expect_equal(mandate[[1L]][["to"]], anna)
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
-  # The entry of `TRASPORTO_IDENTITA_CAMBIATA`: IT checks the account. The
-  # name carried out and the one found now stay in the register.
+  # What the round settles for IT: the pair carried out and the account
+  # found now, which the outcome message printed and the entry no longer
+  # names (task 3 of the 0.32.0).
+  visto <- identified()
+  expect_equal(stabilito(visto, "executed_username"), mario)
+  expect_equal(stabilito(visto, "executed_server"), "edc10")
+  expect_equal(stabilito(visto, "executed_project_id"), "9003")
+  expect_equal(
+    stabilito(visto, "username"), "mario.rossi.nuovo@ubep.unipd.it"
+  )
+  # The entry of `TRASPORTO_IDENTITA_CAMBIATA`: IT checks the account.
   expect_match(
     mandate[[1L]][["body"]],
     paste0(
@@ -11480,11 +11519,14 @@ test_that("una riga chiusa, riscritta su un'altra persona e col nome ridato dice
 })
 
 
-test_that("la mail della riga riattivata sul nome ridato nomina il nome eseguito (T6)", { # nolint: line_length_linter.
+test_that("sulla riga riattivata sul nome ridato il giro stabilisce come eseguito il nome concesso (T6)", { # nolint: line_length_linter.
   # eval
   # M1 of the review: the name carried out came from the last seal, the
-  # closure's, and the message said "non noto" to IT, who has to look the
-  # name up on Entra.
+  # closure's, empty, and the message said "non noto" to IT, who has to look
+  # the name up on Entra. The round now takes the last name granted; since
+  # the 0.32.0 the entry does not print it, so the test reads what the round
+  # settles, `executed_username`.
+  identified <- identified_del_giro()
   posta <- posta_raccolta()
   esito <- giro_chiusa_assente(
     directory_doppia(mario_b()), istanza_che_scrive(),
@@ -11493,12 +11535,11 @@ test_that("la mail della riga riattivata sul nome ridato nomina il nome eseguito
 
   # test
   expect_equal(dettaglio_uno(esito), "TRASPORTO_NOME_RIASSEGNATO")
+  expect_equal(stabilito(identified(), "executed_username"), mario)
   mandate <- posta[["mandate"]]()
   expect_length(mandate, 1L)
   expect_equal(mandate[[1L]][["cc"]], "it@example.org")
-  # The entry no longer names the name carried out (task 3 of the 0.32.0:
-  # IT reads it in the register); it names the case, and says nothing is
-  # unknown.
+  # The entry names the case, and says nothing is unknown.
   corpo <- mandate[[1L]][["body"]]
   expect_match(
     corpo, "ora \u00e8 di un altro account su Entra", fixed = TRUE
@@ -12784,7 +12825,7 @@ test_that("la riga mai chiusa sul nome ridato alla persona di prima, revocata, t
 })
 
 
-test_that("la mail del nome ridato dice che la riga revocata tiene la coppia se il titolare e' la persona di prima, riattivata o no (0.29.1)", { # nolint: line_length_linter.
+test_that("la mail del nome ridato chiede la revoca e poi una richiesta nuova, riattivata o no (0.29.1)", { # nolint: line_length_linter.
   # eval
   corpi <- lapply(
     list(
@@ -12806,9 +12847,11 @@ test_that("la mail del nome ridato dice che la riga revocata tiene la coppia se 
   )
 
   # test
-  # What the pair held by the revoked row means for IT is in the work
-  # instruction since the 0.32.0; the entry asks, reactivated or not, for
-  # the revocation and then a new request, which IT reconciles.
+  # The sentence on the pair the revoked row holds against the new request
+  # left the mail with the 0.32.0 (it was text, not something the round
+  # computes); the pair itself is pinned by the two tests of the 0.29.1 on
+  # the revoked row below. The entry asks, reactivated or not, for the
+  # revocation and then a new request.
   for (corpo in corpi) {
     expect_match(
       corpo,
