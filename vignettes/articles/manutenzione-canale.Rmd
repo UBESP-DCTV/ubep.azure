@@ -208,12 +208,14 @@ raggiungerlo, rispondi a questo messaggio: arriva a IT.» Senza proprietario
 stabilito il nome non c'è: «Per qualunque problema scrivi prima al referente che
 ha chiesto il tuo account, che risponde del tuo primo accesso.» e il resto
 uguale. (Le frasi di sopra sono quelle della 0.21.0; dalla 0.32.0 hanno
-l'accento vero, «sarà pronto ti arriverà», e la seconda chiude con «Se non
-ricevi risposta, rispondi a questa mail: arriva a IT.».)
+l'accento vero, «Quando l'accesso al progetto sarà pronto ti arriverà un'altra
+mail, di norma entro quattro ore.», e la seconda chiude con «Se non ricevi
+risposta, rispondi a questa mail: arriva a IT.».)
 
 **Dalla 0.32.0 benvenuto e accesso alla persona hanno la forma bilingue nuova**
 (`mail_frame()`, la stessa delle mail al referente): saluto «Ciao // Hi
-(English below)» col nome di battesimo quando c'è, TL;DR, corpo italiano,
+(English below)» col nome di battesimo quando c'è, TL;DR (solo il benvenuto: la
+mail di accesso non ce l'ha), corpo italiano,
 inglese fra `=== ENGLISH START ===` e `=== ENGLISH END ===`, e chiusura «Ciao,
 cheers,» con la firma «REDCap di UBEP, messaggio automatico // UBEP REDCap,
 automatic message». Gli oggetti sono «[REDCap] Il tuo account UBEP // Your UBEP
@@ -221,7 +223,10 @@ account: <nome utente>» per il benvenuto e «[REDCap] Hai accesso al progetto
 <PID> su <istanza> // You have access to project <PID> on <istanza>» per
 l'accesso; il prefisso «[REDCap] » apre l'oggetto di tutte le mail del canale,
 rapporto compreso. Gli allegati, la data del primo accesso, i contatti e il
-fatto che il benvenuto non porta la chiave restano come sopra.
+fatto che il benvenuto non porta la chiave restano come sopra. Un accesso che
+la persona non può ricevere (l'account non ha casella di posta né indirizzo
+esterno) non è più una mail a parte al proprietario o a IT: è una riga del
+gruppo «Serve un tuo intervento» della mail per giro.
 
 **Dalla 0.22.0 il benvenuto e la chiave dicono entro quando entrare.** Una
 chiave consegnata vale almeno 60 giorni dalla creazione dell'account o

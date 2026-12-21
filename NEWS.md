@@ -33,11 +33,16 @@ in the text.
 
 * **Welcome and access to the person** (`mail_welcome_message()`,
   `mail_access_message()`) in the new bilingual form: greeting "Ciao // Hi
-  (English below)", TL;DR, the Italian text, the English between
+  (English below)", the Italian text, the English between
   `=== ENGLISH START ===` and `=== ENGLISH END ===`, and a closing
-  line. The subjects are "[REDCap] Il tuo account UBEP // Your UBEP account:
+  line; the welcome also has a TL;DR, the access message has none. The
+  subjects are "[REDCap] Il tuo account UBEP // Your UBEP account:
   ..." and "[REDCap] Hai accesso al progetto ... // You have access to
-  project ...". The welcome keeps its two attachments.
+  project ...". The welcome keeps its two attachments. An access the person
+  cannot receive (the account has no mailbox and no external address) is no
+  longer a separate mail to the owner or to IT: it is a line of the "Serve un
+  tuo intervento" group of the round mail, with the address of REDCap and the
+  last day of access, for the owner to pass on.
 
 * **The mails of the report job** (the monthly report, the late alert and the
   two rules on the first sign-in) have a "[REDCap] " subject and the same
