@@ -1,23 +1,114 @@
 # Changelog
 
+## ubep.azure 0.32.0
+
+Fewer and shorter mails for the owner of a request: one mail per round
+with all the requests, one mail with all the keys, and no more codes or
+raw words in the text.
+
+- **One mail per round and per owner**
+  ([`mail_round_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round_message.md),
+  [`mail_round_line()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round_line.md)),
+  in place of one outcome mail per request. It lists all the requests of
+  the owner that changed in the round, in three groups: “Serve un tuo
+  intervento” (what the owner has to do, with the value to paste when
+  there is one), “In corso” (nothing to do now) and “Fatto”. The subject
+  takes one of three forms, from the groups: “\[REDCap\] Serve un tuo
+  intervento: 2 richieste su 91 // Action needed: 2 requests of 91”,
+  “\[REDCap\] In corso: …” and “\[REDCap\] Fatto: …”. IT stays in copy.
+  The rows without an owner go in one mail to IT alone, with “Senza
+  proprietario,” at the start of the subject. Two spellings of one
+  address, differing only in case or surrounding space, make one owner.
+  The rows of an owner are written to the register if and only if their
+  mail left; a mail that did not leave holds back all its rows and only
+  those, each counted in `posta_fallite`.
+  [`mail_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round.md)
+  takes `at` (`NULL` by default), the time of the round, passed by
+  [`provisioning_reconcile()`](https://ubesp-dctv.github.io/ubep.azure/reference/provisioning_reconcile.md):
+  the TL;DR and the mail of the keys show it also when no row changed.
+  The TL;DR adds a line when some request waits for a check by IT (“1
+  richiesta aspetta un controllo di IT.”), and the subtitle of “In
+  corso” says that nothing is asked of the reader: “Non serve fare
+  niente da parte tua: ci pensano il canale o IT.” The lines that ask
+  for a revocation name the field and its value (set Requested state to
+  revoked), and those whose old row keeps the pair against the new
+  request say that the new request starts once IT has deleted the old
+  one.
+
+- **One mail of the keys per owner**
+  ([`mail_keys_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_keys_message.md)),
+  in place of one key mail per person. It carries, for every account
+  born in the round from the owner’s rows, name, username, key and date
+  of the first sign-in, and nothing else: no server, project, role or
+  request number. Nobody in copy, not even IT. Up to three people, a
+  ready text already compiled for each; from four, one ready text with
+  two placeholders (the name of the person and the key) and a list
+  below, one person per line. The mail leaves after the mail of the
+  round and the welcomes. As before, it holds back no row, and a key
+  whose row has no owner goes nowhere and is counted.
+
+- **Welcome and access to the person**
+  ([`mail_welcome_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_welcome_message.md),
+  [`mail_access_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_access_message.md))
+  in the new bilingual form: greeting “Ciao // Hi (English below)”, the
+  Italian text, the English between `=== ENGLISH START ===` and
+  `=== ENGLISH END ===`, and a closing line; the welcome also has a
+  TL;DR, the access message has none. The subjects are “\[REDCap\] Il
+  tuo account UBEP // Your UBEP account: …” and “\[REDCap\] Hai accesso
+  al progetto … // You have access to project …”. The welcome keeps its
+  two attachments. An access the person cannot receive (the account has
+  no mailbox and no external address) is no longer a separate mail to
+  the owner or to IT: it is a line of the “Serve un tuo intervento”
+  group of the round mail, with the address of REDCap and the last day
+  of access, for the owner to pass on.
+
+- **The mails of the report job** (the monthly report, the late alert
+  and the two rules on the first sign-in) have a “\[REDCap\]” subject
+  and the same separator between the languages. Only the subjects and
+  the separator change; the content does not.
+
+- **What leaves the mail to the owner.** The `DATO_`, `TRASPORTO_`,
+  `POSTA_` and `SIGILLO_` codes, the raw outcome words in brackets (for
+  example `(pending)`), the lines “Letto sull’istanza”, “Nome utente
+  risolto” and “Stato richiesto”, the “Account” line of 0.31.1 (its
+  information is now a sentence of the row: the account was created, or
+  it was already there) and the paragraph on the prefixes. The details
+  stay in the register, in `outcome_detail`, and in the work
+  instruction. The sentence “the account was already there, so no key”
+  appears only for a row never worked before (identity `existing` and no
+  outcome in the register read at the start of the round).
+
+- **Counters, telemetry record and register do not change.**
+  `posta_partite` and `posta_fallite` still count the rows announced and
+  not announced; `credenziali_*`, `benvenuti_*`, `accessi_*` and
+  `posta_dirottata` keep their meaning; the record of the round takes no
+  new column; `redirect_to`, `dry_run` and the `text/plain` format stay
+  as they are.
+
+- **Removed internal functions.** `mail_outcome_message()` and
+  `mail_credential_message()`, replaced by
+  [`mail_round_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round_message.md)
+  and
+  [`mail_keys_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_keys_message.md);
+  `mail_status_words()` goes with them.
+
 ## ubep.azure 0.31.1
 
 The outcome message says whether the account was there before the run.
 
 - **A line “Account” after the resolved user name**
-  ([`mail_outcome_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_outcome_message.md)),
-  from the `identity` of the register row, in both languages. It answers
-  the referent who waits for a key that never comes for an account that
-  was there. The verdict belongs to one run: `created` means “absent at
-  the previous run, found now”, and the run after turns it into
-  `existing` even for an account the channel made. So each sentence says
-  only what holds whenever that verdict is given. `existing`: “it
-  already existed before this run; no sign-in key is sent with this
-  outcome”. `created`: “it did not exist at the previous run and exists
-  now; if the channel created it, the sign-in key goes in a separate
-  mail to the owner of the oldest request for this person”, without the
-  clause on the key for a row with no owner, where the key is lost. No
-  line when the account under the name changed
+  (`mail_outcome_message()`), from the `identity` of the register row,
+  in both languages. It answers the referent who waits for a key that
+  never comes for an account that was there. The verdict belongs to one
+  run: `created` means “absent at the previous run, found now”, and the
+  run after turns it into `existing` even for an account the channel
+  made. So each sentence says only what holds whenever that verdict is
+  given. `existing`: “it already existed before this run; no sign-in key
+  is sent with this outcome”. `created`: “it did not exist at the
+  previous run and exists now; if the channel created it, the sign-in
+  key goes in a separate mail to the owner of the oldest request for
+  this person”, without the clause on the key for a row with no owner,
+  where the key is lost. No line when the account under the name changed
   (`TRASPORTO_IDENTITA_CAMBIATA`, `TRASPORTO_NOME_RIASSEGNATO`,
   `TRASPORTO_ACCOUNT_RINOMINATO`, `TRASPORTO_ACCOUNT_DIVERSO`), nor for
   any other verdict: the detail explains those cases.
@@ -890,9 +981,9 @@ the name the instance holds, as a revocation does.
   the row’s, and the person cannot get in. The outcome message now says
   that the person is on the project but the last day of access of the
   request has passed and REDCap does not let them in
-  ([`mail_status_words()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_status_words.md)),
-  whether or not the channel wrote. The day is that of the round, UTC; a
-  row without a readable expiration says what it said.
+  (`mail_status_words()`), whether or not the channel wrote. The day is
+  that of the round, UTC; a row without a readable expiration says what
+  it said.
 
 - **Shape of the release.** No dictionary or module changes. First the
   six columns in `UbepRapporto_CL` and in the report’s collection rule,
@@ -1000,20 +1091,18 @@ and external address, or to the owner.
   the same row, with nothing written and no message. The owner gets one
   outcome message when the row settles so, which says that the person is
   no longer on the project and that the channel wrote nothing, not that
-  an access was granted
-  ([`mail_status_words()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_status_words.md));
-  for a row 0.24.0 had stopped on `DATO_SCADENZA_NON_VALIDA` it is the
-  message that replaces the error. If somebody puts the person back by
-  hand, the round compares the pair with the row: the same expiration is
-  `noop`, another one is written back to the row’s, and the access
-  closes. A row changed after its seal, or never carried out, is refused
-  on a last day that has passed as before, whether or not the person is
-  on the project. A date that is not a date is refused on every row. A
-  person still on the project under a username that differs only in
-  capitals, because it changed on Entra, is not a person removed: that
-  row is refused on its last day as before. The monthly report keeps
-  counting the row, as any expired row nobody revoked, until it is
-  revoked.
+  an access was granted (`mail_status_words()`); for a row 0.24.0 had
+  stopped on `DATO_SCADENZA_NON_VALIDA` it is the message that replaces
+  the error. If somebody puts the person back by hand, the round
+  compares the pair with the row: the same expiration is `noop`, another
+  one is written back to the row’s, and the access closes. A row changed
+  after its seal, or never carried out, is refused on a last day that
+  has passed as before, whether or not the person is on the project. A
+  date that is not a date is refused on every row. A person still on the
+  project under a username that differs only in capitals, because it
+  changed on Entra, is not a person removed: that row is refused on its
+  last day as before. The monthly report keeps counting the row, as any
+  expired row nobody revoked, until it is revoked.
 
 - **A revocation on a pair already gone closes without the gate.**
   Decided on 2026-11-10. A revocation the gate refused with

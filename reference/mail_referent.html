@@ -6,14 +6,16 @@ from the log and passes it on as owner. It is the only one whose
 approval of a change counts, IT aside; the scope gate judges whoever wrote
 what the round carries out, which is the owner only when nobody else
 changed the row. Every message the round sends to whoever asked goes
-there: the outcome, whatever it is, and the key of an account just made."><meta property="og:description" content="The row's owner: who the creation log names as having made the row, until
+there: the mail of the round, with the row's outcome whatever it is, and
+the mail of the keys, with the key of an account just made."><meta property="og:description" content="The row's owner: who the creation log names as having made the row, until
 an approved change by another referent hands it over, which the log holds
 as a write of owned_by by the channel's account. The round settles it
 from the log and passes it on as owner. It is the only one whose
 approval of a change counts, IT aside; the scope gate judges whoever wrote
 what the round carries out, which is the owner only when nobody else
 changed the row. Every message the round sends to whoever asked goes
-there: the outcome, whatever it is, and the key of an account just made."></head><body>
+there: the mail of the round, with the row's outcome whatever it is, and
+the mail of the keys, with the key of an account just made."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -21,7 +23,7 @@ there: the outcome, whatever it is, and the key of an account just made."></head
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +60,8 @@ from the log and passes it on as <code>owner</code>. It is the only one whose
 approval of a change counts, IT aside; the scope gate judges whoever wrote
 what the round carries out, which is the owner only when nobody else
 changed the row. Every message the round sends to whoever asked goes
-there: the outcome, whatever it is, and the key of an account just made.</p>
+there: the mail of the round, with the row's outcome whatever it is, and
+the mail of the keys, with the key of an account just made.</p>
     </div>
 
     <div class="section level2">
@@ -90,7 +93,8 @@ the file said so, against the rule that the key stays with the referent.</p>
 <p>And there is no fallback to it. Once a row can change hands, a fallback
 would write to a former owner, the one person who should no longer hear
 about the row. An empty owner means the round could not settle it, and
-the outcome then goes to IT alone and says so (see <code><a href="mail_round.html">mail_round()</a></code>). That
+the row then goes in the mail of the round to IT alone, which says so
+(see <code><a href="mail_round.html">mail_round()</a></code>). That
 happens on a sweep of the tenant that failed, which asks no log; on a
 creation log or an owners' log that could not be read; on a round with no
 row to judge, which asks neither; on a creation log that does not name the

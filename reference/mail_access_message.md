@@ -3,14 +3,15 @@
 The second message of a creation, and the one that carries the context
 the welcome leaves out on purpose: which project, on which instance,
 with which role and group, until when. It carries no secret and no way
-in, so it can say all of it. The key travels in
-[`mail_credential_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_credential_message.md),
+in, so it can say all of it. The key travels to the owner in the mail of
+the keys
+([`mail_keys_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_keys_message.md)),
 which says none of this.
 
 ## Usage
 
 ``` r
-mail_access_message(row, url = NULL, relay = NULL)
+mail_access_message(row, url = NULL)
 ```
 
 ## Arguments
@@ -24,11 +25,6 @@ mail_access_message(row, url = NULL, relay = NULL)
   The address the row's instance opens at, from
   [`mail_instance_url()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_instance_url.md);
   `NULL`, `NA` or empty leaves the line out.
-
-- relay:
-
-  `NULL` for the message to the person; `"referent"` or `"it"` for the
-  one that goes to whoever has to tell them.
 
 ## Value
 
@@ -48,16 +44,23 @@ written by whoever builds the project, the register does not hold it,
 and fetching it would add a call to REDCap to a message whose job is to
 leave.
 
-The owner, when there is one, is named as the project's contact; without
-one the line is left out and the closing sentence describes the referent
-instead
-([`mail_first_contact()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_first_contact.md)),
-so a missing owner costs no message.
+The message is in the bilingual form of
+[`mail_frame()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_frame.md):
+the subject is
+`[REDCap] Hai accesso al progetto <project> su <server> // You have access to project <project> on <server>`,
+which already says all that a TL;DR would, so it has none. It names the
+owner as who requested the access and answers for the project; without
+one it describes them ("il referente che ha chiesto il tuo accesso"), so
+a missing owner costs no message. A `Gruppo:` line goes under the role
+when the request has a group, the address line only when there is an
+address. When the request has no last day the line says that the access
+does not expire, as it always did.
 
 A person whose account has neither a mailbox nor an external address
 ([`mail_access_recipients()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_access_recipients.md))
-cannot be written to, and the message goes to somebody who can tell
-them: the referent, or IT when the row has no owner. `relay` says which,
-and puts on top of each language a line naming the person and asking the
-reader to tell them; the message below it is the one the person would
-have received.
+gets no message:
+[`mail_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round.md)
+puts the access in the mail of the round of the row's owner instead, for
+them to tell the person
+([`mail_round_line()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round_line.md)
+with `relay`).

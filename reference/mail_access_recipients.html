@@ -27,7 +27,7 @@ address once."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,9 +98,9 @@ on a row that does not carry <code>mailbox</code> or <code>external</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Nothing when neither is: the caller then sends the message to the
-referent, who tells the person (<code><a href="mail_access_message.html">mail_access_message()</a></code>). Never the UPN
-alone, for the reason above.</p>
+    <p>Nothing when neither is: the caller then puts the access in the mail of
+the round of the row's owner, who tells the person (<code><a href="mail_round.html">mail_round()</a></code>).
+Never the UPN alone, for the reason above.</p>
 <p>A row that does not carry the two fields is another case, and not the
 same as one that carries them empty: the round did not say where the
 account reads mail, so nobody knows it has nowhere. <code>NULL</code> says so, and

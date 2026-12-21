@@ -2,13 +2,13 @@
 
 Proposed by the coordinator of the referents on 2026-11-19 and decided
 the same day: with written steps for the first sign-in many people get
-in who would not with the welcome alone, so the message with the key
-brings them ready, one text per language, for the referent to copy. It
-carries the person's first name, the key, the date of the first sign-in
-and the steps, and nothing of the context: no instance address, no
-project, no user name. Those reach the person in the welcome and, for
-the project, in My Projects when the access e-mail arrives; the text
-says where to find them. Key and context do not travel together.
+in who would not with the welcome alone, so the mail of the keys brings
+them ready, one text per language, for the referent to copy. It carries
+the person's first name, the key, the date of the first sign-in and the
+steps, and nothing of the context: no instance address, no project, no
+username. Those reach the person in the welcome and, for the project, in
+My Projects when the access e-mail arrives; the text says where to find
+them. Key and context do not travel together.
 
 ## Usage
 
@@ -42,18 +42,20 @@ delimiters included.
 
 ## Details
 
+The mails the text names are cited with their subject,
+`[REDCap] Il tuo account UBEP` and `[REDCap] Hai accesso al progetto`,
+and the date of the first sign-in comes first in the sentence that says
+where the welcome is, so that without a date the sentence simply starts
+later.
+
 The steps are those of the work instruction on the first sign-in, cut to
 what a person needs on the day, with three choices made there: a private
 window always, the second factor with `Microsoft Authenticator`, through
-`Verified IDs` and `Scan QR code`, and `Yes` to `Stay signed in?`. A
-step more, decided on 2026-11-24 with the configuration of Entra: the
+`Verified IDs` and `Scan QR code`, and `Yes` to `Stay signed in?`. The
 self-service reset asks for two methods, Authenticator and an e-mail
 address confirmed with a code, and no longer accepts a phone, so after
-Authenticator the person gives an address of their own.
-
-The two methods close as Entra closes them, seen on a test account on
-2026-11-24: Authenticator, method 1 of 2, with `Done`, then method 2 of
-2, the recovery address, with `Next`. The Italian text gives the Italian
+Authenticator the person gives an address of their own (decided on
+2026-11-24, seen on a test account). The Italian text gives the Italian
 label with the English one in brackets where that test or the work
 instruction 00.06 shows it (`Avanti`, `Fine`, `Metodo 2 di 2`), and the
 English label alone elsewhere.
@@ -65,30 +67,25 @@ private window, open a new one with the REDCap address, sign in again
 with the password just chosen and give another address of one's own, a
 personal one too. A new private window, as in step 1, because the normal
 browser may already be signed in to another Microsoft account, the
-hospital's (review of the branch, decided on 2026-12-03). Signing in
-again brings the registration back: with "Require users to register when
-signing in", a user who cancels it or closes the window is asked to
-register at each sign-in until the registration is complete (Microsoft
-Learn, "How it works: Microsoft Entra self-service password reset",
-section "Require users to register when they sign in").
+hospital's. Signing in again brings the registration back: with "Require
+users to register when signing in", a user who cancels it or closes the
+window is asked to register at each sign-in until the registration is
+complete (Microsoft Learn, "How it works: Microsoft Entra self-service
+password reset", section "Require users to register when they sign in").
 
 The sentence that says where the welcome is also says what to do if it
 is not there, whether it was lost, went to the junk folder or never
-arrived: write to the referent (decided on 2026-11-25). It is said once,
-where the welcome is named in full.
-
-The ban on `Skip for now` opens step 4, before the instructions of the
-step (decided on 2026-11-25): the first page of the step is the one that
-offers it, and the ban comes before the person reads on.
-
-The app closes step 4 as an instruction, not as a constraint: Entra also
-accepts passkeys and software OATH tokens for everyone since 2026-11-25,
-but the steps describe only the app, the one way a person new to the
-account is walked through. The text said "only with the app" until the
-0.30.2, which dropped "only" together with the work instruction on the
-first sign-in 00.08, after Entra opened the other methods on 2026-11-25.
+arrived: write to the referent (decided on 2026-11-25). The ban on
+`Skip for now` opens step 4, before the instructions of the step: the
+first page of the step is the one that offers it.
 
 Each text sits between two delimiter lines, because the line with the
-user name stands above it in the same message, and a referent copying by
-hand should know where to stop. The delimiters are not a bare `---`, the
-line that separates the two languages of every message.
+username stands above it in the same message, and a referent copying by
+hand should know where to stop: they are the only marks of where the
+text starts and ends, whatever stands around it in the message.
+
+With `first_name = "<<NOME>>"` and `credential = "<<CHIAVE>>"` the text
+is the one with the placeholders, the form the mail of the keys uses
+from four people on
+([`mail_keys_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_keys_message.md));
+for the English one, a second call with `<<NAME>>` and `<<KEY>>`.

@@ -13,7 +13,7 @@ so this stop needs a file that disappears or becomes unreadable in
 between; when it happens
 [`mail_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round.md)
 catches it: that welcome is counted lost (`POSTA_BENVENUTO_PERSO`), the
-error goes to the journal, and the key and the messages after it leave.
+error goes to the journal, and the keys and the messages after it leave.
 
 ## Usage
 

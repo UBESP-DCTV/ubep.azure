@@ -2,8 +2,8 @@
 
 A key handed over for a new account is valid for at least 60 days from
 the creation of the account, or from the last reset by IT; after that it
-may no longer work. The welcome and the message with the key tell a
-date, and this is the one place it is computed.
+may no longer work. The welcome and the mail of the keys tell a date,
+and this is the one place it is computed.
 
 ## Usage
 

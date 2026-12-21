@@ -41,9 +41,9 @@ row that does not carry `mailbox` or `external`.
 
 ## Details
 
-Nothing when neither is: the caller then sends the message to the
-referent, who tells the person
-([`mail_access_message()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_access_message.md)).
+Nothing when neither is: the caller then puts the access in the mail of
+the round of the row's owner, who tells the person
+([`mail_round()`](https://ubesp-dctv.github.io/ubep.azure/reference/mail_round.md)).
 Never the UPN alone, for the reason above.
 
 A row that does not carry the two fields is another case, and not the

@@ -91,8 +91,8 @@ provisioning_reconcile(
 
 - copy_to:
 
-  Address in copy, on the outcome message only; and the one address the
-  outcome goes to when the row has no established owner.
+  Address in copy on the mails of the round, and the one address the
+  mail of the rows with no established owner goes to.
 
 - reply_to:
 

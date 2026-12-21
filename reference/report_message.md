@@ -1,7 +1,8 @@
 # Compose a referent's monthly report
 
 Two forms, told apart by the **first word of the subject**, which is
-what shows in a list of mail without opening anything:
+what shows in a list of mail without opening anything (after the
+`[REDCap] ` tag every subject of the channel carries):
 `Tutto in ordine: ...` when there is nobody to look at,
 `Da guardare (N): ...` otherwise, with N in brackets so that the subject
 does not carry two colons in a row. The mail is plain text, so the

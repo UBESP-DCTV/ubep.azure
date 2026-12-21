@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -221,9 +221,14 @@ arrivare <strong>due volte</strong>, mai che si perda.</p>
 <p><strong>La posta del giro va al proprietario della riga.</strong> Il
 benvenuto e la mail di accesso vanno alla persona, a
 <code>contact_email</code>; la mail di accesso di un recapito interno va
-invece dove l’account riceve la posta (§4, «La mail di accesso»).
-L’esito, qualunque sia, e la chiave di un account appena nato vanno al
-referente, e il referente è il <strong>proprietario</strong> della riga,
+invece dove l’account riceve la posta (§4, «La mail di accesso»). Dalla
+0.32.0 il referente riceve, al posto di una mail d’esito per richiesta e
+di una mail di chiave per persona, <strong>una mail per giro</strong>
+con tutte le sue richieste che hanno un esito nuovo, in tre gruppi
+(<code><a href="../reference/mail_round_message.html">mail_round_message()</a></code>, §4, «La mail per giro»), e, se nel
+giro sono nati account dalle sue righe, <strong>una mail con tutte le
+chiavi</strong> (<code><a href="../reference/mail_keys_message.html">mail_keys_message()</a></code>, §4, «La mail delle
+chiavi»). Il referente è il <strong>proprietario</strong> della riga,
 che il giro legge dal registro degli eventi (<code><a href="../reference/log_owner.html">log_owner()</a></code>,
 §4): il creatore finché la riga non passa a un altro. Non
 <code>requested_by</code> e non il valore di <code>owned_by</code>: dal
@@ -240,18 +245,22 @@ altrimenti giudica chi ha scritto ciò che il giro esegue.</p>
 <p><strong>Dalla 0.21.0 il ripiego su <code>requested_by</code> non c’è
 più.</strong> Una riga può cambiare mano, e il ripiego avrebbe scritto a
 un ex proprietario, la sola persona che non deve più sentirne parlare.
-Quando il proprietario non si stabilisce l’esito va <strong>solo a
-IT</strong>, all’indirizzo di <code>UBEP_POSTA_COPIA</code>, con la
-frase «referente della riga non stabilito». Succede in un giro che non
-ha un proprietario da dare: anagrafica non letta, log delle creazioni o
-log dei proprietari illeggibile, nessuna riga da giudicare, un log che
-non nomina la riga, una scrittura di <code>owned_by</code> senza autore
+Quando il proprietario non si stabilisce, le righe vanno in una mail per
+giro <strong>solo a IT</strong>, all’indirizzo di
+<code>UBEP_POSTA_COPIA</code>, nessuno in copia, con «Senza
+proprietario,» all’inizio dell’oggetto e, nel TL;DR, la frase «Il canale
+non ha stabilito il proprietario di queste richieste: questa mail va
+solo a IT.» (fino alla 0.31.1 era la frase «referente della riga non
+stabilito» in testa a ogni esito). Succede in un giro che non ha un
+proprietario da dare: anagrafica non letta, log delle creazioni o log
+dei proprietari illeggibile, nessuna riga da giudicare, un log che non
+nomina la riga, una scrittura di <code>owned_by</code> senza autore
 sopra quella del canale (§4). La chiave non va a nessuno che non sia il
 proprietario stabilito: una riga il cui proprietario il log non nomina
 si ferma su <code>TRASPORTO_AUTORE_NON_LEGGIBILE</code> e nessuno nasce.
 Per la stessa ragione, con la posta accesa <code>UBEP_POSTA_COPIA</code>
-è obbligatoria (§8): senza IT in copia l’esito di quelle righe non
-parte.</p>
+è obbligatoria (§8): senza IT in copia la mail per giro di quelle righe
+non parte.</p>
 <p><strong>Il benvenuto cambia due frasi con la 0.21.0.</strong> La
 prima non promette più l’accesso da solo: «Quando l’accesso al progetto
 sara’ pronto riceverai un’altra mail, di norma entro quattro ore.»,
@@ -264,7 +273,28 @@ chiesto il tuo account e risponde del tuo primo accesso. Se non riesci a
 raggiungerlo, rispondi a questo messaggio: arriva a IT.» Senza
 proprietario stabilito il nome non c’è: «Per qualunque problema scrivi
 prima al referente che ha chiesto il tuo account, che risponde del tuo
-primo accesso.» e il resto uguale.</referente></p>
+primo accesso.» e il resto uguale. (Le frasi di sopra sono quelle della
+0.21.0; dalla 0.32.0 hanno l’accento vero, «Quando l’accesso al progetto
+sarà pronto ti arriverà un’altra mail, di norma entro quattro ore.», e
+la seconda chiude con «Se non ricevi risposta, rispondi a questa mail:
+arriva a IT.».)</referente></p>
+<p><strong>Dalla 0.32.0 benvenuto e accesso alla persona hanno la forma
+bilingue nuova</strong> (<code><a href="../reference/mail_frame.html">mail_frame()</a></code>, la stessa delle mail
+al referente): saluto «Ciao // Hi (English below)» col nome di battesimo
+quando c’è, TL;DR (solo il benvenuto: la mail di accesso non ce l’ha),
+corpo italiano, inglese fra <code>=== ENGLISH START ===</code> e
+<code>=== ENGLISH END ===</code>, e chiusura «Ciao, cheers,» con la
+firma «REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic
+message». Gli oggetti sono «[REDCap] Il tuo account UBEP // Your UBEP
+account: <nome utente>» per il benvenuto e «[REDCap] Hai accesso al
+progetto <pid> su <istanza> // You have access to project <pid> on
+<istanza>» per l’accesso; il prefisso «[REDCap] » apre l’oggetto di
+tutte le mail del canale, rapporto compreso. Gli allegati, la data del
+primo accesso, i contatti e il fatto che il benvenuto non porta la
+chiave restano come sopra. Un accesso che la persona non può ricevere
+(l’account non ha casella di posta né indirizzo esterno) non è più una
+mail a parte al proprietario o a IT: è una riga del gruppo «Serve un tuo
+intervento» della mail per giro.</istanza></pid></istanza></pid></nome></p>
 <p><strong>Dalla 0.22.0 il benvenuto e la chiave dicono entro quando
 entrare.</strong> Una chiave consegnata vale almeno 60 giorni dalla
 creazione dell’account o dall’ultimo reset di IT, e un account in cui
@@ -291,30 +321,36 @@ porti si vedrà alla prima creazione vera.</data></p>
 <p><strong>Dalla 0.28.0 la mail della chiave porta un testo pronto per
 la persona</strong> (<code><a href="../reference/mail_credential_ready_text.html">mail_credential_ready_text()</a></code>),
 proposto dalla coordinatrice dei referenti il 2026-11-19: con i passi
-scritti entra al primo colpo chi con il solo benvenuto non ci riesce.
-Ogni metà della mail si chiude con il testo nella sua lingua, fra due
-righe di trattini («INIZIO DEL TESTO DA COPIARE», «FINE DEL TESTO DA
-COPIARE»; in inglese «START OF THE TEXT TO COPY», «END OF THE TEXT TO
-COPY»), perché sopra, nella stessa mail, c’è la riga col nome utente. Il
-testo porta il nome di battesimo della persona, la chiave, la data del
-primo accesso se c’è, e otto passi presi dalla WI del primo accesso:
-finestra privata sempre, secondo fattore con Microsoft Authenticator per
-<em>Verified IDs</em> e <em>Scan QR code</em> (fino alla 0.30.1 il passo
-4 diceva «solo»; dalla 0.30.2 l’app è un’istruzione e non un vincolo,
-perché dal 2026-11-25 Entra accetta anche passkey e token OATH
-software), poi un indirizzo mail della persona confermato con un codice,
-che il reset self-service chiede accanto ad Authenticator al posto del
-telefono (deciso il 2026-11-24 con la configurazione di Entra),
-<em>Yes</em> a <em>Stay signed in?</em>, e in <em>My Projects</em> il
-progetto, o la mail di accesso da aspettare se non c’è ancora. Non porta
-l’indirizzo dell’istanza, il progetto né il nome utente: chiave e
-contesto non viaggiano insieme, deciso il 2026-11-19. Il testo dice che
-nome utente e indirizzo stanno nel benvenuto, e la frase che lo
-introduce chiede al referente di non aggiungerli. La frase sulla
-consegna non dice più «una mail nuova con la sola chiave» ma «con il
-testo pronto qui sotto, che porta la chiave senza il nome utente». Dalla
-0.30.2 il passo 5 dice anche che cosa fare se il codice per l’indirizzo
-di recupero non arriva.</p>
+scritti entra al primo colpo chi con il solo benvenuto non ci riesce. Il
+testo sta fra due righe di trattini («INIZIO DEL TESTO DA COPIARE»,
+«FINE DEL TESTO DA COPIARE»; in inglese «START OF THE TEXT TO COPY»,
+«END OF THE TEXT TO COPY»), perché nella stessa mail ci sono anche le
+istruzioni al referente e il nome utente, che il testo non deve portare.
+Dalla 0.32.0 la mail è una per proprietario e per giro, con le chiavi di
+tutti gli account nati: fino a tre persone ha il testo già compilato per
+ciascuna, da quattro in su il testo una sola volta con i segnaposto
+<code>&lt;&lt;NOME&gt;&gt;</code> e <code>&lt;&lt;CHIAVE&gt;&gt;</code>
+(in inglese <code>&lt;&lt;NAME&gt;&gt;</code> e
+<code>&lt;&lt;KEY&gt;&gt;</code>) e sotto l’elenco, una persona per riga
+(§4, «La mail delle chiavi»). Il testo porta il nome di battesimo della
+persona, la chiave, la data del primo accesso se c’è, e otto passi presi
+dalla WI del primo accesso: finestra privata sempre, secondo fattore con
+Microsoft Authenticator per <em>Verified IDs</em> e <em>Scan QR
+code</em> (fino alla 0.30.1 il passo 4 diceva «solo»; dalla 0.30.2 l’app
+è un’istruzione e non un vincolo, perché dal 2026-11-25 Entra accetta
+anche passkey e token OATH software), poi un indirizzo mail della
+persona confermato con un codice, che il reset self-service chiede
+accanto ad Authenticator al posto del telefono (deciso il 2026-11-24 con
+la configurazione di Entra), <em>Yes</em> a <em>Stay signed in?</em>, e
+in <em>My Projects</em> il progetto, o la mail di accesso da aspettare
+se non c’è ancora. Non porta l’indirizzo dell’istanza, il progetto né il
+nome utente: chiave e contesto non viaggiano insieme, deciso il
+2026-11-19. Il testo dice che nome utente e indirizzo stanno nel
+benvenuto, e la frase che lo introduce chiede al referente di non
+aggiungerli. La frase sulla consegna non dice più «una mail nuova con la
+sola chiave» ma «con il testo pronto qui sotto, che porta la chiave
+senza il nome utente». Dalla 0.30.2 il passo 5 dice anche che cosa fare
+se il codice per l’indirizzo di recupero non arriva.</p>
 <p><strong>Dalla 0.31.0 il benvenuto porta in allegato la WI del primo
 accesso</strong> (UBEP-WI_004b, versione 01.00), in italiano e in
 inglese, come PDF. Un link alla cartella condivisa scade (i link
@@ -805,12 +841,13 @@ autori che contano di quella esecuzione. Passa tutta: il cancello sui
 diritti, l’approvazione delle modifiche future, esito e chiave, il
 rapporto mensile. Ogni modifica approvata ed eseguita fa passare la
 riga, anche la sola correzione di un indirizzo. Non c’è una mail
-apposita: l’esito dell’esecuzione che trasferisce va al nuovo
-proprietario, con IT in copia, e dice «Da questa modifica la riga è
-tua». Il vecchio proprietario lo sa perché ha approvato; se ha approvato
-IT al suo posto, di solito il vecchio non c’è più. Nessuna riga si
-cancella, in nessun caso: «cancella e ricrea» non è una via per cambiare
-proprietario.</p>
+apposita: la riga dell’esecuzione che trasferisce, nella mail per giro
+del nuovo proprietario (IT in copia), dice «Da ora la richiesta è tua:
+le modifiche di altri referenti aspettano la tua approvazione, oppure
+quella di IT». Il vecchio proprietario lo sa perché ha approvato; se ha
+approvato IT al suo posto, di solito il vecchio non c’è più. Nessuna
+riga si cancella, in nessun caso: «cancella e ricrea» non è una via per
+cambiare proprietario.</p>
 <p><strong>La revoca non sposta la riga, libera o approvata.</strong> Si
 giudica l’atto e non il percorso: chi ha scritto solo
 <code>request_status = revoked</code> non diventa proprietario, anche
@@ -1014,25 +1051,26 @@ sua porta, <code>owned_by = '&lt;valore&gt;'</code> e nient’altro: con
 altri campi accanto, dove finisce un valore e comincia il seguente non
 si distingue da un apostrofo dentro un nome. Nei tre casi il giro ferma
 la riga su <code>TRASPORTO_AUTORE_NON_LEGGIBILE</code>, non esegue
-niente, e l’esito va solo a IT con la frase «referente della riga non
-stabilito»; la chiave non va a nessuno. Il primo e il terzo non si
-risolvono da soli: il log non dimentica, e il giro non scrive
-<code>owned_by</code> su una riga di cui non conosce il proprietario. Si
-risolvono a mano: IT importa con il token del canale il solo
-<code>owned_by</code>, con il nome del proprietario, nella forma della
-porta. È una scrittura del canale, sta sopra quella storta, ed è lei che
-si legge. Se il campo mostra già quel nome gli import sono due, il primo
-che lo svuota (con <code>overwriteBehavior = overwrite</code>: con
-<code>normal</code> l’API ignora un valore vuoto) e il secondo che lo
-riscrive, perché REDCap non registra un import che lascia il valore
-com’è; uno <code>owned_by</code> vuoto non nomina nessuno, e non
-nasconde la scrittura storta. Resta senza uscita un caso raro, accettato
-il 2026-10-27: la scrittura storta cade dentro un giro, fra la sua
-lettura del log e il suo sigillo, e quando quel sigillo diventa il
-penultimo il proprietario del tratto che apre si legge sotto di lui,
-dove nessuna scrittura nuova arriva. Ogni modifica della riga ha allora
-un autore non stabilito, e la riga resta ferma; l’uscita è cancellarla e
-farla ricreare a un referente. Come REDCap registri nel log un apostrofo
+niente, e la riga va solo a IT, nella mail per giro «Senza proprietario»
+(fino alla 0.31.1 con la frase «referente della riga non stabilito»); la
+chiave non va a nessuno. Il primo e il terzo non si risolvono da soli:
+il log non dimentica, e il giro non scrive <code>owned_by</code> su una
+riga di cui non conosce il proprietario. Si risolvono a mano: IT importa
+con il token del canale il solo <code>owned_by</code>, con il nome del
+proprietario, nella forma della porta. È una scrittura del canale, sta
+sopra quella storta, ed è lei che si legge. Se il campo mostra già quel
+nome gli import sono due, il primo che lo svuota (con
+<code>overwriteBehavior = overwrite</code>: con <code>normal</code>
+l’API ignora un valore vuoto) e il secondo che lo riscrive, perché
+REDCap non registra un import che lascia il valore com’è; uno
+<code>owned_by</code> vuoto non nomina nessuno, e non nasconde la
+scrittura storta. Resta senza uscita un caso raro, accettato il
+2026-10-27: la scrittura storta cade dentro un giro, fra la sua lettura
+del log e il suo sigillo, e quando quel sigillo diventa il penultimo il
+proprietario del tratto che apre si legge sotto di lui, dove nessuna
+scrittura nuova arriva. Ogni modifica della riga ha allora un autore non
+stabilito, e la riga resta ferma; l’uscita è cancellarla e farla
+ricreare a un referente. Come REDCap registri nel log un apostrofo
 dentro un valore, con un escape o com’è, non è misurato: il valore si
 legge intero fra il primo apostrofo e l’ultimo, e con un escape il nome
 letto porterebbe anche il segno dell’escape, quindi non sarebbe quello
@@ -1120,24 +1158,27 @@ non si esegue, e il messaggio dice che il guasto è nostro invece di
 chiedere un sigillo che non approverebbe niente. Fino alla 0.18.0
 prendeva <code>held</code>, con «Modificata da: non stabilito» e la mail
 a <code>requested_by</code>; dalla 0.21.0 l’esito di queste righe va
-solo a IT. Il codice del registro (per esempio
+solo a IT (dalla 0.32.0 in una mail per giro senza proprietario). Il
+codice del registro (per esempio
 <code>TRASPORTO_REGISTRO_RIFIUTATO</code>) va negli <code>errori</code>
 del record del giro: la riga dice che cosa non si è potuto stabilire, il
 record perché.</p>
-<p><strong>Il messaggio.</strong> Va al proprietario, non a
-<code>requested_by</code>. Nomina chi ha cambiato la riga e porta il
-sigillo da incollare, e dice che può approvare il referente della riga
-oppure IT. Dice anche che cosa fa l’approvazione: al giro dopo la
-modifica si esegue se chi l’ha scritta ha <em>User Rights</em> con
-<em>Full Access</em> sul progetto, altrimenti il giro la rifiuta con
+<p><strong>Il messaggio.</strong> Sta nella mail per giro del
+proprietario, non di <code>requested_by</code>, nel gruppo «Serve un tuo
+intervento». Nomina chi ha cambiato la riga e porta il sigillo da
+incollare, e dice che può approvare il referente della riga oppure IT.
+Dice anche che cosa fa l’approvazione: al giro dopo la modifica si
+esegue se chi l’ha scritta ha <em>User Rights</em> con <em>Full
+Access</em> sul progetto, altrimenti il giro la rifiuta con
 <code>DATO_AMBITO_NON_AUTORIZZATO</code>; e approvare la modifica di
 altri cede la riga a chi l’ha scritta per ultimo, salvo che sia solo una
 revoca. Fino alla 0.20.1 diceva soltanto che la modifica, approvata,
 diventava effettiva al giro dopo. Lo stesso sigillo sta nel dettaglio
-dell’esito, <code>SIGILLO_DIVERSO:&lt;sigillo&gt;</code>, ed è questo
-che porta il sigillo nuovo al proprietario quando la riga cambia ancora
-mentre è ferma: il dettaglio cambia con lei, l’esito risulta cambiato e
-il messaggio riparte.</p>
+dell’esito, <code>SIGILLO_DIVERSO:&lt;sigillo&gt;</code> (dalla 0.32.0
+il codice non compare nella mail, che porta solo il sigillo), ed è
+questo che porta il sigillo nuovo al proprietario quando la riga cambia
+ancora mentre è ferma: il dettaglio cambia con lei, l’esito risulta
+cambiato e il messaggio riparte.</p>
 <p>Quattro cose da sapere quando si tocca questo meccanismo:</p>
 <ul>
 <li>
@@ -1710,19 +1751,21 @@ giro la lascia fuori dalle scritture (<code>lapsed</code>) e chiude la
 riga <code>applied</code> con <em>Read back as</em> <code>absent</code>,
 come una revoca già eseguita: niente scritto, nessuna mail alla persona,
 e a ogni giro dopo lo stesso esito, senza mail. Al proprietario arriva
-una mail d’esito, una volta, che dice che la persona non è più sul
-progetto e che il canale non ha scritto niente
-(<code><a href="../reference/mail_status_words.html">mail_status_words()</a></code>); per una riga che la 0.24.0 aveva
+una riga nella mail per giro, una volta, nel gruppo «Fatto», che dice
+che la persona non è più sul progetto e che il canale non ha scritto
+niente (<code><a href="../reference/mail_round_applied_case.html">mail_round_applied_case()</a></code>, fino alla 0.31.1
+<code>mail_status_words()</code>); per una riga che la 0.24.0 aveva
 fermato su <code>DATO_SCADENZA_NON_VALIDA</code> è la mail che
 sostituisce l’errore. Il sigillo non si muove: la riga è intatta e non
 c’è niente da riscrivere. Se qualcuno rimette la persona a mano, il giro
 la confronta con la riga: stessa scadenza, <code>noop</code>; un’altra,
 riportata a quella della riga, e l’accesso si chiude. In tutti e due i
-casi la persona è sul progetto e non può entrare: dalla 0.26.0 la mail
-d’esito al proprietario dice che l’ultimo giorno di accesso della
+casi la persona è sul progetto e non può entrare: dalla 0.26.0 la riga
+della mail al proprietario dice che l’ultimo giorno di accesso della
 richiesta è passato e che REDCap non la fa entrare, non che l’accesso è
-concesso (<code><a href="../reference/mail_status_words.html">mail_status_words()</a></code>, quando la scadenza
-memorizzata in <em>Read back as</em> non viene dopo il giorno di Roma di
+concesso (<code><a href="../reference/mail_round_applied_case.html">mail_round_applied_case()</a></code>, con
+<code><a href="../reference/mail_expiration_reached.html">mail_expiration_reached()</a></code>, quando la scadenza memorizzata
+in <em>Read back as</em> non viene dopo il giorno di Roma di
 <code>outcome_at</code>, quello con cui REDCap giudica le scadenze,
 dalla 0.28.0; prima era il giorno UTC). Per riaprire l’accesso il
 referente sposta la data: la riga è allora cambiata dopo il sigillo, e
@@ -1978,14 +2021,15 @@ nessuna mail di accesso parte, nessuno nasce al suo posto. È un codice
 un account lo riattiva solo IT, mai il canale. La riga resta in
 coda.</li>
 <li>
-<strong>L’esito va al proprietario con IT in copia</strong>, a IT da
-solo quando il giro non ha un proprietario da dare, come per ogni esito
-senza proprietario. Parte una volta: nei giri dopo l’esito non cambia, e
-finché l’account resta disattivato non riparte niente. Il messaggio non
-dice che la riga torna in coda da sola, come per gli altri
-<code>TRASPORTO_</code>: dice che l’account è disattivato, di solito
-perché la persona non è mai entrata, e che una risposta lo fa riattivare
-da IT con una chiave nuova.</li>
+<strong>La riga sta nella mail per giro del proprietario, con IT in
+copia</strong>, e in quella a IT da solo quando il giro non ha un
+proprietario da dare, come per ogni riga senza proprietario. Compare una
+volta: nei giri dopo l’esito non cambia, e finché l’account resta
+disattivato non riparte niente. Il messaggio è nel gruppo «Serve un tuo
+intervento», non dice che la riga torna in coda da sola, come per gli
+altri <code>TRASPORTO_</code>: dice che l’account è disattivato, di
+solito perché la persona non è mai entrata, e che una risposta lo fa
+riattivare da IT con una chiave nuova.</li>
 <li>
 <strong>Una riga trattenuta resta <code>held</code>.</strong>
 <code>identity</code> dice <code>disabled</code>, ma l’esito resta
@@ -2008,6 +2052,113 @@ resta l’unica scrittura su Graph. Il verdetto viene da
 ha disattivato l’account, se la regola sugli account mai usati o IT a
 mano; e una riga <code>created</code> che diventa <code>disabled</code>
 perde quella memoria, e riattivata torna <code>existing</code>.</p>
+</div>
+<div class="section level3">
+<h3 id="la-mail-per-giro">La mail per giro<a class="anchor" aria-label="anchor" href="#la-mail-per-giro"></a>
+</h3>
+<p>Dalla 0.32.0 il referente non riceve più una mail d’esito per
+richiesta: a ogni giro riceve <strong>una mail</strong> con tutte le sue
+richieste cambiate (<code><a href="../reference/mail_round_message.html">mail_round_message()</a></code>, una riga per
+richiesta con <code><a href="../reference/mail_round_line.html">mail_round_line()</a></code>). Il giro la compone per
+proprietario: <code>tolower(trimws())</code> dell’indirizzo, quindi due
+grafie dello stesso indirizzo fanno una mail sola, spedita alla prima
+grafia incontrata.</p>
+<p><strong>Chi la riceve.</strong> Il proprietario
+(<code><a href="../reference/mail_referent.html">mail_referent()</a></code>), con <code>UBEP_POSTA_COPIA</code> (IT)
+in copia, se il giro ha per lui almeno una riga <code>changed</code> o
+un accesso da girare alla persona che non ha né casella né indirizzo
+esterno (vedi sotto, «La mail di accesso»). Le righe senza proprietario
+vanno in una mail a IT da solo, senza copie, che lo dice nell’oggetto
+(«Senza proprietario, …») e nel TL;DR. Una mail con i soli accessi da
+girare non trattiene nessuna riga.</p>
+<p><strong>La forma.</strong> Quella bilingue di
+<code><a href="../reference/mail_frame.html">mail_frame()</a></code>: oggetto, saluto «Ciao // Hi (English below)»,
+TL;DR, corpo italiano, inglese fra <code>=== ENGLISH START ===</code> e
+<code>=== ENGLISH END ===</code>, frase «Per domande rispondi a questa
+mail: arriva a IT.», chiusura. L’oggetto ha tre forme, secondo i gruppi:
+«[REDCap] Serve un tuo intervento: 2 richieste su 91 // Action needed: 2
+requests of 91» se c’è almeno una riga nel primo gruppo; «[REDCap] In
+corso: …» se non ce n’è e almeno una è in corso; «[REDCap] Fatto: …» se
+sono tutte fatte. Il TL;DR dice quando è stato il giro (ora italiana;
+<code>at</code>, che <code><a href="../reference/provisioning_reconcile.html">provisioning_reconcile()</a></code> passa a
+<code><a href="../reference/mail_round.html">mail_round()</a></code>, serve anche quando nessuna riga è cambiata, e
+senza <code>at</code> il primo <code>outcome_at</code> non vuoto),
+quante richieste, quante chiedono un intervento e quante chiavi arrivano
+nella mail a parte.</p>
+<p><strong>I tre gruppi.</strong> «Serve un tuo intervento»: il testo
+chiede qualcosa al referente (correggere la riga, incollare un sigillo o
+un nome utente proposto, rispondere per far riattivare un account,
+scrivere a IT, avvisare una persona senza casella). «In corso»: l’azione
+è del canale o di IT (account creato e accesso al prossimo giro, errore
+di trasporto che il canale riprova da solo). «Fatto»: la riga è
+eseguita. Dentro un gruppo l’ordine è server, progetto, cognome, nome.
+Ogni riga comincia con «Richiesta N: Nome Cognome, server progetto PID,
+ruolo: che cosa è successo», e N serve a ritrovarla nel registro.</p>
+<p><strong>Che cosa non c’è più nella mail.</strong> I codici
+<code>DATO_</code>, <code>TRASPORTO_</code>, <code>POSTA_</code>,
+<code>SIGILLO_</code>, il vocabolo grezzo dell’esito fra parentesi
+(<code>(pending)</code>), le righe «Dettaglio», «Letto sull’istanza»,
+«Nome utente risolto» e «Stato richiesto», la riga «Account» della
+0.31.1 (la sua informazione è ora nella frase della riga: «account
+creato», «l’account c’era già, quindi nessuna chiave») e il paragrafo
+sui prefissi. Il registro li conserva tutti, in
+<code>outcome_detail</code>, e la WI li spiega: per capire che cosa è
+successo a una riga si legge il registro, non la mail. La frase
+«L’account c’era già, quindi nessuna chiave» esce solo se l’identità
+della riga è <code>existing</code> e la riga, nel registro letto
+all’inizio del giro, non aveva esito (vuoto o <code>NA</code>): una riga
+il cui account l’ha creato il canale in un giro precedente ha identità
+<code>existing</code> anche lei, e la frase direbbe il falso a chi la
+chiave l’ha già ricevuta.</p>
+<p><strong>Il contratto «manda prima, scrivi dopo» sale di un
+livello.</strong> Le righe di un proprietario si scrivono nel registro
+se e solo se la sua mail per giro è partita; IT in copia è nello stesso
+invio. Una mail che non parte trattiene tutte le sue righe e solo
+quelle, ognuna conta in <code>posta_fallite</code>, e gli
+<code>errori</code> della mail entrano nel record una volta per ogni
+riga trattenuta: il record conserva la scala per riga, come con una mail
+d’esito per richiesta. <code>posta_partite</code> conta le righe
+annunciate. Nessuna colonna nuova nel record: l’allarme
+<code>ubep-canale-record-incompleto</code> conta le colonne, e una
+colonna nuova chiederebbe un passo su Azure Monitor prima del rilascio
+(§5). Quante mail partono a ogni giro lo verifica un test sul
+<code>mailer</code> finto, non la telemetria.</p>
+<p><strong>L’ordine di partenza.</strong> Le mail per giro, poi i
+benvenuti, poi le mail con le chiavi, poi le mail di accesso: come prima
+la chiave partiva dopo esito e benvenuto. Con <code>redirect_to</code> e
+<code>dry_run</code> vale quello che valeva: tutto all’indirizzo di
+prova, con <code>[PROVA]</code> in testa, senza copie.</p>
+</div>
+<div class="section level3">
+<h3 id="la-mail-delle-chiavi">La mail delle chiavi<a class="anchor" aria-label="anchor" href="#la-mail-delle-chiavi"></a>
+</h3>
+<p>Una per giro e per proprietario, solo se nel giro nascono account da
+righe di cui è proprietario (<code><a href="../reference/mail_keys_message.html">mail_keys_message()</a></code>, in
+<code><a href="../reference/creation_shares.html">creation_shares()</a></code> la riga più vecchia della persona decide
+a chi va). <strong>Nessuno in copia</strong>, nemmeno IT: una mail con
+le chiavi non deve avere accanto ciò che le rende spendibili. Porta, per
+ogni persona, nome e cognome, nome utente, chiave e data del primo
+accesso, e niente altro: né server, né progetto, né ruolo, né numero di
+richiesta. Una chiave la cui riga non ha proprietario non va a nessuno,
+e si conta come prima (<code>credenziali_perse</code>).</p>
+<p>Le istruzioni al referente sono quelle della 0.28.0, per più persone:
+scrivere a ciascuno una mail nuova, all’indirizzo che il referente
+conosce, e non inoltrare questa; se i due indirizzi differiscono, non
+consegnare la chiave e rispondere senza chiavi. Il testo pronto per la
+persona è <code><a href="../reference/mail_credential_ready_text.html">mail_credential_ready_text()</a></code>. <strong>Fino a tre
+persone</strong> la mail ha per ciascuna il testo già compilato, sotto
+una riga con nome e nome utente; <strong>da quattro in su</strong> ha il
+testo una sola volta, con <code>&lt;&lt;NOME&gt;&gt;</code> e
+<code>&lt;&lt;CHIAVE&gt;&gt;</code> (in inglese
+<code>&lt;&lt;NAME&gt;&gt;</code> e <code>&lt;&lt;KEY&gt;&gt;</code>) al
+posto di nome e chiave, e sotto l’elenco, una persona per riga: nome e
+cognome, nome utente, chiave, data. La soglia è stata approvata il
+2026-12-21: con 91 persone i testi compilati sarebbero oltre 50.000
+parole. L’oggetto dice quante chiavi ci sono («[REDCap] Chiavi
+d’ingresso da consegnare: 3 // Sign-in keys to hand over: 3»). Come la
+mail della chiave di prima, non trattiene nessuna riga, e se non parte
+la chiave è persa: <code>POSTA_CREDENZIALE_PERSA</code>,
+<code>credenziali_perse</code> (§6, «Credenziale persa»).</p>
 </div>
 <div class="section level3">
 <h3 id="la-mail-di-accesso">La mail di accesso<a class="anchor" aria-label="anchor" href="#la-mail-di-accesso"></a>
@@ -2067,8 +2218,8 @@ stessa porta dava per una rete giù. Su una scrittura nel registro la
 risposta può essere ciò che si è perso: il codice va in
 <code>errori</code> e suona <code>ubep-canale-esiti-non-scritti</code>,
 sia che l’esito sia arrivato sia che no; se non è arrivato, il giro dopo
-rimanda anche la mail d’esito. Il giro non concede due volte, perché ciò
-che il registro riceve lo ricalcola dallo stato delle istanze. Un
+rimanda anche la mail per giro. Il giro non concede due volte, perché
+ciò che il registro riceve lo ricalcola dallo stato delle istanze. Un
 registro appeso dopo la lettura delle righe costa al giro al più nove
 attese, più una per ogni riga il cui log si legge da solo.</p>
 <p><strong>Va alla persona, e a nessun altro</strong>: niente copia al
@@ -2095,25 +2246,34 @@ tiene, in minuscolo, solo se ha la forma stretta di un indirizzo (il
 campo è testo libero, scritto dal flusso storico com’era nel foglio), e
 fuori dal dominio. Con tutti e due il messaggio è uno solo con due
 destinatari, lo stesso indirizzo una volta sola; con uno solo va a
-quello. Senza nessuno dei due va al proprietario della riga con in
-testa, in italiano e in inglese, una riga che gli chiede di avvisare la
-persona; senza proprietario va a <code>UBEP_POSTA_COPIA</code> e la
-prima riga lo dice, come nell’esito. Anche questi contano in
-<code>accessi_recapitati</code>. Se il servizio di posta rifiuta il
-messaggio ai due destinatari (basta un indirizzo che non accetta per
-rifiutare tutta la richiesta), il giro lo ritenta alla sola casella, il
-destinatario che lo riceveva prima; i due tentativi contano come un
-messaggio, recapitato o perso. Solo su un rifiuto del servizio
-(<code>TRASPORTO_POSTA_RIFIUTATA</code>): un trasporto che non risponde
-può essere caduto dopo che il servizio ha preso il messaggio, e un
-secondo invio lo recapiterebbe due volte; e mai con
-<code>UBEP_POSTA_A</code>, dove l’unico destinatario era l’indirizzo di
-prova. Una riga di cui il giro non ha letto gli indirizzi dell’account
-perde la mail, come una riga senza indirizzo, invece di mandarla al
-proprietario con una frase che nessuno ha verificato. Il dirottamento e
-la prova a secco valgono come per gli altri messaggi. L’oggetto è
-<code>Accesso a REDCap / REDCap access: &lt;istanza&gt;, progetto &lt;PID&gt;</code>;
-il corpo, italiano sopra e inglese sotto, in testo semplice, dice:</p>
+quello. Senza nessuno dei due la mail alla persona non parte: l’accesso
+va <strong>girato al proprietario</strong> come riga della sua mail per
+giro, nel gruppo «Serve un tuo intervento» («accesso concesso, ma il suo
+account non ha una casella di posta, e la mail di accesso non può
+partire. Avvisa tu la persona: …», con l’indirizzo di REDCap e l’ultimo
+giorno), così la mail per giro ha bisogno di <code>hosts</code>, come
+questa; senza proprietario la riga va nella mail a
+<code>UBEP_POSTA_COPIA</code> da solo. Il relay conta in
+<code>accessi_*</code>, non in <code>posta_partite</code>. Se il
+servizio di posta rifiuta il messaggio ai due destinatari (basta un
+indirizzo che non accetta per rifiutare tutta la richiesta), il giro lo
+ritenta alla sola casella, il destinatario che lo riceveva prima; i due
+tentativi contano come un messaggio, recapitato o perso. Solo su un
+rifiuto del servizio (<code>TRASPORTO_POSTA_RIFIUTATA</code>): un
+trasporto che non risponde può essere caduto dopo che il servizio ha
+preso il messaggio, e un secondo invio lo recapiterebbe due volte; e mai
+con <code>UBEP_POSTA_A</code>, dove l’unico destinatario era l’indirizzo
+di prova. Una riga di cui il giro non ha letto gli indirizzi
+dell’account perde la mail, come una riga senza indirizzo, invece di
+mandarla al proprietario con una frase che nessuno ha verificato. Il
+dirottamento e la prova a secco valgono come per gli altri messaggi.
+Dalla 0.32.0 l’oggetto è «[REDCap] Hai accesso al progetto <pid> su
+<istanza> // You have access to project <pid> on <istanza>» (fino alla
+0.31.1 era
+<code>Accesso a REDCap / REDCap access: &lt;istanza&gt;, progetto &lt;PID&gt;</code>);
+il corpo, nella forma bilingue di <code><a href="../reference/mail_frame.html">mail_frame()</a></code> (italiano,
+poi inglese fra <code>=== ENGLISH START ===</code> e
+<code>=== ENGLISH END ===</code>), in testo semplice, dice:</istanza></pid></istanza></pid></p>
 <ul>
 <li>su quale istanza e a quale indirizzo si apre REDCap (la riga manca
 se l’indirizzo non si conosce, come nel benvenuto);</li>
@@ -2633,18 +2793,18 @@ messaggio che la annuncia alla persona non è partito:
 <code>benvenuti_persi</code> è maggiore di zero, e fra gli errori del
 giro c’è <code>POSTA_BENVENUTO_PERSO</code>. Non si ripara da sé: il
 giro non crea due volte la stessa utenza, quindi non ha un’altra
-occasione di mandarlo. E il messaggio con la chiave dice al referente
-che il nome utente è già arrivato in un messaggio a parte, quindi la
-persona riceverebbe la chiave senza nome utente, e dalla 0.28.0 un testo
-pronto che la rimanda a un benvenuto mai arrivato: il nome utente e
-l’indirizzo dell’istanza glieli manda IT, a mano, con i passi del primo
-accesso, e dalla 0.22.0 anche la data limite del primo accesso, la
-stessa che la chiave ha dato al referente: il giorno in cui l’account è
-nato più 59 giorni (§1). Per sapere perché non è partito, guardare la
-riga nel registro: un <code>contact_email</code> vuoto spiega il caso da
-solo; altrimenti il journal della lavorazione riporta la risposta del
-servizio di posta, o, dalla 0.31.0, l’allegato che mancava o non si
-leggeva («Il benvenuto non e’ partito: …»).</p>
+occasione di mandarlo. E la mail con le chiavi dice al referente che il
+nome utente è già arrivato in un messaggio a parte, quindi la persona
+riceverebbe la chiave senza nome utente, e dalla 0.28.0 un testo pronto
+che la rimanda a un benvenuto mai arrivato: il nome utente e l’indirizzo
+dell’istanza glieli manda IT, a mano, con i passi del primo accesso, e
+dalla 0.22.0 anche la data limite del primo accesso, la stessa che la
+chiave ha dato al referente: il giorno in cui l’account è nato più 59
+giorni (§1). Per sapere perché non è partito, guardare la riga nel
+registro: un <code>contact_email</code> vuoto spiega il caso da solo;
+altrimenti il journal della lavorazione riporta la risposta del servizio
+di posta, o, dalla 0.31.0, l’allegato che mancava o non si leggeva («Il
+benvenuto non e’ partito: …»).</p>
 <p><strong>Accesso perso (gravità proposta 2, da fissare nel foglio dei
 parametri).</strong> Una persona ha ricevuto il diritto su un progetto e
 la mail che glielo dice non è partita: <code>accessi_persi</code> è
@@ -2948,11 +3108,17 @@ risulterebbe già esistente. Un account fatto a mano da IT dopo la
 richiesta risulta nuovo, che è ciò che vede il referente; se manca una
 delle due date la frase non c’è.</p>
 <p>Le due forme si distinguono dalla <strong>prima parola
-dell’oggetto</strong>, che è ciò che si vede nell’elenco della posta:
-<code>Tutto in ordine: accessi REDCap, &lt;mese&gt;</code> oppure
-<code>Da guardare (N): accessi REDCap, &lt;mese&gt;</code>, con N le
-persone distinte elencate per esteso nelle prime due voci, ciascuna con
-la sua traduzione inglese dopo la barra. Il numero sta fra parentesi
+dell’oggetto</strong>, che è ciò che si vede nell’elenco della posta,
+dopo il prefisso «[REDCap] » che apre l’oggetto di tutte le mail del
+canale dalla 0.32.0:
+<code>[REDCap] Tutto in ordine: accessi REDCap, &lt;mese&gt; // All clear: REDCap access, &lt;month&gt;</code>
+oppure
+<code>[REDCap] Da guardare (N): accessi REDCap, &lt;mese&gt; // To review (N): REDCap access, &lt;month&gt;</code>,
+con N le persone distinte elencate per esteso nelle prime due voci,
+ciascuna con la sua traduzione inglese dopo la barra. Dalla 0.32.0 i due
+testi sono separati da <code>=== ENGLISH START ===</code> e
+<code>=== ENGLISH END ===</code> (prima da una riga <code>---</code>), e
+l’oggetto ha l’inglese dopo « // ». Il numero sta fra parentesi
 nell’oggetto perché la prima parola basti, e senza un secondo «due
 punti» di fila. La prima riga del corpo ripete la forma:
 <code>TUTTO IN ORDINE</code> oppure <code>DA GUARDARE: N</code> (in
@@ -3042,10 +3208,11 @@ sole.</li>
 </ul>
 <p>L’oggetto e la prima riga della mail a IT hanno la stessa forma di
 quella dei referenti
-(<code>Da guardare (N): rapporto REDCap per IT</code>), con N le righe
-elencate: un server è una riga, una richiesta ferma è una riga, e una
-riga che sta in due sezioni conta una volta. La mail a IT parte anche
-con la sola sezione dei server non letti o delle richieste ferme.</p>
+(<code>[REDCap] Da guardare (N): rapporto REDCap per IT, &lt;mese&gt; // To review (N): REDCap report for IT, &lt;month&gt;</code>),
+con N le righe elencate: un server è una riga, una richiesta ferma è una
+riga, e una riga che sta in due sezioni conta una volta. La mail a IT
+parte anche con la sola sezione dei server non letti o delle richieste
+ferme.</p>
 <p>La colonna <code>senza_creatore</code> di
 <code>UbepRapporto_CL</code> <strong>non si è rinominata</strong>, e
 dalla 0.21.0 vuol dire «senza proprietario stabilito»: rinominarla
@@ -3310,10 +3477,10 @@ non compare, e la riga «Accessi attivati nel mese: nessuno» può dire
 nessuno anche quando ce n’era uno. Le altre voci dipendono dallo stato
 di oggi e sarebbero uguali in ogni mail: stanno solo nel rapporto del
 mese corrente, a cui il recuperato rimanda. Oggetto
-<code>In ritardo, &lt;mese&gt;: accessi REDCap</code>, prima riga
-<code>IN RITARDO, &lt;MESE&gt;</code>. Un recupero che non riesce non
-ferma il rapporto del mese corrente. Un mese che dopo il giro è ancora
-perso (invio fallito, registro non scrivibile) lo dice
+<code>[REDCap] In ritardo, &lt;mese&gt;: accessi REDCap // Late, &lt;month&gt;: REDCap access</code>,
+prima riga <code>IN RITARDO, &lt;MESE&gt;</code>. Un recupero che non
+riesce non ferma il rapporto del mese corrente. Un mese che dopo il giro
+è ancora perso (invio fallito, registro non scrivibile) lo dice
 <code>RAPPORTO_MESE_PRECEDENTE_INCOMPLETO</code>, e il registro o i
 dovuti illeggibili di un mese vecchio lo escludono con
 <code>RAPPORTO_INVII_ILLEGGIBILI</code> o
@@ -3372,29 +3539,30 @@ nella riga per IT resta fra quelli del canale.</p>
 <ul>
 <li>
 <strong>Il preavviso</strong>,
-<code>Primo accesso in scadenza</code>, per un account legato a una riga
-del registro (<code>applied_entra_id</code>, o il nome per le righe che
-non ce l’hanno), abilitato, che ha fra 45 e 58 giorni sul calendario di
-Roma, con la chiave ancora quella della creazione (le due date di Entra
-entro <code><a href="../reference/report_tolerance.html">report_tolerance()</a></code>) e nessun primo accesso su un
-server letto. La data è quella della mail della chiave,
+<code>[REDCap] Primo accesso in scadenza // First sign-in due soon</code>,
+per un account legato a una riga del registro
+(<code>applied_entra_id</code>, o il nome per le righe che non ce
+l’hanno), abilitato, che ha fra 45 e 58 giorni sul calendario di Roma,
+con la chiave ancora quella della creazione (le due date di Entra entro
+<code><a href="../reference/report_tolerance.html">report_tolerance()</a></code>) e nessun primo accesso su un server
+letto. La data è quella della mail della chiave,
 <code><a href="../reference/mail_first_signin_deadline.html">mail_first_signin_deadline()</a></code>: la chiave vale almeno 60
 giorni dalla creazione o dall’ultimo reset. Un account che IT ha
 reimpostato ha la sua data, e non riceve il preavviso. Non ha bisogno di
 nessuna configurazione.</li>
 <li>
 <strong>L’avviso al reset</strong>,
-<code>Chiave d'ingresso non più valida</code>, quando la regola esterna
-sugli account mai usati ha sostituito la chiave. La fonte sono le righe
-<code>D31-AZIONE</code> del runbook della regola, lette dal log con una
-query nel contesto della risorsa Automation
-(<code><a href="../reference/rule_log_read.html">rule_log_read()</a></code>, gli ultimi sette giorni ogni giorno).
-Conta un’azione <code>fatto</code> sulla <code>password</code> o sulla
-disattivazione (<code>disabilita</code>), in un giro che non è in modo
-piano (<code><a href="../reference/rule_keys_replaced.html">rule_keys_replaced()</a></code>): il runbook sostituisce la
-password anche a chi disattiva, prima di disattivarlo, e per i due gesti
-scrive una riga sola, <code>disabilita</code>. Conta anche una
-<code>disabilita</code> fallita col passo
+<code>[REDCap] Chiave d'ingresso non più valida // Sign-in key no longer valid</code>,
+quando la regola esterna sugli account mai usati ha sostituito la
+chiave. La fonte sono le righe <code>D31-AZIONE</code> del runbook della
+regola, lette dal log con una query nel contesto della risorsa
+Automation (<code><a href="../reference/rule_log_read.html">rule_log_read()</a></code>, gli ultimi sette giorni ogni
+giorno). Conta un’azione <code>fatto</code> sulla <code>password</code>
+o sulla disattivazione (<code>disabilita</code>), in un giro che non è
+in modo piano (<code><a href="../reference/rule_keys_replaced.html">rule_keys_replaced()</a></code>): il runbook
+sostituisce la password anche a chi disattiva, prima di disattivarlo, e
+per i due gesti scrive una riga sola, <code>disabilita</code>. Conta
+anche una <code>disabilita</code> fallita col passo
 <code>disabilita, password gia' cambiata</code>: la chiave è cambiata e
 l’account è rimasto acceso. Un reset fatto da IT non lascia righe e non
 dà avvisi. Se nello stesso giro la regola ha anche disattivato

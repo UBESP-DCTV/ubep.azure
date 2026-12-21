@@ -13,7 +13,7 @@ to keep aligned. The cost accepted in exchange is a duplicate, never a loss."></
 
     <a class="navbar-brand me-2" href="../index.html">ubep.azure</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.32.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,7 +62,8 @@ to keep aligned. The cost accepted in exchange is a duplicate, never a loss.</p>
 <span>  reply_to <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  identified <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  hosts <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  granted <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  granted <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  at <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -76,14 +77,15 @@ to keep aligned. The cost accepted in exchange is a duplicate, never a loss.</p>
 
 <dt id="arg-register">register<a class="anchor" aria-label="anchor" href="#arg-register"></a></dt>
 <dd><p>The register as read, carrying every field the messages
-name.</p></dd>
+name; its <code>outcome</code> is what each entry compares with this round's one.</p></dd>
 
 
 <dt id="arg-born">born<a class="anchor" aria-label="anchor" href="#arg-born"></a></dt>
 <dd><p>The accounts created this round: lists with <code>record_id</code>, <code>upn</code>,
-<code>credential</code> and <code>created_at</code>, the moment the account was born, from
-which the welcome and the key count the first sign-in. Without it the
-two messages leave without the date.</p></dd>
+<code>credential</code>, <code>created_at</code>, the moment the account was born, from which
+the welcome and the key count the first sign-in (without it the two
+leave without the date), and <code>shared</code>, the <code>record_id</code>s of the rows that
+share the creation.</p></dd>
 
 
 <dt id="arg-mailer">mailer<a class="anchor" aria-label="anchor" href="#arg-mailer"></a></dt>
@@ -104,8 +106,8 @@ writable – the round behaves as it did before this file existed.</p></dd>
 
 
 <dt id="arg-copy-to">copy_to<a class="anchor" aria-label="anchor" href="#arg-copy-to"></a></dt>
-<dd><p>Address in copy, on the outcome message only; and the one
-address the outcome goes to when the row has no established owner.</p></dd>
+<dd><p>Address in copy on the mails of the round, and the one
+address the mail of the rows with no established owner goes to.</p></dd>
 
 
 <dt id="arg-reply-to">reply_to<a class="anchor" aria-label="anchor" href="#arg-reply-to"></a></dt>
@@ -116,72 +118,116 @@ mailer closure is what carries it to the transport.</p></dd>
 <dt id="arg-identified">identified<a class="anchor" aria-label="anchor" href="#arg-identified"></a></dt>
 <dd><p>What this round settled about each row, as a frame with
 <code>record_id</code> and the fields it settled: the identity; <code>composed</code>, the
-name the round composed, which a collision's message names; <code>owner</code>, who
-the log says the row belongs to, where the outcome and the key go
-(<code><a href="mail_referent.html">mail_referent()</a></code>); <code>passed</code>, whether the change applied this round
-handed the row over; <code>edited_by</code>, who changed a held row since
+name the round composed, which a collision's entry names; <code>owner</code>, who
+the log says the row belongs to, where the mail of the round and the
+keys go (<code><a href="mail_referent.html">mail_referent()</a></code>); <code>passed</code>, whether the change applied this
+round handed the row over; <code>edited_by</code>, who changed a held row since
 it was applied, as the row's log says; <code>mailbox</code> and <code>external</code>, where
 the account the row resolved to reads mail (<code><a href="directory_mailboxes.html">directory_mailboxes()</a></code>),
 which the access message of an internal contact goes to. <code>register</code> is
-the register as read, on purpose; this is how the message names what
-the round has just established rather than what the referent typed.</p></dd>
+the register as read, on purpose; this is how the mail names what the
+round has just established rather than what the referent typed.</p></dd>
 
 
 <dt id="arg-hosts">hosts<a class="anchor" aria-label="anchor" href="#arg-hosts"></a></dt>
 <dd><p>Named character vector, instance name to host, as
-<code><a href="provisioning_reconcile.html">provisioning_reconcile()</a></code> receives it from the inventory. Only the
-welcome and the access message read it, to say where the row's
-instance opens; a row whose instance it does not name gets its message
-without that address.</p></dd>
+<code><a href="provisioning_reconcile.html">provisioning_reconcile()</a></code> receives it from the inventory. The welcome,
+the access message and the entry of an access to relay read it, to say
+where the row's instance opens; a row whose instance it does not name
+gets its message without that address.</p></dd>
 
 
 <dt id="arg-granted">granted<a class="anchor" aria-label="anchor" href="#arg-granted"></a></dt>
 <dd><p>The <code>record_id</code>s of the rows whose right this round created
-and the read-back confirmed: each gets the access message
-(<code><a href="mail_access_message.html">mail_access_message()</a></code>).</p></dd>
+and the read-back confirmed: each gets the access message, or an entry
+to relay.</p></dd>
+
+
+<dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
+<dd><p>The time of the round, UTC, <code>"%Y-%m-%d %H:%M"</code>, which the mails
+of the round and of the keys name. <code>NULL</code> takes the first <code>outcome_at</code>
+of <code>changed</code> that is not empty; without one the mails leave without the
+time.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with <code>recapitate</code>, <code>errori</code> and <code>contatori</code>.</p>
+    <p>A list with <code>recapitate</code>, the rows of <code>changed</code> that may be
+written; <code>errori</code>, the codes of what did not leave; <code>contatori</code>,
+<code>posta_partite</code> and <code>posta_fallite</code> (rows of <code>changed</code> announced and
+not), <code>credenziali_*</code> (keys), <code>benvenuti_*</code> (welcomes), <code>accessi_*</code>
+(accesses, relays included) and <code>posta_dirottata</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The two messages a creation sends are the asymmetry. The account is already
-born, the round does not create it twice, and the managed identity cannot
-repair it, so neither the welcome nor the key has a next round. Their
-failure is not a retry: it is a person's job, and each goes out under its
-own code, <code>POSTA_BENVENUTO_PERSO</code> and <code>POSTA_CREDENZIALE_PERSA</code>, so an alarm
-can tell them apart from a message that will simply be retried. They are
-counted apart from the outcome messages for the same reason, and a welcome
-that did not leave holds no row back: holding it would not send the welcome
-again, it would only keep the outcome out of the register.</p>
-<p>The access message is the third case of the same asymmetry. It leaves for
-the rows in <code>granted</code>, whose right this round created and the read-back
-confirmed, and the right is there whether it leaves or not: the next round
-finds the row settled and does nothing, so nothing would send it again.
-Its failure goes out under <code>POSTA_ACCESSO_PERSA</code>, is counted apart in
-<code>accessi_recapitati</code> and <code>accessi_persi</code>, and holds no row back. It
-leaves after the welcome, so a person created and granted in the same
-round reads first that the account exists.</p>
-<p>The welcome and the access message go to <code>contact_email</code>, the person,
-with nobody in copy. The outcome and the key go
-to the referent, <code><a href="mail_referent.html">mail_referent()</a></code>: the owner <code>identified</code> carries. The
-outcome of a row without one goes to <code>copy_to</code> alone, with a line saying
-so; its key goes nowhere.</p>
-<p>The access message of a row whose contact is internal, the UPN, is the
-exception: it goes to the account's mailbox and its first external
-address (<code><a href="mail_access_recipients.html">mail_access_recipients()</a></code>), in one message, and when the
-account has neither, to the referent with a line asking them to tell the
-person, or to <code>copy_to</code> when the row has no owner. Either counts as
-delivered. A message to the two that the mail service refuses
-(<code>TRASPORTO_POSTA_RIFIUTATA</code>) is tried once more to the mailbox alone, the
-recipient it reached before; the two tries count as one message, delivered
-or lost. Not on a transport that failed, which may have failed after the
-service took the message, and not under <code>redirect_to</code>, where the one
-recipient was the test address. A row whose <code>mailbox</code> and <code>external</code>
-<code>identified</code> does not carry loses the message, as a row without an
-address does: the round did not read where the account reads mail.</p>
+    <p>From the 0.32.0 the round sends, in this order:</p><ol><li><p><strong>One mail of the round per owner</strong> (<code><a href="mail_round_message.html">mail_round_message()</a></code>), with an
+entry (<code><a href="mail_round_line.html">mail_round_line()</a></code>) for each of the owner's rows in <code>changed</code>
+and for each access of theirs to relay (below), and <code>copy_to</code> in copy.
+The owner is <code><a href="mail_referent.html">mail_referent()</a></code>, the <code>owner</code> <code>identified</code> carries, and
+two spellings of one address that differ only in case or surrounding
+space are one owner: one mail, to the spelling met first. The rows with
+no owner go in one mail to <code>copy_to</code> alone, nobody in copy, which says
+so in its subject and its TL;DR. The mails leave in the order of
+their first entry: the rows of <code>changed</code> in their order, then the
+accesses to relay that <code>changed</code> does not hold.</p></li>
+<li><p><strong>The welcome</strong>, one per account born, to the person
+(<code><a href="mail_welcome_message.html">mail_welcome_message()</a></code>), nobody in copy.</p></li>
+<li><p><strong>One mail of the keys per owner</strong> (<code><a href="mail_keys_message.html">mail_keys_message()</a></code>), with the
+keys of all the accounts born in the round from the owner's rows,
+nobody in copy, not even IT. A key whose row has no owner goes nowhere.</p></li>
+<li><p><strong>The access message</strong>, one per right granted, to the person
+(<code><a href="mail_access_message.html">mail_access_message()</a></code>), nobody in copy.</p></li>
+</ol><p>The rule per owner is the rule per row of before, one level up: the rows
+of an owner may be written if and only if their mail of the round left.
+A mail that did not leave holds back all its rows and only those, each
+counted in <code>posta_fallite</code> and each adding the mail's <code>errors</code> to
+<code>errori</code>, so the record keeps the scale of the rows. A mail that has only
+accesses to relay holds back no row.</p>
+<p>The keys, the welcomes and the accesses are the asymmetry. The account is
+already born, the round does not create it twice, and the right exists
+whether the message leaves or not: nothing in the next round sends them
+again, so their failure is not a retry but a person's job, and holds no
+row back. Each is counted apart and goes out under its own code:
+<code>POSTA_BENVENUTO_PERSO</code> per welcome, <code>POSTA_CREDENZIALE_PERSA</code> per key,
+<code>POSTA_ACCESSO_PERSA</code> per access. A mail of the keys that does not leave
+loses every key it carries, each counted in <code>credenziali_perse</code> with its
+code; a key without an owner, or a birth whose row the register does not
+hold, is lost the same way (the birth without a row loses its welcome
+too). The welcomes leave before the keys and the accesses after both, so
+a person created and granted in the same round reads first that the
+account exists, and the owner gets the keys after the people have the
+welcome that names the owner.</p>
+<p>The access message goes to <code>contact_email</code> when it is outside the
+tenant's domain. An internal contact is the UPN, and the message goes
+instead to the account's mailbox and its first external address
+(<code><a href="mail_access_recipients.html">mail_access_recipients()</a></code>), in one message. A message to the two that
+the mail service refuses (<code>TRASPORTO_POSTA_RIFIUTATA</code>) is tried once more
+to the mailbox alone, the recipient it reached before; the two tries count
+as one message, delivered or lost. Not on a transport that failed, which
+may have failed after the service took the message, and not under
+<code>redirect_to</code>, where the one recipient was the test address. A row whose
+<code>mailbox</code> and <code>external</code> <code>identified</code> does not carry loses the message,
+as a row without an address does: the round did not read where the
+account reads mail.</p>
+<p>An account that reads mail nowhere is an access to relay: no message to
+the person, and an entry in the mail of the round of the row's owner (or
+in the one to IT, when the row has none) that asks the reader to tell the
+person, with the address of REDCap and the last day. A row that is not
+among <code>changed</code> enters the mail all the same, composed from the register
+as read, and is not counted in <code>posta_partite</code>. The access counts in
+<code>accessi_recapitati</code> when that mail leaves, in <code>accessi_persi</code> with
+<code>POSTA_ACCESSO_PERSA</code> when it does not.</p>
+<p>A row of <code>changed</code> the register does not hold is counted in
+<code>posta_fallite</code> under <code>POSTA_RIGA_NON_TROVATA</code>, and no mail names it.</p>
+<p>A row that shares the creation of another (<code><a href="creation_shares.html">creation_shares()</a></code>: the same
+person asked for on another project in the same round) says in its entry
+which request made the account, whose owner gets the key. The rows
+sharing a creation are those the birth carries in <code>shared</code>; a namesake
+that waits for the same name is not one of them.</p>
+<p>With <code>dry_run</code> nothing is sent and every row comes back writable. With
+<code>redirect_to</code> every message goes to that one address, with nobody in copy
+and the recipients it would have had declared on top of the body
+(<code><a href="mail_redirect_note.html">mail_redirect_note()</a></code>).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
