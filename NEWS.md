@@ -1,3 +1,38 @@
+# ubep.azure 0.32.1
+
+The minor points left by the review of the 0.32.0: one sentence of the
+monthly report, one line of the mail of the round, the order and the dates of
+the mail of the keys, and the documentation of the mails.
+
+* **The monthly report sends to the keys e-mail.** For a person whose date of
+  the first sign-in has passed, the report says to reply to the mail of the
+  keys for a new key ("rispondi alla mail delle chiavi" // "reply to the keys
+  e-mail"), the mail the key comes in since the 0.32.0, and no longer to "the
+  mail of the key".
+
+* **A collision among more causes names the username to look up.** In the
+  mail of the round, a request stopped on a username taken and on another
+  field says "Cerca in rubrica il nome utente ..." // "Look up the username
+  ... in the directory" instead of "Cercalo in rubrica" // "Look it up in the
+  directory", whose pronoun had nothing right above it. With the collision as
+  the only cause the line is as before.
+
+* **The mail of the keys sorts namesakes by username** and takes as the
+  nearest date only a real day written `YYYY-MM-DD`: a date in another form
+  counts as not known instead of being compared as text.
+
+* **Lost keys are counted in one place** in `mail_round()`; the counters and
+  the codes are the same. `mail_frame()` stops with the number of a TL;DR
+  entry that lacks `it` or `en`, instead of "subscript out of bounds".
+
+* **Documentation.** The help pages of the mails describe what the code does,
+  without referring to drafts or to the text of earlier versions; the greeting
+  of `mail_frame()` no longer renders as HTML tags; `mail_round()` says which
+  spelling of the owner's address the mail of the keys goes to. The article on
+  the maintenance of the channel calls the mail of the keys by its name.
+
+* WI_004b 01.01 attachments: TODO
+
 # ubep.azure 0.32.0
 
 Fewer and shorter mails for the owner of a request: one mail per round with
