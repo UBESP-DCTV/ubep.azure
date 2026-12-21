@@ -100,7 +100,10 @@ mail_round_line <- function(row, url = NULL, relay = FALSE, born_with = "") {
 #'
 #' Picks the case from the outcome and the codes of `outcome_detail`. An
 #' outcome the package never writes falls on the last-resort line, which
-#' asks for a reply and says nothing of how the row went.
+#' asks for a reply and says nothing of how the row went. With `relay` the
+#' row is an access granted in the round whatever outcome it carries (a row
+#' `mail_round()` composes from the register as read may carry an older
+#' one), and the entry is the relay's.
 #'
 #' @inheritParams mail_round_line
 #' @param id The row's `record_id`, as the entry writes it.
@@ -116,7 +119,11 @@ mail_round_case <- function(row, id, url, relay, born_with) {
   codici <- codici[nzchar(codici)]
   nomi <- sub(":.*$", "", codici)
 
-  voce <- switch(mail_said_or(row[["outcome"]], ""),
+  # A relay is an access this round granted and `mail_round()` counts as
+  # delivered when the mail leaves: the line has to say it whatever outcome
+  # the row carries, also a row composed from the register as read.
+  esito <- if (relay) "applied" else mail_said_or(row[["outcome"]], "")
+  voce <- switch(esito,
     applied = mail_round_applied(row, url = url, relay = relay),
     pending = mail_round_pending(id, born_with),
     held = mail_round_held(row),
@@ -236,7 +243,9 @@ mail_round_join <- function(parti, e) {
 #' An access the person cannot be told by mail goes to `intervento`, with the
 #' address of REDCap and the last day, which the referent passes on. The last
 #' day is the register's `expiration`, written as the access message writes
-#' it.
+#' it. This case comes before every other: the round granted the access and
+#' counts it as delivered through this entry, so the entry says it even when
+#' the read-back already shows the last day past.
 #'
 #' A change that handed the row over (`passed`) adds, to whatever happened,
 #' that the request is the reader's now and that other referents' changes
@@ -271,38 +280,8 @@ mail_round_applied <- function(row, url, relay) {
 #'
 #' @keywords internal
 mail_round_applied_case <- function(row, url, relay) {
-  if (identical(as.character(row[["request_status"]]), "revoked")) {
-    return(list(group = "fatto", it = "accesso tolto.", en = "access removed."))
-  }
-
-  letto <- trimws(mail_said_or(row[["applied_as"]], ""))
-  if (identical(letto, "absent")) {
-    return(list(
-      group = "fatto",
-      it = paste0(
-        "l'ultimo giorno di accesso \u00e8 passato e la persona non \u00e8 ",
-        "pi\u00f9 sul progetto; il canale non ha scritto niente."
-      ),
-      en = paste0(
-        "the last day of access has passed and the person is no longer on ",
-        "the project; the channel wrote nothing."
-      )
-    ))
-  }
-  if (mail_expiration_reached(letto, mail_said_or(row[["outcome_at"]], ""))) {
-    return(list(
-      group = "fatto",
-      it = paste0(
-        "la persona \u00e8 sul progetto, ma l'ultimo giorno di accesso \u00e8 ",
-        "passato e REDCap non la fa entrare."
-      ),
-      en = paste0(
-        "the person is on the project, but the last day of access has passed ",
-        "and REDCap doesn't let them in."
-      )
-    ))
-  }
-
+  # First: the access was granted this round and is counted as delivered
+  # through this line, so no other reading of the row may take its place.
   if (relay) {
     scadenza <- mail_said_or(row[["expiration"]], "")
     indirizzo <- !(is.null(url) || is.na(url) || !nzchar(url))
@@ -342,6 +321,38 @@ mail_round_applied_case <- function(row, url, relay) {
           "Please tell the person yourself: ",
           paste(detto_en, collapse = ", "), "."
         )
+      )
+    ))
+  }
+
+  if (identical(as.character(row[["request_status"]]), "revoked")) {
+    return(list(group = "fatto", it = "accesso tolto.", en = "access removed."))
+  }
+
+  letto <- trimws(mail_said_or(row[["applied_as"]], ""))
+  if (identical(letto, "absent")) {
+    return(list(
+      group = "fatto",
+      it = paste0(
+        "l'ultimo giorno di accesso \u00e8 passato e la persona non \u00e8 ",
+        "pi\u00f9 sul progetto; il canale non ha scritto niente."
+      ),
+      en = paste0(
+        "the last day of access has passed and the person is no longer on ",
+        "the project; the channel wrote nothing."
+      )
+    ))
+  }
+  if (mail_expiration_reached(letto, mail_said_or(row[["outcome_at"]], ""))) {
+    return(list(
+      group = "fatto",
+      it = paste0(
+        "la persona \u00e8 sul progetto, ma l'ultimo giorno di accesso \u00e8 ",
+        "passato e REDCap non la fa entrare."
+      ),
+      en = paste0(
+        "the person is on the project, but the last day of access has passed ",
+        "and REDCap doesn't let them in."
       )
     ))
   }

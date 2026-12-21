@@ -495,6 +495,40 @@ test_that("round line: relay without address and without last day", {
 })
 
 
+test_that("round line: a relay always says it, whatever the row reads", {
+  # eval
+  # The access was granted this round (`mail_round()` passes `relay` only for
+  # a row in `granted`) and counted in `accessi_*`: the line has to ask the
+  # referent to tell the person even when the read-back already says the
+  # last day has passed, and even on a row composed from the register as
+  # read, whose outcome may still be an older one.
+  scaduta <- riga_giro(
+    expiration = "2026-11-01",
+    applied_as = "role_name=Data entry; dag_name=; expiration=2026-11-02",
+    outcome_at = "2026-11-12 03:00"
+  )
+  vecchia <- riga_giro(
+    expiration = "2027-06-30", outcome = "data_error",
+    outcome_detail = "DATO_RUOLO_INESISTENTE"
+  )
+
+  # test
+  for (riga in list(scaduta, vecchia)) {
+    x <- mail_round_line(riga, url = "https://edc11.ubep.example/", relay = TRUE)
+    expect_identical(x$group, "intervento")
+    expect_match(x$it[[1L]], "accesso concesso, ma il suo account", fixed = TRUE)
+    expect_match(x$it[[2L]], "^  Avvisa tu la persona: REDCap si apre da ")
+    expect_match(x$it[[2L]], "ultimo giorno di accesso ", fixed = TRUE)
+    expect_match(x$en[[2L]], "^  Please tell the person yourself: ")
+  }
+  # Without `relay` the expired row still says what it said.
+  expect_match(
+    mail_round_line(scaduta)$it[[1L]], "REDCap non la fa entrare",
+    fixed = TRUE
+  )
+})
+
+
 test_that("round line: held change waiting for approval", {
   # eval
   x <- riga_del_caso("trattenuta")

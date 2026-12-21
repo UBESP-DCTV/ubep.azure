@@ -41,7 +41,9 @@ the line say something false.
 An access the person cannot be told by mail goes to \code{intervento}, with the
 address of REDCap and the last day, which the referent passes on. The last
 day is the register's \code{expiration}, written as the access message writes
-it.
+it. This case comes before every other: the round granted the access and
+counts it as delivered through this entry, so the entry says it even when
+the read-back already shows the last day past.
 
 A change that handed the row over (\code{passed}) adds, to whatever happened,
 that the request is the reader's now and that other referents' changes

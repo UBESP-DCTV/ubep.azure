@@ -33,6 +33,9 @@ A list with \code{group}, \code{it} and \code{en}: the first element of \code{it
 \description{
 Picks the case from the outcome and the codes of \code{outcome_detail}. An
 outcome the package never writes falls on the last-resort line, which
-asks for a reply and says nothing of how the row went.
+asks for a reply and says nothing of how the row went. With \code{relay} the
+row is an access granted in the round whatever outcome it carries (a row
+\code{mail_round()} composes from the register as read may carry an older
+one), and the entry is the relay's.
 }
 \keyword{internal}
