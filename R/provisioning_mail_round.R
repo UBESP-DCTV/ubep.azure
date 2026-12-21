@@ -1411,6 +1411,33 @@ mail_round_account_changed <- function(row, nomi) {
 }
 
 
+#' The time of a round, in the date and the hour a person in Rome reads
+#'
+#' The round clause of the mails of a round (`mail_round_message()`,
+#' `mail_keys_message()`) is written from this, so the two say the same
+#' moment the same way.
+#'
+#' @param at The time of the round, UTC, `"%Y-%m-%d %H:%M"`.
+#'
+#' @return `NULL` when `at` is `NULL`, `NA`, not one string or unparseable (a
+#'   wrong hour is worse than a missing one, as in `mail_local_time()`);
+#'   otherwise a named character vector with `date` (`YYYY-MM-DD`) and `time`
+#'   (`HH:MM`), in Italian time.
+#'
+#' @keywords internal
+mail_round_moment <- function(at) {
+  ora <- if (is.character(at) && length(at) == 1L && !is.na(at)) {
+    mail_local_time(at)
+  } else {
+    NA_character_
+  }
+  if (is.na(ora)) {
+    return(NULL)
+  }
+  c(date = substr(ora, 1L, 10L), time = substr(ora, 12L, 16L))
+}
+
+
 #' The mail of a round, for one owner or for the rows with none
 #'
 #' Assembles the entries of `mail_round_line()` in one mail: what needs the
@@ -1484,18 +1511,14 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
   subject <- paste0("[REDCap] ", testa[["it"]], " // ", testa[["en"]])
 
   # --- TL;DR ---
-  ora <- if (is.character(at) && length(at) == 1L && !is.na(at)) {
-    mail_local_time(at)
-  } else {
-    NA_character_
-  }
-  giro <- if (is.na(ora)) {
+  ora <- mail_round_moment(at)
+  giro <- if (is.null(ora)) {
     c(it = "", en = "")
   } else {
-    c(it = paste0("Giro del ", substr(ora, 1L, 10L), " alle ",
-                  substr(ora, 12L, 16L), " (ora italiana): "),
-      en = paste0("Round of ", substr(ora, 1L, 10L), " at ",
-                  substr(ora, 12L, 16L), " (Italian time): "))
+    c(it = paste0("Giro del ", ora[["date"]], " alle ", ora[["time"]],
+                  " (ora italiana): "),
+      en = paste0("Round of ", ora[["date"]], " at ", ora[["time"]],
+                  " (Italian time): "))
   }
   esito <- if (a > 0L) {
     c(it = paste0(richieste(n)[["it"]], ", ", a, " ",
@@ -1604,5 +1627,316 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
         en = "For questions, reply to this e-mail: it reaches IT."
       )
     )
+  )
+}
+
+
+#' The mail with the sign-in keys of the accounts born in a round
+#'
+#' One mail to an owner with the keys of all the accounts their requests
+#' brought to life in the round, in place of one mail per person. It carries
+#' no server, project, role or request number, and nobody is in copy: a mail
+#' with ways in must not also hold what makes them spendable. The date is not
+#' that context: it says until when a key is any use.
+#'
+#' The people are sorted by last name and first name, whatever the case. Up to
+#' three, the mail holds a ready text already compiled for each of them, under
+#' a line with their name and username. From four on it holds the ready text
+#' once, with `<<NOME>>` and `<<CHIAVE>>` (in English `<<NAME>>` and `<<KEY>>`)
+#' where the referent puts what the list at the end says, and that list: name,
+#' username, key and, when known, the date by which to sign in. The ready text
+#' is `mail_credential_ready_text()`, which the owner copies into a new mail.
+#'
+#' Where the person has to be named the sentences use the singular for one
+#' person ("la sua chiave", "alla persona"). The date in the sentences, and in
+#' the ready text of the placeholder form, is the nearest one; the compiled
+#' texts and the list carry each person's own. Without any date the sentences
+#' lose the clause with it and the list loses the column. The round clause
+#' ("nel giro del ... alle ...") is read in Italian time with
+#' `mail_round_moment()`, and is left out when `at` is not known.
+#'
+#' @param keys A data frame with one row per person and the columns
+#'   `first_name`, `last_name`, `upn`, `credential` and `deadline`, the last
+#'   one a character `"YYYY-MM-DD"`, or `""` (or `NA`) when it is not known.
+#'   Other columns are ignored and never reach the mail.
+#' @param at The time of the round, UTC, `"%Y-%m-%d %H:%M"`; `NULL`, `NA` or
+#'   unparseable leaves the round clause out.
+#'
+#' @return A list with `subject` and `body`.
+#'
+#' @keywords internal
+mail_keys_message <- function(keys, at = NULL) {
+  campi <- c("first_name", "last_name", "upn", "credential", "deadline")
+  stopifnot(
+    is.data.frame(keys), all(campi %in% names(keys)), nrow(keys) > 0L,
+    is.character(keys[["upn"]]), !anyNA(keys[["upn"]]),
+    all(nzchar(keys[["upn"]])),
+    is.character(keys[["credential"]]), !anyNA(keys[["credential"]]),
+    all(nzchar(keys[["credential"]])),
+    is.character(keys[["deadline"]])
+  )
+
+  k <- nrow(keys)
+  uno <- k == 1L
+  # Up to three people each get their own compiled text, from four on one
+  # text with placeholders is shorter to read and to keep right.
+  compilato <- k <= 3L
+
+  nome <- function(x) as.character(x)
+  nomi_propri <- vapply(
+    nome(keys[["first_name"]]), mail_said_or, character(1L), absent = "",
+    USE.NAMES = FALSE
+  )
+  cognomi <- vapply(
+    nome(keys[["last_name"]]), mail_said_or, character(1L), absent = "",
+    USE.NAMES = FALSE
+  )
+  ordine <- order(tolower(cognomi), tolower(nomi_propri), method = "radix")
+
+  # The name as the list shows it, whitespace collapsed; the username when
+  # the row has no name at all.
+  esteso <- trimws(gsub("[[:space:]]+", " ", paste(nomi_propri, cognomi)))
+  esteso <- ifelse(nzchar(esteso), esteso, keys[["upn"]])
+  scadenze <- vapply(
+    keys[["deadline"]],
+    function(d) if (mail_has_deadline(d)) d else "",
+    character(1L), USE.NAMES = FALSE
+  )
+  c_e_data <- any(nzchar(scadenze))
+  prima <- if (c_e_data) min(scadenze[nzchar(scadenze)]) else ""
+
+  ora <- mail_round_moment(at)
+  subject <- paste0(
+    "[REDCap] ",
+    if (uno) "Chiave d'ingresso da consegnare: " else
+      "Chiavi d'ingresso da consegnare: ",
+    k, " // ",
+    if (uno) "Sign-in key to hand over: " else "Sign-in keys to hand over: ",
+    k
+  )
+
+  # --- TL;DR ---
+  tldr <- list(
+    c(
+      it = paste0(
+        k, if (uno) " account nuovo" else " account nuovi",
+        " per le tue richieste: consegna subito ",
+        if (uno) "alla persona" else "a ciascuno", " la sua chiave",
+        if (c_e_data) paste0(", il primo accesso va fatto entro il ", prima),
+        "."
+      ),
+      en = paste0(
+        k, if (uno) " new account" else " new accounts",
+        " for your requests: hand ",
+        if (uno) "the person" else "each person", " their key now",
+        if (c_e_data) paste0(", the first sign-in is due by ", prima),
+        "."
+      )
+    ),
+    c(
+      it = paste0(
+        "Non inoltrare questa mail: scrivi ",
+        if (uno) {
+          "alla persona una mail nuova con il testo pronto"
+        } else if (compilato) {
+          "a ciascuno una mail nuova con il suo testo pronto"
+        } else {
+          paste0(
+            "a ciascuno una mail nuova con il testo pronto, completato con ",
+            "nome e chiave"
+          )
+        },
+        "."
+      ),
+      en = paste0(
+        "Don't forward this e-mail: write ",
+        if (uno) {
+          "the person a new one with the ready text"
+        } else if (compilato) {
+          "each person a new one with their ready text"
+        } else {
+          paste0(
+            "each person a new one with the ready text, filled in with ",
+            "their name and key"
+          )
+        },
+        "."
+      )
+    )
+  )
+
+  # --- the lines on how to hand the keys over ---
+  chiavi <- c(it = if (uno) "la chiave" else "le chiavi",
+              en = if (uno) "the key" else "the keys")
+  consegna <- list(
+    it = c(
+      paste0(
+        "Ecco ",
+        if (uno) "la chiave d'ingresso dell'account nato"
+        else "le chiavi d'ingresso degli account nati",
+        " per le tue richieste",
+        if (!is.null(ora)) {
+          paste0(" nel giro del ", ora[["date"]], " alle ", ora[["time"]])
+        },
+        "."
+      ),
+      "",
+      if (uno) "Come consegnarla:" else "Come consegnarle:",
+      "",
+      paste0(
+        "- Se hai un canale diverso dalla posta, usa quello. Altrimenti ",
+        "scrivi ", if (uno) "alla persona" else "a ciascuno",
+        " una mail nuova e copiaci ",
+        if (compilato && !uno) "il suo testo pronto" else "il testo pronto",
+        ", solo ci\u00f2 che sta fra le due righe di trattini. ",
+        if (!compilato) {
+          paste0(
+            "Al posto di <<NOME>> metti il nome della persona, al posto di ",
+            "<<CHIAVE>> la sua chiave, dall'elenco in fondo. "
+          )
+        },
+        "Il testo porta la chiave senza il nome utente, che la persona ha ",
+        "gi\u00e0 ricevuto nella mail di benvenuto."
+      ),
+      paste0(
+        "- Scrivi all'indirizzo che conosci dalla tua corrispondenza con la ",
+        "persona, non a quello della richiesta. Se i due sono diversi, non ",
+        "consegnare la chiave e rispondi a questa mail senza ", chiavi[["it"]],
+        " (togli il testo citato): il benvenuto \u00e8 andato all'indirizzo ",
+        "della richiesta."
+      ),
+      paste0(
+        "- Non aggiungere al testo pronto il nome utente, l'indirizzo di ",
+        "REDCap o il progetto."
+      ),
+      paste0(
+        "- Chi usa la chiave per primo si prende l'account. ",
+        if (c_e_data) {
+          paste0("Dopo il ", prima, " la chiave non vale pi\u00f9: per una ")
+        } else {
+          "Se la chiave non vale pi\u00f9, per una "
+        },
+        "nuova rispondi a questa mail, sempre senza ", chiavi[["it"]], "."
+      )
+    ),
+    en = c(
+      paste0(
+        "Here ",
+        if (uno) "is the sign-in key of the account created"
+        else "are the sign-in keys of the accounts created",
+        " for your requests",
+        if (!is.null(ora)) {
+          paste0(" in the round of ", ora[["date"]], " at ", ora[["time"]])
+        },
+        "."
+      ),
+      "",
+      if (uno) "How to hand it over:" else "How to hand them over:",
+      "",
+      paste0(
+        "- If you have a channel other than e-mail, use it. Otherwise write ",
+        if (uno) "the person" else "each person",
+        " a new e-mail and copy ",
+        if (compilato && !uno) "their ready text" else "the ready text",
+        " into it, only what's between the two dashed lines. ",
+        if (!compilato) {
+          paste0(
+            "Replace <<NAME>> with the person's first name and <<KEY>> with ",
+            "their key, from the list at the end. "
+          )
+        },
+        "The text carries the key without the username, which the person ",
+        "already got in the welcome e-mail."
+      ),
+      paste0(
+        "- Write to the address you know from your own correspondence with ",
+        "the person, not to the one in the request. If the two differ, ",
+        "don't hand over the key and reply to this e-mail without ",
+        chiavi[["en"]], " (delete the quoted text): the welcome went to the ",
+        "address in the request."
+      ),
+      paste0(
+        "- Don't add the username, the REDCap address or the project to the ",
+        "ready text."
+      ),
+      paste0(
+        "- Whoever uses the key first takes the account. ",
+        if (c_e_data) {
+          paste0("After ", prima, " the key no longer works: for a new one, ")
+        } else {
+          "If the key no longer works, for a new one, "
+        },
+        "reply to this e-mail, again without ", chiavi[["en"]], "."
+      )
+    )
+  )
+
+  # --- the texts and the list ---
+  if (compilato) {
+    voce <- function(lingua) {
+      pezzi <- lapply(seq_along(ordine), function(n) {
+        i <- ordine[[n]]
+        pronto <- mail_credential_ready_text(
+          keys[["first_name"]][[i]], keys[["credential"]][[i]], scadenze[[i]]
+        )
+        c(
+          paste0(
+            n, ") ", esteso[[i]], ", ",
+            if (lingua == "it") "nome utente " else "username ",
+            keys[["upn"]][[i]]
+          ),
+          "",
+          pronto[[lingua]]
+        )
+      })
+      # A blank line between the entries.
+      unlist(
+        Map(function(x, n) if (n > 1L) c("", x) else x, pezzi,
+            seq_along(pezzi)),
+        use.names = FALSE
+      )
+    }
+    coda <- list(it = voce("it"), en = voce("en"))
+  } else {
+    riga_elenco <- vapply(ordine, function(i) {
+      paste0(
+        "- ", paste(
+          c(esteso[[i]], keys[["upn"]][[i]], keys[["credential"]][[i]],
+            if (nzchar(scadenze[[i]])) scadenze[[i]]),
+          collapse = ", "
+        )
+      )
+    }, character(1L))
+    coda <- list(
+      it = c(
+        mail_credential_ready_text("<<NOME>>", "<<CHIAVE>>", prima)[["it"]],
+        "",
+        paste0(
+          "Le chiavi (nome e cognome, nome utente, chiave",
+          if (c_e_data) ", primo accesso entro", "):"
+        ),
+        "",
+        riga_elenco
+      ),
+      en = c(
+        mail_credential_ready_text("<<NAME>>", "<<KEY>>", prima)[["en"]],
+        "",
+        paste0(
+          "The keys (first and last name, username, key",
+          if (c_e_data) ", first sign-in by", "):"
+        ),
+        "",
+        riga_elenco
+      )
+    )
+  }
+
+  corpo <- function(lingua) {
+    paste(c(consegna[[lingua]], "", coda[[lingua]]), collapse = "\n")
+  }
+
+  list(
+    subject = subject,
+    body = mail_frame(corpo("it"), corpo("en"), tldr = tldr)
   )
 }

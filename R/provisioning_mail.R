@@ -2484,23 +2484,25 @@ mail_credential_message <- function(row, upn, credential, deadline = NULL) {
 #' would not with the welcome alone, so the message with the key brings them
 #' ready, one text per language, for the referent to copy. It carries the
 #' person's first name, the key, the date of the first sign-in and the steps,
-#' and nothing of the context: no instance address, no project, no user name.
+#' and nothing of the context: no instance address, no project, no username.
 #' Those reach the person in the welcome and, for the project, in My Projects
 #' when the access e-mail arrives; the text says where to find them. Key and
 #' context do not travel together.
+#'
+#' The wording is the one of the sixth approved draft of the 0.32.0 thread:
+#' the mails it names are cited with their subject, `[REDCap] Il tuo account
+#' UBEP` and `[REDCap] Hai accesso al progetto`, and the date of the first
+#' sign-in comes first in the sentence that says where the welcome is, so
+#' that without a date the sentence simply starts later.
 #'
 #' The steps are those of the work instruction on the first sign-in, cut to
 #' what a person needs on the day, with three choices made there: a private
 #' window always, the second factor with `Microsoft Authenticator`, through
 #' `Verified IDs` and `Scan QR code`, and `Yes` to `Stay signed in?`.
-#' A step more, decided on 2026-11-24 with the configuration of Entra: the
-#' self-service reset asks for two methods, Authenticator and an e-mail
+#' The self-service reset asks for two methods, Authenticator and an e-mail
 #' address confirmed with a code, and no longer accepts a phone, so after
-#' Authenticator the person gives an address of their own.
-#'
-#' The two methods close as Entra closes them, seen on a test account on
-#' 2026-11-24: Authenticator, method 1 of 2, with `Done`, then method 2 of 2,
-#' the recovery address, with `Next`. The Italian text gives the Italian
+#' Authenticator the person gives an address of their own (decided on
+#' 2026-11-24, seen on a test account). The Italian text gives the Italian
 #' label with the English one in brackets where that test or the work
 #' instruction 00.06 shows it (`Avanti`, `Fine`, `Metodo 2 di 2`), and the
 #' English label alone elsewhere.
@@ -2512,34 +2514,28 @@ mail_credential_message <- function(row, upn, credential, deadline = NULL) {
 #' with the password just chosen and give another address of one's own, a
 #' personal one too. A new private window, as in step 1, because the
 #' normal browser may already be signed in to another Microsoft account,
-#' the hospital's (review of the branch, decided on 2026-12-03). Signing in
-#' again brings the registration back: with "Require users to register
-#' when signing in", a user who cancels it or closes the window is asked to
-#' register at each
-#' sign-in until the registration is complete (Microsoft Learn, "How it
-#' works: Microsoft Entra self-service password reset", section "Require
-#' users to register when they sign in").
+#' the hospital's. Signing in again brings the registration back: with
+#' "Require users to register when signing in", a user who cancels it or
+#' closes the window is asked to register at each sign-in until the
+#' registration is complete (Microsoft Learn, "How it works: Microsoft Entra
+#' self-service password reset", section "Require users to register when
+#' they sign in").
 #'
 #' The sentence that says where the welcome is also says what to do if it is
 #' not there, whether it was lost, went to the junk folder or never arrived:
-#' write to the referent (decided on 2026-11-25). It is said once, where the
-#' welcome is named in full.
-#'
-#' The ban on `Skip for now` opens step 4, before the instructions of the
-#' step (decided on 2026-11-25): the first page of the step is the one that
-#' offers it, and the ban comes before the person reads on.
-#'
-#' The app closes step 4 as an instruction, not as a constraint: Entra also
-#' accepts passkeys and software OATH tokens for everyone since 2026-11-25,
-#' but the steps describe only the app, the one way a person new to the
-#' account is walked through. The text said "only with the app" until the
-#' 0.30.2, which dropped "only" together with the work instruction on the
-#' first sign-in 00.08, after Entra opened the other methods on 2026-11-25.
+#' write to the referent (decided on 2026-11-25). The ban on `Skip for now`
+#' opens step 4, before the instructions of the step: the first page of the
+#' step is the one that offers it.
 #'
 #' Each text sits between two delimiter lines, because the line with the
-#' user name stands above it in the same message, and a referent copying by
+#' username stands above it in the same message, and a referent copying by
 #' hand should know where to stop. The delimiters are not a bare `---`, the
-#' line that separates the two languages of every message.
+#' line that separates the two languages of the mail of the round.
+#'
+#' With `first_name = "<<NOME>>"` and `credential = "<<KEY>>"` the text is
+#' the one with the placeholders, the form the mail of the keys uses from four
+#' people on (`mail_keys_message()`); for the English one, a second call
+#' with the English placeholders.
 #'
 #' @param first_name The person's first name, from the row; missing or empty
 #'   leaves the greeting without it. The referent fills the field, so white
@@ -2571,61 +2567,58 @@ mail_credential_ready_text <- function(first_name, credential, deadline) {
     paste0(
       if (data) {
         paste0(
-          "Il primo accesso va fatto entro il ", deadline, ": dopo quella ",
-          "data la chiave non vale piu'. "
+          "Fai il primo accesso entro il ", deadline, ": dopo, la chiave non ",
+          "vale pi\u00f9. "
         )
       },
-      "Nome utente e indirizzo di REDCap sono nella mail di benvenuto, ",
-      "\"Il tuo account UBEP / Your UBEP account\" (guarda anche nella posta ",
-      "indesiderata; se non la trovi, scrivimi)."
+      "Il nome utente e l'indirizzo di REDCap sono nella mail ",
+      "\"[REDCap] Il tuo account UBEP\" (se non la trovi, nemmeno nella posta ",
+      "indesiderata, scrivimi)."
     ),
     "",
     paste0(
-      "Ti servono un computer e il tuo smartphone, con l'app Microsoft ",
-      "Authenticator installata da Google Play o dall'App Store."
+      "Ti servono un computer e il tuo smartphone con l'app Microsoft ",
+      "Authenticator, da Google Play o dall'App Store."
     ),
     "",
     paste0(
-      "1. Sul computer apri una finestra privata (anonima) del browser, e li' ",
-      "l'indirizzo di REDCap della mail di benvenuto."
+      "1. Sul computer apri una finestra privata (anonima) del browser e vai ",
+      "all'indirizzo di REDCap della mail di benvenuto."
     ),
     paste0(
-      "2. Scrivi il nome utente e premi Avanti (Next), poi la chiave e premi ",
+      "2. Scrivi il nome utente e premi Avanti (Next); poi la chiave, e premi ",
       "Sign in."
     ),
     paste0(
-      "3. Microsoft ti chiede una password nuova: in Current password scrivi ",
-      "la chiave, poi scegli la tua password e confermala."
+      "3. Scegli una password nuova: in Current password scrivi la chiave, ",
+      "poi due volte la password nuova."
     ),
     paste0(
-      "4. Microsoft ti chiede di proteggere l'account. Non scegliere Skip for ",
-      "now: premi Avanti (Next) finche' compare un codice QR. Sul telefono ",
-      "apri Microsoft Authenticator, tocca Verified IDs in basso a destra, ",
+      "4. Microsoft ti chiede di proteggere l'account. Non premere Skip for ",
+      "now. Premi Avanti (Next) finch\u00e9 compare un codice QR. Sul ",
+      "telefono apri Authenticator, tocca Verified IDs (in basso a destra), ",
       "poi Scan QR code, e inquadra il codice. Sul computer premi Avanti ",
       "(Next) e approva la notifica sul telefono; se l'app chiede un numero, ",
-      "scrivi quello che vedi sul computer. Chiudi questa parte con Fine ",
-      "(Done). Per il secondo fattore usa l'app Microsoft Authenticator."
+      "scrivi quello che vedi sul computer. Chiudi con Fine (Done)."
     ),
     paste0(
-      "5. Poi Microsoft passa a \"Metodo 2 di 2\" (\"Method 2 of 2\") e, per ",
-      "recuperare la password, ti chiede un indirizzo mail: scrivi un ",
-      "indirizzo tuo che leggi, poi il codice che ti arriva li', e premi ",
-      "Avanti (Next). Se il codice non arriva, nemmeno nella posta ",
-      "indesiderata, chiudi la finestra privata, aprine una nuova con ",
-      "l'indirizzo di REDCap, rientra con la password che hai scelto e ",
-      "scrivi un altro indirizzo tuo, anche personale: li' arriveranno i ",
-      "codici per reimpostare la password."
+      "5. A \"Metodo 2 di 2\" (\"Method 2 of 2\") scrivi un tuo indirizzo di ",
+      "posta, che serve a recuperare la password, poi il codice che ti ",
+      "arriva l\u00ec, e premi Avanti (Next). Se il codice non arriva, ",
+      "nemmeno nella posta indesiderata, chiudi la finestra privata, aprine ",
+      "una nuova con l'indirizzo di REDCap, rientra con la password nuova e ",
+      "scrivi un altro tuo indirizzo, anche personale."
     ),
-    "6. A \"Stay signed in?\" rispondi Yes. Si apre REDCap.",
+    "6. A \"Stay signed in?\" rispondi Yes: si apre REDCap.",
     paste0(
-      "7. Compila il modulo con nome, cognome e l'indirizzo a cui ti e' ",
-      "arrivata la mail di benvenuto. Poi apri la mail di conferma di REDCap, ",
-      "cercala anche nella posta indesiderata, e segui il link."
+      "7. Compila il modulo con nome, cognome e l'indirizzo a cui ti ",
+      "\u00e8 arrivata la mail di benvenuto. Poi apri la mail di conferma di ",
+      "REDCap (guarda anche nella posta indesiderata) e segui il link."
     ),
     paste0(
-      "8. In My Projects apri il progetto. Se non c'e' ancora, aspetta la ",
-      "mail \"Accesso a REDCap / REDCap access\": arriva quando il progetto ",
-      "e' pronto."
+      "8. In My Projects apri il progetto. Se non c'\u00e8 ancora, aspetta la ",
+      "mail \"[REDCap] Hai accesso al progetto\": arriva quando l'accesso ",
+      "\u00e8 pronto."
     ),
     "",
     "Se qualcosa non va, scrivimi.",
@@ -2634,7 +2627,7 @@ mail_credential_ready_text <- function(first_name, credential, deadline) {
 
   en <- c(
     "----- START OF THE TEXT TO COPY -----",
-    mail_greeting("Hello", first_name),
+    mail_greeting("Hi", first_name),
     "",
     paste0(
       "here is the sign-in key of your UBEP account, the temporary password ",
@@ -2646,59 +2639,55 @@ mail_credential_ready_text <- function(first_name, credential, deadline) {
     paste0(
       if (data) {
         paste0(
-          "Your first sign-in must happen by ", deadline, ": after that date ",
-          "the key no longer works. "
+          "Sign in for the first time by ", deadline, ": after that, the key ",
+          "no longer works. "
         )
       },
-      "Your user name and the REDCap address are in the welcome e-mail, ",
-      "\"Il tuo account UBEP / Your UBEP account\" (look in your junk folder ",
-      "too; if you cannot find it, write to me)."
+      "Your username and the REDCap address are in the e-mail ",
+      "\"[REDCap] Your UBEP account\" (if you can't find it, not even in ",
+      "your junk folder, write to me)."
     ),
     "",
     paste0(
-      "You need a computer and your own smartphone, with the Microsoft ",
-      "Authenticator app installed from Google Play or the App Store."
+      "You need a computer and your smartphone with the Microsoft ",
+      "Authenticator app, from Google Play or the App Store."
     ),
     "",
     paste0(
-      "1. On the computer, open a private (incognito) browser window, and in ",
-      "it the REDCap address from the welcome e-mail."
+      "1. On the computer, open a private (incognito) browser window and go ",
+      "to the REDCap address in the welcome e-mail."
+    ),
+    "2. Enter your username and press Next; then the key, and press Sign in.",
+    paste0(
+      "3. Choose a new password: in Current password enter the key, then ",
+      "your new password twice."
     ),
     paste0(
-      "2. Enter your user name and press Next, then the key and press Sign in."
+      "4. Microsoft asks you to protect your account. Don't press Skip for ",
+      "now. Press Next until a QR code appears. On your phone, open ",
+      "Authenticator, tap Verified IDs (bottom right), then Scan QR code, ",
+      "and scan the code. On the computer, press Next and approve the ",
+      "notification on your phone; if the app asks for a number, enter the ",
+      "one you see on the computer. Finish with Done."
     ),
     paste0(
-      "3. Microsoft asks you for a new password: in Current password enter ",
-      "the key, then choose your password and confirm it."
+      "5. At \"Method 2 of 2\", enter an e-mail address of yours, used to ",
+      "recover your password, then the code you get there, and press Next. ",
+      "If the code doesn't arrive, not even in your junk folder, close the ",
+      "private window, open a new one with the REDCap address, sign in again ",
+      "with your new password and enter another address of yours, even a ",
+      "personal one."
     ),
-    paste0(
-      "4. Microsoft asks you to protect your account. Do not choose Skip for ",
-      "now: press Next until a QR code appears. On your phone, open Microsoft ",
-      "Authenticator, tap Verified IDs in the bottom right corner, then Scan ",
-      "QR code, and scan the code. On the computer, press Next and approve ",
-      "the notification on your phone; if the app asks for a number, enter ",
-      "the one you see on the computer. Finish this part with Done. Use the ",
-      "Microsoft Authenticator app for the second factor."
-    ),
-    paste0(
-      "5. Then Microsoft moves on to \"Method 2 of 2\" and, to recover your ",
-      "password, asks for an e-mail address: enter an address of yours that ",
-      "you read, then the code that arrives there, and press Next. If the ",
-      "code does not arrive, not even in your junk folder, close the private ",
-      "window, open a new one with the REDCap address, sign in again with ",
-      "the password you chose and enter another address of yours, even a ",
-      "personal one: the codes to reset your password will arrive there."
-    ),
-    "6. At \"Stay signed in?\" answer Yes. REDCap opens.",
+    "6. At \"Stay signed in?\" answer Yes: REDCap opens.",
     paste0(
       "7. Fill in the form with your first name, last name and the address ",
-      "the welcome e-mail was sent to. Then open the confirmation e-mail from ",
-      "REDCap, looking in the junk folder too, and follow the link."
+      "the welcome e-mail was sent to. Then open REDCap's confirmation ",
+      "e-mail (check your junk folder too) and follow the link."
     ),
     paste0(
-      "8. In My Projects, open the project. If it is not there yet, wait for ",
-      "the e-mail \"Accesso a REDCap / REDCap access\": it arrives when the ",
-      "project is ready."
+      "8. In My Projects, open the project. If it isn't there yet, wait for ",
+      "the e-mail \"[REDCap] You have access to project\": it arrives when ",
+      "your access is ready."
     ),
     "",
     "If anything goes wrong, write to me.",

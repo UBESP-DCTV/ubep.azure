@@ -1323,7 +1323,6 @@ test_that("il messaggio con la chiave dice al referente entro quando", {
   expect_true(dove(it) < dove("Va cambiata al primo accesso"))
   expect_true(dove("Hand the key to the person") < dove(en))
   expect_true(dove(en) < dove("It must be changed at first sign-in"))
-  expect_false(any(grepl("[^\\x01-\\x7F]", righe, perl = TRUE)))
   # One date: the deadline, once in each language for the referent and once
   # in each ready text for the person, and no other beside it.
   expect_equal(
@@ -1403,7 +1402,6 @@ test_that("il messaggio con la chiave porta un testo pronto per lingua, delimita
   expect_true(
     dove("It must be changed at first sign-in") < parti[["en"]][["da"]]
   )
-  expect_false(any(grepl("[^\\x01-\\x7F]", righe, perl = TRUE)))
   # The one sentence that tells the referent to add no context to the text,
   # whole, in each half, just before the text it is about.
   istruzione <- list(
@@ -1442,17 +1440,16 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
 
   # test
   expect_match(it, "^Ciao Sara,\n")
-  expect_match(en, "^Hello Sara,\n")
+  expect_match(en, "^Hi Sara,\n")
   for (frase in c(
-    "Il primo accesso va fatto entro il 2026-12-21",
+    "Fai il primo accesso entro il 2026-12-21: dopo, la chiave non vale pi\u00f9.",
     "finestra privata",
     "Microsoft Authenticator",
-    "tocca Verified IDs in basso a destra, poi Scan QR code",
-    "Per il secondo fattore usa l'app Microsoft Authenticator.",
-    "Non scegliere Skip for now:",
-    "A \"Stay signed in?\" rispondi Yes.",
-    "In My Projects apri il progetto. Se non c'e' ancora, aspetta la mail",
-    "\"Il tuo account UBEP / Your UBEP account\""
+    "tocca Verified IDs (in basso a destra), poi Scan QR code",
+    "Non premere Skip for now.",
+    "A \"Stay signed in?\" rispondi Yes: si apre REDCap.",
+    "In My Projects apri il progetto. Se non c'\u00e8 ancora, aspetta la mail",
+    "\"[REDCap] Il tuo account UBEP\""
   )) {
     expect_match(it, frase, fixed = TRUE, info = frase)
   }
@@ -1461,30 +1458,31 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
   # arrived), once per language.
   perso <- list(
     it = paste0(
-      "Nome utente e indirizzo di REDCap sono nella mail di benvenuto, ",
-      "\"Il tuo account UBEP / Your UBEP account\" (guarda anche nella ",
-      "posta indesiderata; se non la trovi, scrivimi)."
+      "Il nome utente e l'indirizzo di REDCap sono nella mail ",
+      "\"[REDCap] Il tuo account UBEP\" (se non la trovi, nemmeno nella ",
+      "posta indesiderata, scrivimi)."
     ),
     en = paste0(
-      "Your user name and the REDCap address are in the welcome e-mail, ",
-      "\"Il tuo account UBEP / Your UBEP account\" (look in your junk folder ",
-      "too; if you cannot find it, write to me)."
+      "Your username and the REDCap address are in the e-mail ",
+      "\"[REDCap] Your UBEP account\" (if you can't find it, not even in ",
+      "your junk folder, write to me)."
     )
   )
   expect_match(it, perso[["it"]], fixed = TRUE)
   expect_match(en, perso[["en"]], fixed = TRUE)
   expect_length(gregexpr("se non la trovi", it, fixed = TRUE)[[1]], 1L)
-  expect_length(gregexpr("if you cannot find it", en, fixed = TRUE)[[1]], 1L)
+  expect_length(
+    gregexpr("if you can't find it", en, fixed = TRUE)[[1]], 1L
+  )
   for (frase in c(
-    "Your first sign-in must happen by 2026-12-21",
+    "Sign in for the first time by 2026-12-21: after that, the key no longer",
     "private (incognito) browser window",
     "Microsoft Authenticator",
-    "tap Verified IDs in the bottom right corner, then Scan QR code",
-    "Use the Microsoft Authenticator app for the second factor.",
-    "Do not choose Skip for now:",
-    "At \"Stay signed in?\" answer Yes.",
-    "In My Projects, open the project. If it is not there yet, wait for",
-    "\"Il tuo account UBEP / Your UBEP account\""
+    "tap Verified IDs (bottom right), then Scan QR code",
+    "Don't press Skip for now.",
+    "At \"Stay signed in?\" answer Yes: REDCap opens.",
+    "In My Projects, open the project. If it isn't there yet, wait for",
+    "\"[REDCap] Your UBEP account\""
   )) {
     expect_match(en, frase, fixed = TRUE, info = frase)
   }
@@ -1511,23 +1509,20 @@ test_that("il testo pronto chiede l'indirizzo per recuperare la password", {
   )[["body"]], "\n", fixed = TRUE)[[1]]
   passo <- list(
     it = paste0(
-      "5. Poi Microsoft passa a \"Metodo 2 di 2\" (\"Method 2 of 2\") e, per ",
-      "recuperare la password, ti chiede un indirizzo mail: scrivi un ",
-      "indirizzo tuo che leggi, poi il codice che ti arriva li', e premi ",
-      "Avanti (Next). Se il codice non arriva, nemmeno nella posta ",
-      "indesiderata, chiudi la finestra privata, aprine una nuova con ",
-      "l'indirizzo di REDCap, rientra con la password che hai scelto e ",
-      "scrivi un altro indirizzo tuo, anche personale: li' arriveranno i ",
-      "codici per reimpostare la password."
+      "5. A \"Metodo 2 di 2\" (\"Method 2 of 2\") scrivi un tuo indirizzo di ",
+      "posta, che serve a recuperare la password, poi il codice che ti ",
+      "arriva l\u00ec, e premi Avanti (Next). Se il codice non arriva, nemmeno ",
+      "nella posta indesiderata, chiudi la finestra privata, aprine una ",
+      "nuova con l'indirizzo di REDCap, rientra con la password nuova e ",
+      "scrivi un altro tuo indirizzo, anche personale."
     ),
     en = paste0(
-      "5. Then Microsoft moves on to \"Method 2 of 2\" and, to recover your ",
-      "password, asks for an e-mail address: enter an address of yours that ",
-      "you read, then the code that arrives there, and press Next. If the ",
-      "code does not arrive, not even in your junk folder, close the private ",
-      "window, open a new one with the REDCap address, sign in again with ",
-      "the password you chose and enter another address of yours, even a ",
-      "personal one: the codes to reset your password will arrive there."
+      "5. At \"Method 2 of 2\", enter an e-mail address of yours, used to ",
+      "recover your password, then the code you get there, and press Next. ",
+      "If the code doesn't arrive, not even in your junk folder, close the ",
+      "private window, open a new one with the REDCap address, sign in ",
+      "again with your new password and enter another address of yours, ",
+      "even a personal one."
     )
   )
 
@@ -1574,30 +1569,24 @@ test_that("il testo pronto chiude Authenticator con Done e la mail con Next", { 
     it = list(
       quattro = c(
         paste0(
-          "4. Microsoft ti chiede di proteggere l'account. Non scegliere Skip ",
-          "for now: premi Avanti (Next) finche' compare un codice QR"
+          "4. Microsoft ti chiede di proteggere l'account. Non premere Skip ",
+          "for now. Premi Avanti (Next) finch\u00e9 compare un codice QR"
         ),
         "Sul computer premi Avanti (Next) e approva la notifica",
-        paste0(
-          "Chiudi questa parte con Fine (Done). Per il secondo fattore usa ",
-          "l'app Microsoft Authenticator."
-        )
+        "Chiudi con Fine (Done)."
       ),
       cinque = c(
-        "\"Metodo 2 di 2\" (\"Method 2 of 2\")", "premi Avanti (Next)."
+        "\"Metodo 2 di 2\" (\"Method 2 of 2\")", "e premi Avanti (Next)."
       )
     ),
     en = list(
       quattro = c(
         paste0(
-          "4. Microsoft asks you to protect your account. Do not choose Skip ",
-          "for now: press Next until a QR code appears"
+          "4. Microsoft asks you to protect your account. Don't press Skip ",
+          "for now. Press Next until a QR code appears"
         ),
         "On the computer, press Next and approve the notification",
-        paste0(
-          "Finish this part with Done. Use the Microsoft Authenticator app ",
-          "for the second factor."
-        )
+        "Finish with Done."
       ),
       cinque = c("\"Method 2 of 2\"", "and press Next.")
     )
@@ -1626,13 +1615,13 @@ test_that("il testo pronto chiude Authenticator con Done e la mail con Next", { 
   expect_identical(
     passi[["it"]][["due"]],
     paste0(
-      "2. Scrivi il nome utente e premi Avanti (Next), poi la chiave e premi ",
-      "Sign in."
+      "2. Scrivi il nome utente e premi Avanti (Next); poi la chiave, e ",
+      "premi Sign in."
     )
   )
   expect_identical(
     passi[["en"]][["due"]],
-    "2. Enter your user name and press Next, then the key and press Sign in."
+    "2. Enter your username and press Next; then the key, and press Sign in."
   )
 })
 
@@ -1688,7 +1677,7 @@ test_that("senza nome il testo pronto saluta senza lasciare uno spazio", {
   # test
   for (nome in list(NA_character_, "", "  ")) {
     expect_identical(
-      primi(nome), c(it = "Ciao,", en = "Hello,"), info = format(nome)
+      primi(nome), c(it = "Ciao,", en = "Hi,"), info = format(nome)
     )
   }
 })
@@ -1711,7 +1700,7 @@ test_that("il saluto del testo pronto tiene il nome su una riga", {
   # the name become one space, and the greeting stays one line.
   for (nome in c("Anna\nMaria", "Anna\r\nMaria", " Anna \t Maria\n")) {
     expect_identical(
-      primi(nome), c(it = "Ciao Anna Maria,", en = "Hello Anna Maria,"),
+      primi(nome), c(it = "Ciao Anna Maria,", en = "Hi Anna Maria,"),
       info = encodeString(nome)
     )
   }

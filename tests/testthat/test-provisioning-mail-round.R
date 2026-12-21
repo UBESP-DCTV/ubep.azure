@@ -2502,3 +2502,750 @@ test_that("round message: no time, no round clause", {
   expect_length(righe_tldr(con_chiavi$body), 2L)
   expect_false(grepl("Giro del|Round of|NA", senza$body))
 })
+
+
+# --- The mail of the keys (drafts 6 and 7 of bozze.md) ---------------------
+# The ready text is typed out here, as the draft has it, with three tokens for
+# what changes from one person to the next. The code under test never renders
+# the expected value.
+
+bozza_pronto <- function(lingua, nome, chiave, data) {
+  testo <- if (lingua == "it") {
+    c(
+      "----- INIZIO DEL TESTO DA COPIARE -----",
+      "Ciao @NOME@,",
+      "",
+      paste0(
+        "ecco la chiave d'ingresso del tuo account UBEP, la password ",
+        "temporanea per il primo accesso a REDCap:"
+      ),
+      "",
+      "@CHIAVE@",
+      "",
+      paste0(
+        "Fai il primo accesso entro il @DATA@: dopo, la chiave non vale pi",
+        "\u00f9. Il nome utente e l'indirizzo di REDCap sono nella mail ",
+        "\"[REDCap] Il tuo account UBEP\" (se non la trovi, nemmeno nella ",
+        "posta indesiderata, scrivimi)."
+      ),
+      "",
+      paste0(
+        "Ti servono un computer e il tuo smartphone con l'app Microsoft ",
+        "Authenticator, da Google Play o dall'App Store."
+      ),
+      "",
+      paste0(
+        "1. Sul computer apri una finestra privata (anonima) del browser e ",
+        "vai all'indirizzo di REDCap della mail di benvenuto."
+      ),
+      paste0(
+        "2. Scrivi il nome utente e premi Avanti (Next); poi la chiave, e ",
+        "premi Sign in."
+      ),
+      paste0(
+        "3. Scegli una password nuova: in Current password scrivi la ",
+        "chiave, poi due volte la password nuova."
+      ),
+      paste0(
+        "4. Microsoft ti chiede di proteggere l'account. Non premere Skip ",
+        "for now. Premi Avanti (Next) finch\u00e9 compare un codice QR. Sul ",
+        "telefono apri Authenticator, tocca Verified IDs (in basso a ",
+        "destra), poi Scan QR code, e inquadra il codice. Sul computer ",
+        "premi Avanti (Next) e approva la notifica sul telefono; se l'app ",
+        "chiede un numero, scrivi quello che vedi sul computer. Chiudi con ",
+        "Fine (Done)."
+      ),
+      paste0(
+        "5. A \"Metodo 2 di 2\" (\"Method 2 of 2\") scrivi un tuo indirizzo ",
+        "di posta, che serve a recuperare la password, poi il codice che ti ",
+        "arriva l\u00ec, e premi Avanti (Next). Se il codice non arriva, ",
+        "nemmeno nella posta indesiderata, chiudi la finestra privata, ",
+        "aprine una nuova con l'indirizzo di REDCap, rientra con la ",
+        "password nuova e scrivi un altro tuo indirizzo, anche personale."
+      ),
+      "6. A \"Stay signed in?\" rispondi Yes: si apre REDCap.",
+      paste0(
+        "7. Compila il modulo con nome, cognome e l'indirizzo a cui ti ",
+        "\u00e8 arrivata la mail di benvenuto. Poi apri la mail di ",
+        "conferma di REDCap (guarda anche nella posta indesiderata) e ",
+        "segui il link."
+      ),
+      paste0(
+        "8. In My Projects apri il progetto. Se non c'\u00e8 ancora, ",
+        "aspetta la mail \"[REDCap] Hai accesso al progetto\": arriva ",
+        "quando l'accesso \u00e8 pronto."
+      ),
+      "",
+      "Se qualcosa non va, scrivimi.",
+      "----- FINE DEL TESTO DA COPIARE -----"
+    )
+  } else {
+    c(
+      "----- START OF THE TEXT TO COPY -----",
+      "Hi @NOME@,",
+      "",
+      paste0(
+        "here is the sign-in key of your UBEP account, the temporary ",
+        "password for your first sign-in to REDCap:"
+      ),
+      "",
+      "@CHIAVE@",
+      "",
+      paste0(
+        "Sign in for the first time by @DATA@: after that, the key no ",
+        "longer works. Your username and the REDCap address are in the ",
+        "e-mail \"[REDCap] Your UBEP account\" (if you can't find it, not ",
+        "even in your junk folder, write to me)."
+      ),
+      "",
+      paste0(
+        "You need a computer and your smartphone with the Microsoft ",
+        "Authenticator app, from Google Play or the App Store."
+      ),
+      "",
+      paste0(
+        "1. On the computer, open a private (incognito) browser window and ",
+        "go to the REDCap address in the welcome e-mail."
+      ),
+      "2. Enter your username and press Next; then the key, and press Sign in.",
+      paste0(
+        "3. Choose a new password: in Current password enter the key, then ",
+        "your new password twice."
+      ),
+      paste0(
+        "4. Microsoft asks you to protect your account. Don't press Skip ",
+        "for now. Press Next until a QR code appears. On your phone, open ",
+        "Authenticator, tap Verified IDs (bottom right), then Scan QR code, ",
+        "and scan the code. On the computer, press Next and approve the ",
+        "notification on your phone; if the app asks for a number, enter ",
+        "the one you see on the computer. Finish with Done."
+      ),
+      paste0(
+        "5. At \"Method 2 of 2\", enter an e-mail address of yours, used ",
+        "to recover your password, then the code you get there, and press ",
+        "Next. If the code doesn't arrive, not even in your junk folder, ",
+        "close the private window, open a new one with the REDCap address, ",
+        "sign in again with your new password and enter another address of ",
+        "yours, even a personal one."
+      ),
+      "6. At \"Stay signed in?\" answer Yes: REDCap opens.",
+      paste0(
+        "7. Fill in the form with your first name, last name and the ",
+        "address the welcome e-mail was sent to. Then open REDCap's ",
+        "confirmation e-mail (check your junk folder too) and follow the ",
+        "link."
+      ),
+      paste0(
+        "8. In My Projects, open the project. If it isn't there yet, wait ",
+        "for the e-mail \"[REDCap] You have access to project\": it arrives ",
+        "when your access is ready."
+      ),
+      "",
+      "If anything goes wrong, write to me.",
+      "----- END OF THE TEXT TO COPY -----"
+    )
+  }
+  testo <- gsub("@NOME@", nome, testo, fixed = TRUE)
+  testo <- gsub("@CHIAVE@", chiave, testo, fixed = TRUE)
+  gsub("@DATA@", data, testo, fixed = TRUE)
+}
+
+chiavi_di_prova <- function(...) {
+  utils::modifyList(
+    data.frame(
+      first_name = c("Paolo", "Anna"),
+      last_name = c("Serra", "Marini"),
+      upn = c("paolo.serra@ubep.example", "anna.marini@ubep.example"),
+      credential = c("CHIAVE-DI-PROVA-0002", "CHIAVE-DI-PROVA-0001"),
+      deadline = c("2027-02-16", "2027-02-16"),
+      stringsAsFactors = FALSE
+    ),
+    list(...)
+  )
+}
+
+
+test_that("keys message: two people is the sixth draft", {
+  # eval
+  x <- mail_keys_message(chiavi_di_prova(), at = "2026-12-19 08:00")
+  data <- "2027-02-16"
+  atteso <- c(
+    "Ciao // Hi (English below)",
+    "",
+    "-- TL;DR --",
+    "",
+    paste0(
+      "- 2 account nuovi per le tue richieste: consegna subito a ciascuno ",
+      "la sua chiave, il primo accesso va fatto entro il 2027-02-16. // 2 ",
+      "new accounts for your requests: hand each person their key now, the ",
+      "first sign-in is due by 2027-02-16."
+    ),
+    paste0(
+      "- Non inoltrare questa mail: scrivi a ciascuno una mail nuova con il ",
+      "suo testo pronto. // Don't forward this e-mail: write each person a ",
+      "new one with their ready text."
+    ),
+    "",
+    "------------",
+    "",
+    paste0(
+      "Ecco le chiavi d'ingresso degli account nati per le tue richieste ",
+      "nel giro del 2026-12-19 alle 09:00."
+    ),
+    "",
+    "Come consegnarle:",
+    "",
+    paste0(
+      "- Se hai un canale diverso dalla posta, usa quello. Altrimenti ",
+      "scrivi a ciascuno una mail nuova e copiaci il suo testo pronto, solo ",
+      "ci\u00f2 che sta fra le due righe di trattini. Il testo porta la ",
+      "chiave senza il nome utente, che la persona ha gi\u00e0 ricevuto ",
+      "nella mail di benvenuto."
+    ),
+    paste0(
+      "- Scrivi all'indirizzo che conosci dalla tua corrispondenza con la ",
+      "persona, non a quello della richiesta. Se i due sono diversi, non ",
+      "consegnare la chiave e rispondi a questa mail senza le chiavi (togli ",
+      "il testo citato): il benvenuto \u00e8 andato all'indirizzo della ",
+      "richiesta."
+    ),
+    paste0(
+      "- Non aggiungere al testo pronto il nome utente, l'indirizzo di ",
+      "REDCap o il progetto."
+    ),
+    paste0(
+      "- Chi usa la chiave per primo si prende l'account. Dopo il ",
+      "2027-02-16 la chiave non vale pi\u00f9: per una nuova rispondi a ",
+      "questa mail, sempre senza le chiavi."
+    ),
+    "",
+    "1) Anna Marini, nome utente anna.marini@ubep.example",
+    "",
+    bozza_pronto("it", "Anna", "CHIAVE-DI-PROVA-0001", data),
+    "",
+    "2) Paolo Serra, nome utente paolo.serra@ubep.example",
+    "",
+    bozza_pronto("it", "Paolo", "CHIAVE-DI-PROVA-0002", data),
+    "",
+    "",
+    "=== ENGLISH START ===",
+    "",
+    "",
+    paste0(
+      "Here are the sign-in keys of the accounts created for your requests ",
+      "in the round of 2026-12-19 at 09:00."
+    ),
+    "",
+    "How to hand them over:",
+    "",
+    paste0(
+      "- If you have a channel other than e-mail, use it. Otherwise write ",
+      "each person a new e-mail and copy their ready text into it, only ",
+      "what's between the two dashed lines. The text carries the key ",
+      "without the username, which the person already got in the welcome ",
+      "e-mail."
+    ),
+    paste0(
+      "- Write to the address you know from your own correspondence with ",
+      "the person, not to the one in the request. If the two differ, don't ",
+      "hand over the key and reply to this e-mail without the keys (delete ",
+      "the quoted text): the welcome went to the address in the request."
+    ),
+    paste0(
+      "- Don't add the username, the REDCap address or the project to the ",
+      "ready text."
+    ),
+    paste0(
+      "- Whoever uses the key first takes the account. After 2027-02-16 ",
+      "the key no longer works: for a new one, reply to this e-mail, again ",
+      "without the keys."
+    ),
+    "",
+    "1) Anna Marini, username anna.marini@ubep.example",
+    "",
+    bozza_pronto("en", "Anna", "CHIAVE-DI-PROVA-0001", data),
+    "",
+    "2) Paolo Serra, username paolo.serra@ubep.example",
+    "",
+    bozza_pronto("en", "Paolo", "CHIAVE-DI-PROVA-0002", data),
+    "",
+    "",
+    "=== ENGLISH END ===",
+    "",
+    "",
+    "Ciao, cheers,",
+    "REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic message"
+  )
+
+  # test
+  expect_identical(
+    x$subject,
+    paste0(
+      "[REDCap] Chiavi d'ingresso da consegnare: 2 // Sign-in keys to hand ",
+      "over: 2"
+    )
+  )
+  expect_identical(x$body, paste(atteso, collapse = "\n"))
+})
+
+
+# Eighty-nine people: the three of the draft, then the rest in reverse order
+# so that the sorting has something to do.
+chiavi_89 <- function() {
+  resto <- 4:89
+  rbind(
+    data.frame(
+      first_name = rev(c("Alessandro", "Chiara", "Federico")),
+      last_name = rev(c("Bassi", "Benetti", "Bianco")),
+      upn = rev(c(
+        "alessandro.bassi@ubep.example", "chiara.benetti@ubep.example",
+        "federico.bianco@ubep.example"
+      )),
+      credential = rev(sprintf("CHIAVE-DI-PROVA-%04d", 1:3)),
+      deadline = "2027-02-15",
+      stringsAsFactors = FALSE
+    ),
+    data.frame(
+      first_name = "Persona",
+      last_name = sprintf("Zeta%02d", rev(resto)),
+      upn = sprintf("persona.zeta%02d@ubep.example", rev(resto)),
+      credential = sprintf("CHIAVE-DI-PROVA-%04d", rev(resto)),
+      deadline = "2027-02-15",
+      stringsAsFactors = FALSE
+    )
+  )
+}
+
+
+test_that("keys message: from four people on, one text and a list", {
+  # eval
+  quattro <- mail_keys_message(chiavi_89()[c(1L, 2L, 3L, 4L), ])
+  x <- mail_keys_message(chiavi_89(), at = "2026-12-18 16:00")
+  righe <- strsplit(x$body, "\n", fixed = TRUE)[[1L]]
+  data <- "2027-02-15"
+  elenco_it <- c(
+    paste0(
+      "- Alessandro Bassi, alessandro.bassi@ubep.example, ",
+      "CHIAVE-DI-PROVA-0001, 2027-02-15"
+    ),
+    paste0(
+      "- Chiara Benetti, chiara.benetti@ubep.example, ",
+      "CHIAVE-DI-PROVA-0002, 2027-02-15"
+    ),
+    paste0(
+      "- Federico Bianco, federico.bianco@ubep.example, ",
+      "CHIAVE-DI-PROVA-0003, 2027-02-15"
+    ),
+    sprintf(
+      paste0(
+        "- Persona Zeta%02d, persona.zeta%02d@ubep.example, ",
+        "CHIAVE-DI-PROVA-%04d, 2027-02-15"
+      ),
+      4:89, 4:89, 4:89
+    )
+  )
+  atteso <- c(
+    "Ciao // Hi (English below)",
+    "",
+    "-- TL;DR --",
+    "",
+    paste0(
+      "- 89 account nuovi per le tue richieste: consegna subito a ciascuno ",
+      "la sua chiave, il primo accesso va fatto entro il 2027-02-15. // 89 ",
+      "new accounts for your requests: hand each person their key now, the ",
+      "first sign-in is due by 2027-02-15."
+    ),
+    paste0(
+      "- Non inoltrare questa mail: scrivi a ciascuno una mail nuova con il ",
+      "testo pronto, completato con nome e chiave. // Don't forward this ",
+      "e-mail: write each person a new one with the ready text, filled in ",
+      "with their name and key."
+    ),
+    "",
+    "------------",
+    "",
+    paste0(
+      "Ecco le chiavi d'ingresso degli account nati per le tue richieste ",
+      "nel giro del 2026-12-18 alle 17:00."
+    ),
+    "",
+    "Come consegnarle:",
+    "",
+    paste0(
+      "- Se hai un canale diverso dalla posta, usa quello. Altrimenti ",
+      "scrivi a ciascuno una mail nuova e copiaci il testo pronto, solo ",
+      "ci\u00f2 che sta fra le due righe di trattini. Al posto di <<NOME>> ",
+      "metti il nome della persona, al posto di <<CHIAVE>> la sua chiave, ",
+      "dall'elenco in fondo. Il testo porta la chiave senza il nome utente, ",
+      "che la persona ha gi\u00e0 ricevuto nella mail di benvenuto."
+    ),
+    paste0(
+      "- Scrivi all'indirizzo che conosci dalla tua corrispondenza con la ",
+      "persona, non a quello della richiesta. Se i due sono diversi, non ",
+      "consegnare la chiave e rispondi a questa mail senza le chiavi (togli ",
+      "il testo citato): il benvenuto \u00e8 andato all'indirizzo della ",
+      "richiesta."
+    ),
+    paste0(
+      "- Non aggiungere al testo pronto il nome utente, l'indirizzo di ",
+      "REDCap o il progetto."
+    ),
+    paste0(
+      "- Chi usa la chiave per primo si prende l'account. Dopo il ",
+      "2027-02-15 la chiave non vale pi\u00f9: per una nuova rispondi a ",
+      "questa mail, sempre senza le chiavi."
+    ),
+    "",
+    bozza_pronto("it", "<<NOME>>", "<<CHIAVE>>", data),
+    "",
+    "Le chiavi (nome e cognome, nome utente, chiave, primo accesso entro):",
+    "",
+    elenco_it,
+    "",
+    "",
+    "=== ENGLISH START ===",
+    "",
+    ""
+  )
+
+  # test
+  expect_identical(
+    x$subject,
+    paste0(
+      "[REDCap] Chiavi d'ingresso da consegnare: 89 // Sign-in keys to hand ",
+      "over: 89"
+    )
+  )
+  expect_identical(righe[seq_along(atteso)], atteso)
+  # The English half: same shape, the placeholders in English, the list last.
+  en <- righe[(length(atteso) + 1L):length(righe)]
+  expect_identical(
+    en[1:11],
+    c(
+      paste0(
+        "Here are the sign-in keys of the accounts created for your ",
+        "requests in the round of 2026-12-18 at 17:00."
+      ),
+      "",
+      "How to hand them over:",
+      "",
+      paste0(
+        "- If you have a channel other than e-mail, use it. Otherwise ",
+        "write each person a new e-mail and copy the ready text into it, ",
+        "only what's between the two dashed lines. Replace <<NAME>> with ",
+        "the person's first name and <<KEY>> with their key, from the list ",
+        "at the end. The text carries the key without the username, which ",
+        "the person already got in the welcome e-mail."
+      ),
+      paste0(
+        "- Write to the address you know from your own correspondence ",
+        "with the person, not to the one in the request. If the two ",
+        "differ, don't hand over the key and reply to this e-mail without ",
+        "the keys (delete the quoted text): the welcome went to the ",
+        "address in the request."
+      ),
+      paste0(
+        "- Don't add the username, the REDCap address or the project to ",
+        "the ready text."
+      ),
+      paste0(
+        "- Whoever uses the key first takes the account. After ",
+        "2027-02-15 the key no longer works: for a new one, reply to ",
+        "this e-mail, again without the keys."
+      ),
+      "",
+      bozza_pronto("en", "<<NAME>>", "<<KEY>>", data)[1:2]
+    )
+  )
+  fine_en <- which(en == "----- END OF THE TEXT TO COPY -----")
+  expect_identical(
+    en[12:fine_en],
+    bozza_pronto("en", "<<NAME>>", "<<KEY>>", data)[-(1:2)]
+  )
+  expect_identical(
+    en[(fine_en + 1L):length(en)],
+    c(
+      "",
+      "The keys (first and last name, username, key, first sign-in by):",
+      "",
+      elenco_it,
+      "",
+      "",
+      "=== ENGLISH END ===",
+      "",
+      "",
+      "Ciao, cheers,",
+      "REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic message"
+    )
+  )
+  # Exactly one text to copy per language, and the list in both.
+  expect_identical(sum(righe == "----- INIZIO DEL TESTO DA COPIARE -----"), 1L)
+  expect_identical(sum(righe == "----- START OF THE TEXT TO COPY -----"), 1L)
+  expect_identical(sum(startsWith(righe, "- ") &
+                         grepl("CHIAVE-DI-PROVA", righe)), 178L)
+  # Four people already switch to the placeholder form.
+  expect_identical(
+    sum(strsplit(quattro$body, "\n", fixed = TRUE)[[1L]] ==
+          "----- INIZIO DEL TESTO DA COPIARE -----"),
+    1L
+  )
+  expect_match(quattro$body, "<<NOME>>", fixed = TRUE)
+  expect_match(quattro$body, "<<CHIAVE>>", fixed = TRUE)
+})
+
+
+test_that("keys message: the list is sorted by last name, then first name", {
+  # eval
+  chiavi <- data.frame(
+    first_name = c("Zoe", "anna", "Bruno", "Carlo"),
+    last_name = c("Rossi", "rossi", "Rossi", "Abati"),
+    upn = c("z@ubep.example", "a@ubep.example", "b@ubep.example",
+            "c@ubep.example"),
+    credential = c("K1", "K2", "K3", "K4"),
+    deadline = "2027-02-15",
+    stringsAsFactors = FALSE
+  )
+
+  # test
+  righe <- strsplit(mail_keys_message(chiavi)$body, "\n", fixed = TRUE)[[1L]]
+  elenco <- righe[grepl("^- [A-Za-z]+ [A-Za-z]+, ", righe)]
+  expect_identical(
+    sub(",.*$", "", elenco[1:4]),
+    c("- Carlo Abati", "- anna rossi", "- Bruno Rossi", "- Zoe Rossi")
+  )
+})
+
+
+test_that("keys message: three people, three compiled texts", {
+  # eval
+  chiavi <- data.frame(
+    first_name = c("Carla", "Anna", "Bruno"),
+    last_name = c("Rossi", "Marini", "Neri"),
+    upn = c("carla.rossi@ubep.example", "anna.marini@ubep.example",
+            "bruno.neri@ubep.example"),
+    credential = c("K-CARLA", "K-ANNA", "K-BRUNO"),
+    deadline = c("2027-02-16", "2027-02-20", "2027-02-18"),
+    stringsAsFactors = FALSE
+  )
+  x <- mail_keys_message(chiavi, at = "2026-12-19 08:00")
+  righe <- strsplit(x$body, "\n", fixed = TRUE)[[1L]]
+
+  # test
+  expect_identical(sum(righe == "----- INIZIO DEL TESTO DA COPIARE -----"), 3L)
+  expect_identical(sum(righe == "----- START OF THE TEXT TO COPY -----"), 3L)
+  expect_false(grepl("<<", x$body, fixed = TRUE))
+  # Ordered by last name, each with the text of its own person and date.
+  i <- grep("^[0-9]\\) ", righe)
+  expect_identical(
+    righe[i[1:3]],
+    c(
+      "1) Anna Marini, nome utente anna.marini@ubep.example",
+      "2) Bruno Neri, nome utente bruno.neri@ubep.example",
+      "3) Carla Rossi, nome utente carla.rossi@ubep.example"
+    )
+  )
+  expect_identical(
+    righe[i[1:3] + 2L],
+    c(
+      "----- INIZIO DEL TESTO DA COPIARE -----",
+      "----- INIZIO DEL TESTO DA COPIARE -----",
+      "----- INIZIO DEL TESTO DA COPIARE -----"
+    )
+  )
+  expect_identical(
+    righe[i[1:3] + 3L], c("Ciao Anna,", "Ciao Bruno,", "Ciao Carla,")
+  )
+  expect_identical(righe[i[1:3] + 4L], rep("", 3L))
+  expect_identical(righe[i[1:3] + 7L], c("K-ANNA", "K-BRUNO", "K-CARLA"))
+  expect_identical(
+    sub(
+      "^(Fai il primo accesso entro il [0-9-]+):.*$", "\\1",
+      righe[i[1:3] + 9L]
+    ),
+    paste(
+      "Fai il primo accesso entro il",
+      c("2027-02-20", "2027-02-18", "2027-02-16")
+    )
+  )
+  # The nearest date speaks for the round in the sentences of the referent.
+  expect_match(
+    x$body, "il primo accesso va fatto entro il 2027-02-16.", fixed = TRUE
+  )
+  expect_match(
+    x$body, "Dopo il 2027-02-16 la chiave non vale pi\u00f9", fixed = TRUE
+  )
+})
+
+
+test_that("keys message: one person, singular forms", {
+  # eval
+  uno <- chiavi_di_prova()[2L, ]
+  x <- mail_keys_message(uno, at = "2026-12-19 08:00")
+  righe <- strsplit(x$body, "\n", fixed = TRUE)[[1L]]
+
+  # test
+  expect_identical(
+    x$subject,
+    paste0(
+      "[REDCap] Chiave d'ingresso da consegnare: 1 // Sign-in key to hand ",
+      "over: 1"
+    )
+  )
+  expect_identical(
+    righe[5:6],
+    c(
+      paste0(
+        "- 1 account nuovo per le tue richieste: consegna subito alla ",
+        "persona la sua chiave, il primo accesso va fatto entro il ",
+        "2027-02-16. // 1 new account for your requests: hand the person ",
+        "their key now, the first sign-in is due by 2027-02-16."
+      ),
+      paste0(
+        "- Non inoltrare questa mail: scrivi alla persona una mail nuova ",
+        "con il testo pronto. // Don't forward this e-mail: write the ",
+        "person a new one with the ready text."
+      )
+    )
+  )
+  expect_true("Come consegnarla:" %in% righe)
+  expect_true("How to hand it over:" %in% righe)
+  expect_match(x$body, "senza la chiave (togli il testo citato)", fixed = TRUE)
+  expect_match(x$body, "without the key (delete the quoted text)", fixed = TRUE)
+  expect_match(x$body, "sempre senza la chiave.", fixed = TRUE)
+  expect_match(x$body, "again without the key.", fixed = TRUE)
+  expect_false(grepl("le chiavi|the keys|ciascuno|each person", x$body))
+  expect_identical(sum(righe == "----- INIZIO DEL TESTO DA COPIARE -----"), 1L)
+  expect_false(grepl("<<", x$body, fixed = TRUE))
+})
+
+
+test_that("keys message: no date, no NA and no dangling clause", {
+  # eval
+  senza <- chiavi_di_prova(deadline = c("", ""))
+  x <- mail_keys_message(senza, at = "2026-12-19 08:00")
+  senza_89 <- chiavi_89()
+  senza_89$deadline <- ""
+  y <- mail_keys_message(senza_89)
+  z <- mail_keys_message(senza[1L, ])
+  w <- mail_keys_message(senza)
+  righe <- strsplit(x$body, "\n", fixed = TRUE)[[1L]]
+
+  # test
+  for (corpo in c(x$body, y$body, z$body, w$body)) {
+    expect_false(grepl("\\bNA\\b", corpo))
+    for (monca in c(
+      "entro il ,", "entro il .", "entro il:", "Dopo il  ", "Dopo il ",
+      "by ,", "by .", "by:", "After  ", "primo accesso entro",
+      "first sign-in by", "primo accesso va fatto", "first sign-in is due"
+    )) {
+      expect_false(grepl(monca, corpo, fixed = TRUE), info = monca)
+    }
+    expect_false(grepl("[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]", corpo))
+  }
+  # The list loses the column, and so does its header.
+  expect_true(
+    "Le chiavi (nome e cognome, nome utente, chiave):" %in%
+      strsplit(y$body, "\n", fixed = TRUE)[[1L]]
+  )
+  expect_true(
+    "The keys (first and last name, username, key):" %in%
+      strsplit(y$body, "\n", fixed = TRUE)[[1L]]
+  )
+  expect_true(
+    paste0(
+      "- Alessandro Bassi, alessandro.bassi@ubep.example, ",
+      "CHIAVE-DI-PROVA-0001"
+    ) %in% strsplit(y$body, "\n", fixed = TRUE)[[1L]]
+  )
+  # The ready text takes the branch with no date.
+  expect_true(
+    paste0(
+      "Il nome utente e l'indirizzo di REDCap sono nella mail \"[REDCap] Il ",
+      "tuo account UBEP\" (se non la trovi, nemmeno nella posta ",
+      "indesiderata, scrivimi)."
+    ) %in% righe
+  )
+  # And no round time: no "nel giro del" either.
+  expect_false(grepl("nel giro del|in the round of", w$body))
+  expect_match(
+    w$body,
+    "Ecco le chiavi d'ingresso degli account nati per le tue richieste.",
+    fixed = TRUE
+  )
+})
+
+
+test_that("keys message carries no server, project, role or request", {
+  # eval
+  chiavi <- chiavi_di_prova()
+  chiavi$server <- "edc11"
+  chiavi$project_id <- "4321"
+  chiavi$role_name <- "Data entry"
+  chiavi$record_id <- "9876"
+  chiavi$contact_email <- "contatto@ubep.example"
+  x <- mail_keys_message(chiavi, at = "2026-12-19 08:00")
+  grande <- chiavi_89()
+  grande$server <- "edc11"
+  grande$project_id <- "4321"
+  grande$role_name <- "Data entry"
+  grande$record_id <- "9876"
+  y <- mail_keys_message(grande, at = "2026-12-19 08:00")
+
+  # test
+  for (corpo in c(x$body, y$body, x$subject, y$subject)) {
+    for (contesto in c(
+      "edc11", "4321", "Data entry", "9876", "contatto@ubep.example",
+      "https://", "http://"
+    )) {
+      expect_false(grepl(contesto, corpo, fixed = TRUE), info = contesto)
+    }
+  }
+  expect_identical(names(x), c("subject", "body"))
+})
+
+
+test_that("keys message: only a data frame with the five columns", {
+  # test
+  expect_error(mail_keys_message(list(first_name = "Anna")))
+  expect_error(mail_keys_message(chiavi_di_prova()[0L, ]))
+  expect_error(mail_keys_message(chiavi_di_prova()[, -4L]))
+  expect_error(mail_keys_message(chiavi_di_prova(deadline = c(1, 2))))
+})
+
+
+test_that("round moment: Italian date and hour, or nothing", {
+  # test
+  expect_identical(
+    mail_round_moment("2026-12-19 08:00"),
+    c(date = "2026-12-19", time = "09:00")
+  )
+  expect_identical(
+    mail_round_moment("2026-07-19 08:00"),
+    c(date = "2026-07-19", time = "10:00")
+  )
+  for (nota in list(NULL, NA_character_, "not a time", c("a", "b"), 1)) {
+    expect_null(mail_round_moment(nota))
+  }
+})
+
+
+test_that("keys message: a person with no date gets no trailing field", {
+  # eval
+  chiavi <- chiavi_89()
+  chiavi$deadline[chiavi$last_name == "Bassi"] <- ""
+
+  # test
+  righe <- strsplit(mail_keys_message(chiavi)$body, "\n", fixed = TRUE)[[1L]]
+  expect_true(
+    paste0(
+      "- Alessandro Bassi, alessandro.bassi@ubep.example, ",
+      "CHIAVE-DI-PROVA-0001"
+    ) %in% righe
+  )
+  expect_true(
+    paste0(
+      "- Chiara Benetti, chiara.benetti@ubep.example, CHIAVE-DI-PROVA-0002, ",
+      "2027-02-15"
+    ) %in% righe
+  )
+})
