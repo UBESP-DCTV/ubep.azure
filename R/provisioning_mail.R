@@ -1830,11 +1830,9 @@ mail_round <- function(changed,
     riga <- riga_di(nato[["record_id"]])
     if (is.null(riga)) {
       # Neither the welcome nor the key has a row to be composed from, so
-      # both are lost, and counted the way each is counted when its own send
-      # fails.
-      errori <- c(errori, "POSTA_BENVENUTO_PERSO", "POSTA_CREDENZIALE_PERSA")
+      # both are lost: the welcome is counted here, the key with the others.
+      errori <- c(errori, "POSTA_BENVENUTO_PERSO")
       conto[["benvenuti_persi"]] <- conto[["benvenuti_persi"]] + 1L
-      conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + 1L
       next
     }
     if (!stringa_piena(nato[["upn"]])) {
@@ -1863,13 +1861,16 @@ mail_round <- function(changed,
   # To the owner, and not to the `requested_by` the row carries: an import
   # writes that one as it likes. With no owner the key has nowhere to go and
   # is lost and counted: not even IT receives it. So is a birth with no key
-  # to send, whoever its owner is.
+  # to send, whoever its owner is, and one whose row the register does not
+  # hold. Every lost key is counted once, below, whatever lost it: the
+  # births that never reach a keys mail, and the keys of a mail that did not
+  # leave.
+  perse <- 0L
   for (nato in born) {
     riga <- riga_di(nato[["record_id"]])
-    if (!is.null(riga) &&
-          (!nzchar(chiave_di(mail_referent(riga))) || !nascita_valida(nato))) {
-      conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + 1L
-      errori <- c(errori, "POSTA_CREDENZIALE_PERSA")
+    if (is.null(riga) || !nzchar(chiave_di(mail_referent(riga))) ||
+          !nascita_valida(nato)) {
+      perse <- perse + 1L
     }
   }
   for (k in names(chiavi)) {
@@ -1881,12 +1882,13 @@ mail_round <- function(changed,
     if (isTRUE(segreto[["ok"]])) {
       conto[["credenziali_recapitate"]] <- conto[["credenziali_recapitate"]] + n
     } else {
-      conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + n
-      # The code carries no value with it: this string reaches the telemetry
-      # record, which is shipped to a workspace and kept.
-      errori <- c(errori, rep("POSTA_CREDENZIALE_PERSA", n))
+      perse <- perse + n
     }
   }
+  conto[["credenziali_perse"]] <- conto[["credenziali_perse"]] + perse
+  # The code carries no value with it: this string reaches the telemetry
+  # record, which is shipped to a workspace and kept.
+  errori <- c(errori, rep("POSTA_CREDENZIALE_PERSA", perse))
 
   # --- the accesses to the person ---
   # After the welcomes, so a person created and granted in one round reads
