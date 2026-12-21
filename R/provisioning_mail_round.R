@@ -1409,3 +1409,200 @@ mail_round_account_changed <- function(row, nomi) {
 
   NULL
 }
+
+
+#' The mail of a round, for one owner or for the rows with none
+#'
+#' Assembles the entries of `mail_round_line()` in one mail: what needs the
+#' referent's action first, then what is in progress, then what is done, each
+#' group a section with a title and the number of its entries. Within a group
+#' the entries are sorted by server, project (as a number, so 57 comes before
+#' 812), last name and first name, whatever the case. The entries of the first
+#' group span several lines and are separated by a blank line; the others are
+#' one line each and are not.
+#'
+#' The subject follows the highest group present: action needed, then in
+#' progress, then done. The TL;DR says how many requests the round brought
+#' and how many ask for an action, and with `keys` says that the keys of the
+#' new accounts come in a separate mail. The mail to IT for the rows with no
+#' owner opens its TL;DR with that fact, has `Senza proprietario,` in its
+#' subject, and carries neither the keys line nor the line for questions.
+#'
+#' @param lines A list of results of `mail_round_line()`: the requests of one
+#'   owner, or the ones with no owner.
+#' @param at The time of the round, UTC, `"%Y-%m-%d %H:%M"`. The mail reads it
+#'   in Italian time; `NULL`, `NA` or unparseable leaves the round clause out.
+#' @param owner `FALSE` for the mail to IT of the rows with no owner.
+#' @param keys How many keys reach this owner in the mail of the keys.
+#'
+#' @return A list with `subject` and `body`.
+#'
+#' @keywords internal
+mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
+  stopifnot(
+    is.list(lines), length(lines) > 0L,
+    is.logical(owner), length(owner) == 1L, !is.na(owner),
+    length(keys) == 1L, !is.na(keys), keys >= 0L
+  )
+  keys <- as.integer(keys)
+  gruppo <- vapply(lines, function(x) x[["group"]], character(1L))
+  n <- length(lines)
+  a <- sum(gruppo == "intervento")
+  p <- sum(gruppo == "in_corso")
+  d <- sum(gruppo == "fatto")
+
+  # "k request(s)" in both languages: the singular for 1.
+  richieste <- function(k) {
+    c(it = paste(k, if (k == 1L) "richiesta" else "richieste"),
+      en = paste(k, if (k == 1L) "request" else "requests"))
+  }
+
+  # --- subject ---
+  testa <- if (a > 0L) {
+    c(it = paste0("Serve un tuo intervento: ", a, " ",
+                  if (a == 1L) "richiesta" else "richieste", " su ", n),
+      en = paste0("Action needed: ", a, " ",
+                  if (a == 1L) "request" else "requests", " of ", n))
+  } else if (p > 0L) {
+    c(it = paste0("In corso: ", richieste(n)[["it"]]),
+      en = paste0("In progress: ", richieste(n)[["en"]]))
+  } else {
+    c(it = paste0("Fatto: ", richieste(n)[["it"]]),
+      en = paste0("Done: ", richieste(n)[["en"]]))
+  }
+  if (!owner) {
+    # Lower case after the comma, so IT tells this mail from the copies of
+    # the owners' mails it also receives.
+    minuscola <- function(x) {
+      paste0(tolower(substr(x, 1L, 1L)), substring(x, 2L))
+    }
+    testa <- c(
+      it = paste0("Senza proprietario, ", minuscola(testa[["it"]])),
+      en = paste0("No owner, ", minuscola(testa[["en"]]))
+    )
+  }
+  subject <- paste0("[REDCap] ", testa[["it"]], " // ", testa[["en"]])
+
+  # --- TL;DR ---
+  ora <- if (is.character(at) && length(at) == 1L && !is.na(at)) {
+    mail_local_time(at)
+  } else {
+    NA_character_
+  }
+  giro <- if (is.na(ora)) {
+    c(it = "", en = "")
+  } else {
+    c(it = paste0("Giro del ", substr(ora, 1L, 10L), " alle ",
+                  substr(ora, 12L, 16L), " (ora italiana): "),
+      en = paste0("Round of ", substr(ora, 1L, 10L), " at ",
+                  substr(ora, 12L, 16L), " (Italian time): "))
+  }
+  esito <- if (a > 0L) {
+    c(it = paste0(richieste(n)[["it"]], ", ", a, " ",
+                  if (a == 1L) "chiede" else "chiedono",
+                  " un tuo intervento."),
+      en = paste0(richieste(n)[["en"]], ", ", a, " ",
+                  if (a == 1L) "needs" else "need", " your action."))
+  } else if (p == 0L) {
+    c(it = paste0(richieste(n)[["it"]], ", ",
+                  if (n == 1L) "fatta" else "tutte fatte",
+                  ". Non serve fare niente."),
+      en = paste0(richieste(n)[["en"]], ", ",
+                  if (n == 1L) "done" else "all done", ". Nothing to do."))
+  } else if (d == 0L) {
+    c(it = paste0(richieste(n)[["it"]], ", in corso."),
+      en = paste0(richieste(n)[["en"]], ", in progress."))
+  } else {
+    c(it = paste0(n, " richieste, ", p, " in corso e ", d, " ",
+                  if (d == 1L) "fatta" else "fatte",
+                  ". Non serve fare niente."),
+      en = paste0(n, " requests, ", p, " in progress and ", d,
+                  " done. Nothing to do."))
+  }
+  tldr <- list(c(it = paste0(giro[["it"]], esito[["it"]]),
+                 en = paste0(giro[["en"]], esito[["en"]])))
+  if (!owner) {
+    tldr <- c(
+      list(c(
+        it = paste0(
+          "Il canale non ha stabilito il proprietario di ",
+          if (n == 1L) "questa richiesta" else "queste richieste",
+          ": questa mail va solo a IT."
+        ),
+        en = paste0(
+          "The channel couldn't establish who owns ",
+          if (n == 1L) "this request" else "these requests",
+          ": this e-mail goes to IT only."
+        )
+      )),
+      tldr
+    )
+  } else if (keys > 0L) {
+    tldr <- c(tldr, list(c(
+      it = paste0(
+        keys, if (keys == 1L) " account creato" else " account creati",
+        ": l'accesso arriva al prossimo giro, ",
+        if (keys == 1L) "la chiave" else "le chiavi", " in una mail a parte."
+      ),
+      en = paste0(
+        keys, if (keys == 1L) " account" else " accounts",
+        " created: access follows in the next round, the ",
+        if (keys == 1L) "key" else "keys", " in a separate e-mail."
+      )
+    )))
+  }
+
+  # --- sections ---
+  titoli <- list(
+    intervento = c(it = "SERVE UN TUO INTERVENTO", en = "ACTION NEEDED"),
+    in_corso = c(it = "IN CORSO", en = "IN PROGRESS"),
+    fatto = c(it = "FATTO", en = "DONE")
+  )
+  sotto <- c(
+    it = "Non serve fare niente: il canale va avanti da solo.",
+    en = "Nothing to do: the channel carries on by itself."
+  )
+  sezione <- function(g, lingua) {
+    voci <- lines[gruppo == g]
+    if (length(voci) == 0L) {
+      return(NULL)
+    }
+    chiave <- function(f) {
+      vapply(voci, function(x) as.character(x[["order"]][[f]]), character(1L))
+    }
+    ordine <- order(
+      tolower(chiave("server")),
+      suppressWarnings(as.integer(chiave("project_id"))),
+      tolower(chiave("last_name")), tolower(chiave("first_name")),
+      method = "radix"
+    )
+    # Entries of several lines need a blank line between them.
+    voci <- vapply(
+      voci[ordine], function(x) paste(x[[lingua]], collapse = "\n"),
+      character(1L)
+    )
+    paste(
+      c(paste0(titoli[[g]][[lingua]], " (", length(voci), ")"),
+        if (g == "in_corso") sotto[[lingua]], "",
+        paste(voci, collapse = if (g == "intervento") "\n\n" else "\n")),
+      collapse = "\n"
+    )
+  }
+  corpo <- function(lingua) {
+    paste(
+      Filter(Negate(is.null), lapply(names(titoli), sezione, lingua = lingua)),
+      collapse = "\n\n"
+    )
+  }
+
+  list(
+    subject = subject,
+    body = mail_frame(
+      corpo("it"), corpo("en"), tldr = tldr,
+      reply = if (owner) c(
+        it = "Per domande rispondi a questa mail: arriva a IT.",
+        en = "For questions, reply to this e-mail: it reaches IT."
+      )
+    )
+  )
+}

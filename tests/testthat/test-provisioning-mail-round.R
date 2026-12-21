@@ -1895,3 +1895,610 @@ test_that("round line: no text says the person's gender", {
     )))
   }
 })
+
+
+# The mail of a round: the entries of an owner assembled in the drafts' form.
+# The lines come from `mail_round_line()` on the drafts' rows, never typed by
+# hand, so the mail is compared with the draft text as it stands.
+linee_giro <- function(...) {
+  lapply(c(...), riga_del_caso)
+}
+
+# One line per group, on the row of draft 1, as many times as asked.
+linee_gruppo <- function(gruppo, n) {
+  riga <- switch(gruppo,
+    intervento = riga_giro(
+      outcome = "transport_error",
+      outcome_detail = "TRASPORTO_ACCOUNT_DISATTIVATO"
+    ),
+    in_corso = riga_giro(
+      outcome = "transport_error",
+      outcome_detail = "TRASPORTO_NON_RAGGIUNGIBILE"
+    ),
+    fatto = riga_giro()
+  )
+  rep(list(mail_round_line(riga)), n)
+}
+
+# The TL;DR lines of a body: those between the heading and the rule.
+righe_tldr <- function(body) {
+  righe <- strsplit(body, "\n", fixed = TRUE)[[1L]]
+  righe[seq.int(5L, which(righe == "------------") - 2L)]
+}
+
+mail_testo <- function(...) paste(c(...), collapse = "\n")
+
+test_that("round message: one request done is the first draft", {
+  # eval
+  x <- mail_round_message(
+    list(riga_del_caso("concesso_esistente")), at = "2026-12-19 08:00"
+  )
+
+  # test
+  expect_identical(
+    x$subject, "[REDCap] Fatto: 1 richiesta // Done: 1 request"
+  )
+  expect_identical(
+    x$body,
+    mail_testo(
+      "Ciao // Hi (English below)",
+      "",
+      "-- TL;DR --",
+      "",
+      paste0(
+        "- Giro del 2026-12-19 alle 09:00 (ora italiana): 1 richiesta, ",
+        "fatta. Non serve fare niente. // Round of 2026-12-19 at 09:00 ",
+        "(Italian time): 1 request, done. Nothing to do."
+      ),
+      "",
+      "------------",
+      "",
+      "FATTO (1)",
+      "",
+      paste0(
+        "- Richiesta 16: Sara Bianchi, edc11 progetto 43, Data entry: ",
+        "accesso concesso. L'account c'era gi\u00e0, quindi nessuna chiave."
+      ),
+      "",
+      "",
+      "=== ENGLISH START ===",
+      "",
+      "",
+      "DONE (1)",
+      "",
+      paste0(
+        "- Request 16: Sara Bianchi, edc11 project 43, Data entry: access ",
+        "granted. The account already existed, so no key."
+      ),
+      "",
+      "",
+      "=== ENGLISH END ===",
+      "",
+      "",
+      paste0(
+        "Per domande rispondi a questa mail: arriva a IT. // For questions, ",
+        "reply to this e-mail: it reaches IT."
+      ),
+      "",
+      "Ciao, cheers,",
+      paste0(
+        "REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic ",
+        "message"
+      )
+    )
+  )
+})
+
+
+test_that("round message: the edge cases are the fourth draft", {
+  # eval: the five rows in scattered order
+  x <- mail_round_message(
+    linee_giro(
+      "tolto", "relay", "trasporto", "disattivato", "trattenuta"
+    )[c(5L, 1L, 4L, 3L, 2L)],
+    at = "2026-12-19 12:00"
+  )
+
+  # test
+  expect_identical(
+    x$subject,
+    paste0(
+      "[REDCap] Serve un tuo intervento: 3 richieste su 5 // Action ",
+      "needed: 3 requests of 5"
+    )
+  )
+  expect_identical(
+    x$body,
+    mail_testo(
+      "Ciao // Hi (English below)",
+      "",
+      "-- TL;DR --",
+      "",
+      paste0(
+        "- Giro del 2026-12-19 alle 13:00 (ora italiana): 5 richieste, 3 ",
+        "chiedono un tuo intervento. // Round of 2026-12-19 at 13:00 ",
+        "(Italian time): 5 requests, 3 need your action."
+      ),
+      "",
+      "------------",
+      "",
+      "SERVE UN TUO INTERVENTO (3)",
+      "",
+      paste0(
+        "- Richiesta 214: Paola Neri, edc11 progetto 43, Data entry: ferma, ",
+        "perch\u00e9 sandro.galli@ubep.example ha modificato la richiesta e ",
+        "la modifica aspetta la tua approvazione."
+      ),
+      paste0(
+        "  Se la modifica \u00e8 giusta, incolla questo sigillo nel campo ",
+        "Approve this change:"
+      ),
+      "",
+      "      a1b2c3d4e5f6",
+      "",
+      paste0(
+        "  Se non \u00e8 giusta, riporta i campi ai valori di prima. ",
+        "Approvata, la richiesta passa a chi l'ha modificata, salvo che la ",
+        "modifica sia solo una revoca."
+      ),
+      "",
+      # The draft says "perch\u00e9 non \u00e8 mai entrata"; the line of the
+      # row says "la persona" (no gender), so the mail does.
+      paste0(
+        "- Richiesta 241: Elena Conti, edc11 progetto 57, Data entry: ",
+        "ferma, perch\u00e9 il suo account \u00e8 disattivato (di solito ",
+        "perch\u00e9 la persona non \u00e8 mai entrata)."
+      ),
+      paste0(
+        "  Se l'accesso serve ancora, rispondi a questa mail indicando la ",
+        "richiesta 241: IT riattiva l'account e ti manda una chiave nuova."
+      ),
+      "",
+      paste0(
+        "- Richiesta 230: Franco Moretti, edc11 progetto 57, Data manager: ",
+        "accesso concesso, ma il suo account non ha una casella di posta, e ",
+        "la mail di accesso non pu\u00f2 partire."
+      ),
+      paste0(
+        "  Avvisa tu la persona: REDCap si apre da ",
+        "https://edc11.ubep.example/, ultimo giorno di accesso 2027-06-30."
+      ),
+      "",
+      "IN CORSO (1)",
+      "Non serve fare niente: il canale va avanti da solo.",
+      "",
+      paste0(
+        "- Richiesta 225: Davide Ricci, edc11 progetto 43, Data entry: ",
+        "problema tecnico, il canale riprova da solo al prossimo giro. Se ",
+        "fra un giorno \u00e8 ancora ferma, scrivi a IT."
+      ),
+      "",
+      "FATTO (1)",
+      "",
+      paste0(
+        "- Richiesta 198: Roberto Gallo, edc11 progetto 43, Data entry: ",
+        "accesso tolto."
+      ),
+      "",
+      "",
+      "=== ENGLISH START ===",
+      "",
+      "",
+      "ACTION NEEDED (3)",
+      "",
+      paste0(
+        "- Request 214: Paola Neri, edc11 project 43, Data entry: stopped, ",
+        "because sandro.galli@ubep.example changed the request and the ",
+        "change is waiting for your approval."
+      ),
+      paste0(
+        "  If the change is right, paste this seal into the Approve this ",
+        "change field:"
+      ),
+      "",
+      "      a1b2c3d4e5f6",
+      "",
+      paste0(
+        "  If it's wrong, set the fields back to what they were. Once ",
+        "approved, the request passes to whoever made the change, unless ",
+        "the change is only a revocation."
+      ),
+      "",
+      paste0(
+        "- Request 241: Elena Conti, edc11 project 57, Data entry: stopped, ",
+        "because the account is deactivated (usually because the person ",
+        "never signed in)."
+      ),
+      paste0(
+        "  If the access is still needed, reply to this e-mail and mention ",
+        "request 241: IT reactivates the account and sends you a new key."
+      ),
+      "",
+      paste0(
+        "- Request 230: Franco Moretti, edc11 project 57, Data manager: ",
+        "access granted, but the account has no mailbox, so the access ",
+        "e-mail can't be sent."
+      ),
+      paste0(
+        "  Please tell the person yourself: REDCap opens at ",
+        "https://edc11.ubep.example/, last day of access 2027-06-30."
+      ),
+      "",
+      "IN PROGRESS (1)",
+      "Nothing to do: the channel carries on by itself.",
+      "",
+      paste0(
+        "- Request 225: Davide Ricci, edc11 project 43, Data entry: ",
+        "technical problem, the channel tries again by itself in the next ",
+        "round. If it's still stopped in a day, write to IT."
+      ),
+      "",
+      "DONE (1)",
+      "",
+      paste0(
+        "- Request 198: Roberto Gallo, edc11 project 43, Data entry: ",
+        "access removed."
+      ),
+      "",
+      "",
+      "=== ENGLISH END ===",
+      "",
+      "",
+      paste0(
+        "Per domande rispondi a questa mail: arriva a IT. // For questions, ",
+        "reply to this e-mail: it reaches IT."
+      ),
+      "",
+      "Ciao, cheers,",
+      paste0(
+        "REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic ",
+        "message"
+      )
+    )
+  )
+})
+
+
+test_that("round message: no owner is the fifth draft", {
+  # eval
+  seconda <- mail_round_line(riga_giro(
+    record_id = "306", first_name = "Matteo", last_name = "Greco",
+    project_id = "61", owner = "", outcome = "transport_error",
+    outcome_detail = "TRASPORTO_AUTORE_NON_LEGGIBILE", outcome_before = ""
+  ))
+  x <- mail_round_message(
+    list(seconda, riga_del_caso("senza_autore")),
+    at = "2026-12-19 12:00", owner = FALSE
+  )
+
+  # test
+  expect_identical(
+    x$subject,
+    paste0(
+      "[REDCap] Senza proprietario, in corso: 2 richieste // No owner, ",
+      "in progress: 2 requests"
+    )
+  )
+  expect_identical(
+    x$body,
+    mail_testo(
+      "Ciao // Hi (English below)",
+      "",
+      "-- TL;DR --",
+      "",
+      paste0(
+        "- Il canale non ha stabilito il proprietario di queste ",
+        "richieste: questa mail va solo a IT. // The channel couldn't ",
+        "establish who owns these requests: this e-mail goes to IT only."
+      ),
+      paste0(
+        "- Giro del 2026-12-19 alle 13:00 (ora italiana): 2 richieste, in ",
+        "corso. // Round of 2026-12-19 at 13:00 (Italian time): 2 requests, ",
+        "in progress."
+      ),
+      "",
+      "------------",
+      "",
+      "IN CORSO (2)",
+      "Non serve fare niente: il canale va avanti da solo.",
+      "",
+      paste0(
+        "- Richiesta 305: Lucia Ferraro, edc11 progetto 61, Data entry: il ",
+        "registro degli eventi non dice chi \u00e8 il proprietario. Il ",
+        "canale non ha fatto niente e riprova al prossimo giro."
+      ),
+      paste0(
+        "- Richiesta 306: Matteo Greco, edc11 progetto 61, Data entry: il ",
+        "registro degli eventi non dice chi \u00e8 il proprietario. Il ",
+        "canale non ha fatto niente e riprova al prossimo giro."
+      ),
+      "",
+      "",
+      "=== ENGLISH START ===",
+      "",
+      "",
+      "IN PROGRESS (2)",
+      "Nothing to do: the channel carries on by itself.",
+      "",
+      paste0(
+        "- Request 305: Lucia Ferraro, edc11 project 61, Data entry: the ",
+        "event log doesn't say who owns the request. The channel did ",
+        "nothing and tries again in the next round."
+      ),
+      paste0(
+        "- Request 306: Matteo Greco, edc11 project 61, Data entry: the ",
+        "event log doesn't say who owns the request. The channel did ",
+        "nothing and tries again in the next round."
+      ),
+      "",
+      "",
+      "=== ENGLISH END ===",
+      "",
+      "",
+      "Ciao, cheers,",
+      paste0(
+        "REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic ",
+        "message"
+      )
+    )
+  )
+})
+
+
+test_that("round message: subject and TL;DR forms", {
+  at <- "2026-12-19 12:00"
+  giro <- "Giro del 2026-12-19 alle 13:00 (ora italiana): "
+  round <- "Round of 2026-12-19 at 13:00 (Italian time): "
+  forma <- function(a, p, d, ...) {
+    x <- mail_round_message(
+      c(
+        linee_gruppo("intervento", a), linee_gruppo("in_corso", p),
+        linee_gruppo("fatto", d)
+      ),
+      at = at, ...
+    )
+    list(subject = x$subject, tldr = righe_tldr(x$body))
+  }
+
+  # action needed, plural and singular
+  x <- forma(2L, 1L, 1L)
+  expect_identical(
+    x$subject,
+    "[REDCap] Serve un tuo intervento: 2 richieste su 4 // Action needed: 2 requests of 4" # nolint: line_length_linter.
+  )
+  expect_identical(
+    x$tldr,
+    paste0(
+      "- ", giro, "4 richieste, 2 chiedono un tuo intervento. // ", round,
+      "4 requests, 2 need your action."
+    )
+  )
+  x <- forma(1L, 0L, 2L)
+  expect_identical(
+    x$subject,
+    "[REDCap] Serve un tuo intervento: 1 richiesta su 3 // Action needed: 1 request of 3" # nolint: line_length_linter.
+  )
+  expect_identical(
+    x$tldr,
+    paste0(
+      "- ", giro, "3 richieste, 1 chiede un tuo intervento. // ", round,
+      "3 requests, 1 needs your action."
+    )
+  )
+  x <- forma(1L, 0L, 0L)
+  expect_identical(
+    x$subject,
+    "[REDCap] Serve un tuo intervento: 1 richiesta su 1 // Action needed: 1 request of 1" # nolint: line_length_linter.
+  )
+  expect_identical(
+    x$tldr,
+    paste0(
+      "- ", giro, "1 richiesta, 1 chiede un tuo intervento. // ", round,
+      "1 request, 1 needs your action."
+    )
+  )
+
+  # all in progress
+  x <- forma(0L, 2L, 0L)
+  expect_identical(
+    x$subject, "[REDCap] In corso: 2 richieste // In progress: 2 requests"
+  )
+  expect_identical(
+    x$tldr,
+    paste0(
+      "- ", giro, "2 richieste, in corso. // ", round,
+      "2 requests, in progress."
+    )
+  )
+  x <- forma(0L, 1L, 0L)
+  expect_identical(
+    x$subject, "[REDCap] In corso: 1 richiesta // In progress: 1 request"
+  )
+  expect_identical(
+    x$tldr,
+    paste0(
+      "- ", giro, "1 richiesta, in corso. // ", round,
+      "1 request, in progress."
+    )
+  )
+
+  # in progress and done, nothing to do
+  x <- forma(0L, 2L, 3L)
+  expect_identical(
+    x$subject, "[REDCap] In corso: 5 richieste // In progress: 5 requests"
+  )
+  expect_identical(
+    x$tldr,
+    paste0(
+      "- ", giro, "5 richieste, 2 in corso e 3 fatte. Non serve fare ",
+      "niente. // ", round, "5 requests, 2 in progress and 3 done. Nothing ",
+      "to do."
+    )
+  )
+  x <- forma(0L, 1L, 1L)
+  expect_identical(
+    x$tldr,
+    paste0(
+      "- ", giro, "2 richieste, 1 in corso e 1 fatta. Non serve fare ",
+      "niente. // ", round, "2 requests, 1 in progress and 1 done. Nothing ",
+      "to do."
+    )
+  )
+
+  # all done
+  x <- forma(0L, 0L, 3L)
+  expect_identical(
+    x$subject, "[REDCap] Fatto: 3 richieste // Done: 3 requests"
+  )
+  expect_identical(
+    x$tldr,
+    paste0(
+      "- ", giro, "3 richieste, tutte fatte. Non serve fare niente. // ",
+      round, "3 requests, all done. Nothing to do."
+    )
+  )
+  x <- forma(0L, 0L, 1L)
+  expect_identical(
+    x$subject, "[REDCap] Fatto: 1 richiesta // Done: 1 request"
+  )
+  expect_identical(
+    x$tldr,
+    paste0(
+      "- ", giro, "1 richiesta, fatta. Non serve fare niente. // ", round,
+      "1 request, done. Nothing to do."
+    )
+  )
+
+  # the keys line: none with 0, singular with 1, plural with 89
+  expect_length(forma(0L, 0L, 1L, keys = 0L)$tldr, 1L)
+  expect_identical(
+    forma(0L, 0L, 1L, keys = 1L)$tldr[[2L]],
+    paste0(
+      "- 1 account creato: l'accesso arriva al prossimo giro, la chiave in ",
+      "una mail a parte. // 1 account created: access follows in the next ",
+      "round, the key in a separate e-mail."
+    )
+  )
+  expect_identical(
+    forma(0L, 0L, 1L, keys = 89L)$tldr[[2L]],
+    paste0(
+      "- 89 account creati: l'accesso arriva al prossimo giro, le chiavi ",
+      "in una mail a parte. // 89 accounts created: access follows in the ",
+      "next round, the keys in a separate e-mail."
+    )
+  )
+})
+
+
+test_that("round message: the forms of the mail to IT with no owner", {
+  at <- "2026-12-19 12:00"
+  uno <- mail_round_message(
+    linee_gruppo("intervento", 1L), at = at, owner = FALSE, keys = 5L
+  )
+  tre <- mail_round_message(
+    c(linee_gruppo("fatto", 2L), linee_gruppo("in_corso", 1L)),
+    at = at, owner = FALSE
+  )
+  tutte <- mail_round_message(
+    linee_gruppo("fatto", 2L), at = at, owner = FALSE
+  )
+
+  # test
+  expect_identical(
+    uno$subject,
+    paste0(
+      "[REDCap] Senza proprietario, serve un tuo intervento: 1 richiesta su ",
+      "1 // No owner, action needed: 1 request of 1"
+    )
+  )
+  expect_identical(
+    tre$subject,
+    paste0(
+      "[REDCap] Senza proprietario, in corso: 3 richieste // No owner, in ",
+      "progress: 3 requests"
+    )
+  )
+  expect_identical(
+    tutte$subject,
+    paste0(
+      "[REDCap] Senza proprietario, fatto: 2 richieste // No owner, done: 2 ",
+      "requests"
+    )
+  )
+  # singular first line, no keys line, no line for questions
+  expect_identical(
+    righe_tldr(uno$body)[[1L]],
+    paste0(
+      "- Il canale non ha stabilito il proprietario di questa richiesta: ",
+      "questa mail va solo a IT. // The channel couldn't establish who ",
+      "owns this request: this e-mail goes to IT only."
+    )
+  )
+  expect_length(righe_tldr(uno$body), 2L)
+  expect_false(grepl("Per domande", uno$body, fixed = TRUE))
+})
+
+
+test_that("round message: project 57 sorts before 812", {
+  # eval: same server, so the project, as a number, decides; then the last
+  # name and the first name, whatever the case
+  riga <- function(id, project, last, first) {
+    mail_round_line(riga_giro(
+      record_id = id, project_id = project, last_name = last,
+      first_name = first
+    ))
+  }
+  x <- mail_round_message(
+    list(
+      riga("1", "812", "Bianchi", "Sara"),
+      riga("2", "57", "rossi", "Anna"),
+      riga("3", "57", "Rossi", "Aldo"),
+      riga("4", "57", "Bianchi", "Zeno")
+    ),
+    at = "2026-12-19 12:00"
+  )
+
+  # test
+  ids <- regmatches(x$body, gregexpr("(?<=- Richiesta )[0-9]+", x$body,
+    perl = TRUE
+  ))[[1L]]
+  expect_identical(ids, c("4", "3", "2", "1"))
+})
+
+
+test_that("round message: the server comes before the project", {
+  # eval
+  riga <- function(id, server) {
+    mail_round_line(riga_giro(record_id = id, server = server))
+  }
+  x <- mail_round_message(
+    list(riga("1", "mst01"), riga("2", "edc11"), riga("3", "EDC02")),
+    at = "2026-12-19 12:00"
+  )
+
+  # test
+  ids <- regmatches(x$body, gregexpr("(?<=- Richiesta )[0-9]+", x$body,
+    perl = TRUE
+  ))[[1L]]
+  expect_identical(ids, c("3", "2", "1"))
+})
+
+
+test_that("round message: no time, no round clause", {
+  # eval
+  senza <- mail_round_message(linee_gruppo("fatto", 2L))
+  nota <- mail_round_message(linee_gruppo("fatto", 2L), at = "not a time")
+  con_chiavi <- mail_round_message(linee_gruppo("fatto", 2L), keys = 2L)
+
+  # test
+  expect_identical(
+    righe_tldr(senza$body),
+    paste0(
+      "- 2 richieste, tutte fatte. Non serve fare niente. // 2 requests, ",
+      "all done. Nothing to do."
+    )
+  )
+  expect_identical(righe_tldr(nota$body), righe_tldr(senza$body))
+  expect_length(righe_tldr(con_chiavi$body), 2L)
+  expect_false(grepl("Giro del|Round of|NA", senza$body))
+})
