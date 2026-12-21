@@ -32,6 +32,7 @@ row's \code{record_id} when it shares that row's creation.}
 \value{
 A list with \code{group}, \code{it} and \code{en}: the first element of \code{it} and
 \code{en} follows the colon of the first line, the others are whole lines.
+\code{waits_on_it} is \code{TRUE} when the case is in progress on IT's action.
 }
 \description{
 Picks the case from the outcome and the codes of \code{outcome_detail}. An

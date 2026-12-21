@@ -29,9 +29,12 @@ row's \code{record_id} when it shares that row's creation.}
 }
 \value{
 A list with \code{group} (\code{"intervento"}, \code{"in_corso"} or \code{"fatto"}),
-\code{it} and \code{en} (the lines of the entry) and \code{order}, a list with \code{server},
-\code{project_id} (an integer, \code{NA} when not one), \code{last_name} and
-\code{first_name}, the key the entries are sorted by within a group.
+\code{it} and \code{en} (the lines of the entry), \code{waits_on_it} and \code{order}, a list
+with \code{server}, \code{project_id} (an integer, \code{NA} when not one), \code{last_name}
+and \code{first_name}, the key the entries are sorted by within a group.
+\code{waits_on_it} is a single logical, \code{FALSE} unless the entry is in
+progress and its action is IT's: an account changed on Entra that IT is
+checking. The mail of the round counts them in its TL;DR.
 }
 \description{
 From the 0.32.0 the channel sends each owner one mail per round, with one

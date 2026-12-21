@@ -41,9 +41,12 @@
 #'   row's `record_id` when it shares that row's creation.
 #'
 #' @return A list with `group` (`"intervento"`, `"in_corso"` or `"fatto"`),
-#'   `it` and `en` (the lines of the entry) and `order`, a list with `server`,
-#'   `project_id` (an integer, `NA` when not one), `last_name` and
-#'   `first_name`, the key the entries are sorted by within a group.
+#'   `it` and `en` (the lines of the entry), `waits_on_it` and `order`, a list
+#'   with `server`, `project_id` (an integer, `NA` when not one), `last_name`
+#'   and `first_name`, the key the entries are sorted by within a group.
+#'   `waits_on_it` is a single logical, `FALSE` unless the entry is in
+#'   progress and its action is IT's: an account changed on Entra that IT is
+#'   checking. The mail of the round counts them in its TL;DR.
 #'
 #' @keywords internal
 mail_round_line <- function(row, url = NULL, relay = FALSE, born_with = "") {
@@ -89,6 +92,7 @@ mail_round_line <- function(row, url = NULL, relay = FALSE, born_with = "") {
     group = voce[["group"]],
     it = c(paste0(testa_it, voce[["it"]][[1L]]), voce[["it"]][-1L]),
     en = c(paste0(testa_en, voce[["en"]][[1L]]), voce[["en"]][-1L]),
+    waits_on_it = isTRUE(voce[["waits_on_it"]]),
     order = list(
       server = campo("server"),
       project_id = suppressWarnings(as.integer(campo("project_id"))),
@@ -113,6 +117,7 @@ mail_round_line <- function(row, url = NULL, relay = FALSE, born_with = "") {
 #'
 #' @return A list with `group`, `it` and `en`: the first element of `it` and
 #'   `en` follows the colon of the first line, the others are whole lines.
+#'   `waits_on_it` is `TRUE` when the case is in progress on IT's action.
 #'
 #' @keywords internal
 mail_round_case <- function(row, id, url, relay, born_with) {
@@ -1219,16 +1224,16 @@ mail_round_transport <- function(row, id, codici, nomi) {
 #'
 #' The group follows today's text, as the design's rule says. Where it asks
 #' the referent nothing but to leave the row alone while IT, in copy, checks
-#' the account, the entry is `in_corso` and says that IT is checking and the
-#' row stays stopped until then: a changed identity on a row never closed,
-#' and another account under the name of a closed row. The second keeps the
-#' one prohibition of today's text, not to change the contact, since that
-#' could revoke a namesake's own access, in its second sentence: a
-#' prohibition, not an action, so the entry stays in progress. Where it
-#' asks for something, the entry is `intervento` with that action: a
-#' revocation, and a new request if the access is still needed, for a
-#' username given again; a revocation and a new request if the new name of a
-#' renamed account stays; on a closed row set back to active
+#' the account, the entry is `in_corso`, waits on IT (`waits_on_it`) and says
+#' that IT is checking and the row stays stopped until then: a changed
+#' identity on a row never closed, and another account under the name of a
+#' closed row. The second keeps the one prohibition of today's text, not to
+#' change the contact, since that could revoke a namesake's own access, in
+#' its second sentence: a prohibition, not an action, so the entry stays in
+#' progress. Where it asks for something, the entry is `intervento` with that
+#' action: a revocation, and a new request if the access is still needed, for
+#' a username given again; a revocation and a new request if the new name of
+#' a renamed account stays; on a closed row set back to active
 #' (`closed_reopened`), a revocation and a new request if IT concludes the
 #' account is not the one of then, and IT takes off the old login; on one
 #' whose account the round could not judge (`reopened_undecided`), a
@@ -1258,7 +1263,10 @@ mail_round_account_changed <- function(row, nomi) {
   niente_it <- " Sull'istanza non \u00e8 cambiato niente."
   niente_en <- " Nothing has changed on the instance."
   intervento <- function(it, en) list(group = "intervento", it = it, en = en)
-  in_corso <- function(it, en) list(group = "in_corso", it = it, en = en)
+  # An entry in progress here is one whose action is IT's: it waits on IT.
+  in_corso <- function(it, en) {
+    list(group = "in_corso", it = it, en = en, waits_on_it = TRUE)
+  }
   # Where today's text says the revoked row keeps the pair against the new
   # request until IT deletes it, the referent is told that the new request
   # waits, and that this is how it should be.
@@ -1502,10 +1510,14 @@ mail_round_moment <- function(at) {
 #'
 #' The subject follows the highest group present: action needed, then in
 #' progress, then done. The TL;DR says how many requests the round brought
-#' and how many ask for an action, and with `keys` says that the keys of the
-#' new accounts come in a separate mail. The mail to IT for the rows with no
-#' owner opens its TL;DR with that fact, has `Senza proprietario,` in its
-#' subject, and carries neither the keys line nor the line for questions.
+#' and how many ask for an action; when some entries wait on IT
+#' (`waits_on_it`) it says how many, in a line of its own right after that
+#' one (the subject does not change); and with `keys` it says that the keys of
+#' the new accounts come in a separate mail. The mail to IT for the rows with
+#' no owner opens its TL;DR with that fact, has `Senza proprietario,` in its
+#' subject, and carries neither the keys line nor the line for questions. The
+#' subtitle of the in-progress section says that nothing is asked of the
+#' reader: the channel or IT takes care of it.
 #'
 #' @param lines A list of results of `mail_round_line()`: the requests of one
 #'   owner, or the ones with no owner.
@@ -1596,6 +1608,27 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
   }
   tldr <- list(c(it = paste0(giro[["it"]], esito[["it"]]),
                  en = paste0(giro[["en"]], esito[["en"]])))
+  # Right after the round line: the requests that wait on a check by IT,
+  # which the group of the mail ("in corso") does not tell apart from those
+  # the channel carries on by itself.
+  w <- sum(vapply(
+    lines, function(x) isTRUE(x[["waits_on_it"]]), logical(1L)
+  ))
+  attesa <- if (w > 0L) {
+    list(c(
+      it = if (w == 1L) {
+        "1 richiesta aspetta un controllo di IT."
+      } else {
+        paste0(w, " richieste aspettano un controllo di IT.")
+      },
+      en = if (w == 1L) {
+        "1 request is waiting for a check by IT."
+      } else {
+        paste0(w, " requests are waiting for a check by IT.")
+      }
+    ))
+  }
+  tldr <- c(tldr, attesa)
   if (!owner) {
     tldr <- c(
       list(c(
@@ -1634,8 +1667,8 @@ mail_round_message <- function(lines, at = NULL, owner = TRUE, keys = 0L) {
     fatto = c(it = "FATTO", en = "DONE")
   )
   sotto <- c(
-    it = "Non serve fare niente: il canale va avanti da solo.",
-    en = "Nothing to do: the channel carries on by itself."
+    it = "Non serve fare niente da parte tua: ci pensano il canale o IT.",
+    en = "Nothing for you to do: the channel or IT takes care of it."
   )
   sezione <- function(g, lingua) {
     voci <- lines[gruppo == g]

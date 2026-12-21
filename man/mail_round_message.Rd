@@ -32,9 +32,13 @@ one line each and are not.
 \details{
 The subject follows the highest group present: action needed, then in
 progress, then done. The TL;DR says how many requests the round brought
-and how many ask for an action, and with \code{keys} says that the keys of the
-new accounts come in a separate mail. The mail to IT for the rows with no
-owner opens its TL;DR with that fact, has \verb{Senza proprietario,} in its
-subject, and carries neither the keys line nor the line for questions.
+and how many ask for an action; when some entries wait on IT
+(\code{waits_on_it}) it says how many, in a line of its own right after that
+one (the subject does not change); and with \code{keys} it says that the keys of
+the new accounts come in a separate mail. The mail to IT for the rows with
+no owner opens its TL;DR with that fact, has \verb{Senza proprietario,} in its
+subject, and carries neither the keys line nor the line for questions. The
+subtitle of the in-progress section says that nothing is asked of the
+reader: the channel or IT takes care of it.
 }
 \keyword{internal}

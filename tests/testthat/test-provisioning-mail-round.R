@@ -1812,6 +1812,41 @@ test_that("round line: the new request waits for IT to delete the old one", {
 })
 
 
+test_that("round line: only the entries whose action is IT's wait on IT", {
+  # eval
+  attese <- c("identita", "diverso")
+  nessuno <- mail_round_line(riga_trasporto(
+    "TRASPORTO_IDENTITA_CAMBIATA", username = "", closed_reopened = "yes"
+  ))
+
+  # test
+  expect_true(riga_altra("identita")$waits_on_it)
+  expect_true(riga_altra("diverso")$waits_on_it)
+  # in progress with no account found, on a closed row: IT looks for it
+  expect_identical(nessuno$group, "in_corso")
+  expect_true(nessuno$waits_on_it)
+  # the event log that does not name the owner: nobody has to do anything,
+  # the next round tries again and today's text sends to IT only a request
+  # that lasts more than a day
+  expect_identical(riga_del_caso("senza_autore")$group, "in_corso")
+  expect_false(riga_del_caso("senza_autore")$waits_on_it)
+  for (nome in setdiff(names(casi_altri), attese)) {
+    x <- riga_altra(nome)
+    expect_type(x$waits_on_it, "logical")
+    expect_length(x$waits_on_it, 1L)
+    expect_false(x$waits_on_it, label = nome)
+  }
+  for (nome in names(casi_giro)) {
+    expect_false(riga_del_caso(nome)$waits_on_it, label = nome)
+  }
+  # the other in-progress entries do not wait on IT
+  expect_false(riga_altra("giorno")$waits_on_it)
+  expect_false(riga_altra("simulata")$waits_on_it)
+  expect_false(riga_altra("in_attesa")$waits_on_it)
+})
+
+
+
 test_that("round line: a round stopped on the day turning says the channel did nothing", { # nolint: line_length_linter.
   # eval
   x <- riga_altra("giorno")
@@ -2311,7 +2346,7 @@ test_that("round message: the edge cases are the fourth draft", {
       ),
       "",
       "IN CORSO (1)",
-      "Non serve fare niente: il canale va avanti da solo.",
+      "Non serve fare niente da parte tua: ci pensano il canale o IT.",
       "",
       paste0(
         "- Richiesta 225: Davide Ricci, edc11 progetto 9043, Data entry: ",
@@ -2371,7 +2406,7 @@ test_that("round message: the edge cases are the fourth draft", {
       ),
       "",
       "IN PROGRESS (1)",
-      "Nothing to do: the channel carries on by itself.",
+      "Nothing for you to do: the channel or IT takes care of it.",
       "",
       paste0(
         "- Request 225: Davide Ricci, edc11 project 9043, Data entry: ",
@@ -2446,7 +2481,7 @@ test_that("round message: no owner is the fifth draft", {
       "------------",
       "",
       "IN CORSO (2)",
-      "Non serve fare niente: il canale va avanti da solo.",
+      "Non serve fare niente da parte tua: ci pensano il canale o IT.",
       "",
       paste0(
         "- Richiesta 305: Lucia Ferraro, edc11 progetto 9061, Data entry: il ",
@@ -2464,7 +2499,7 @@ test_that("round message: no owner is the fifth draft", {
       "",
       "",
       "IN PROGRESS (2)",
-      "Nothing to do: the channel carries on by itself.",
+      "Nothing for you to do: the channel or IT takes care of it.",
       "",
       paste0(
         "- Request 305: Lucia Ferraro, edc11 project 9061, Data entry: the ",
@@ -2633,6 +2668,79 @@ test_that("round message: subject and TL;DR forms", {
       "next round, the keys in a separate e-mail."
     )
   )
+})
+
+
+test_that("round message: a line when some request waits on IT", {
+  at <- "2026-12-19 12:00"
+  attesa <- function() riga_altra("identita")
+  forma <- function(linee, ...) {
+    righe_tldr(mail_round_message(linee, at = at, ...)$body)
+  }
+  una <- paste0(
+    "- 1 richiesta aspetta un controllo di IT. // 1 request is waiting for ",
+    "a check by IT."
+  )
+  due <- paste0(
+    "- 2 richieste aspettano un controllo di IT. // 2 requests are ",
+    "waiting for a check by IT."
+  )
+
+  # w = 0: no line, and the subject is the same
+  zero <- forma(c(linee_gruppo("in_corso", 2L), linee_gruppo("fatto", 1L)))
+  expect_length(zero, 1L)
+  expect_false(any(grepl("controllo di IT", zero, fixed = TRUE)))
+
+  # w = 1, w = 2: right after the round line, with the lines as they stand
+  uno <- forma(c(list(attesa()), linee_gruppo("fatto", 1L)))
+  expect_identical(
+    uno,
+    c(
+      paste0(
+        "- Giro del 2026-12-19 alle 13:00 (ora italiana): 2 richieste, 1 in ",
+        "corso e 1 fatta. Non serve fare niente. // Round of 2026-12-19 at ",
+        "13:00 (Italian time): 2 requests, 1 in progress and 1 done. ",
+        "Nothing to do."
+      ),
+      una
+    )
+  )
+  piu <- forma(c(
+    list(attesa(), riga_altra("diverso")), linee_gruppo("fatto", 1L)
+  ))
+  expect_identical(piu[[2L]], due)
+  expect_length(piu, 2L)
+  # an entry in progress that waits on nobody does not count
+  misto <- forma(c(list(attesa()), linee_gruppo("in_corso", 3L)))
+  expect_identical(misto[[2L]], una)
+
+  # the subject does not change
+  con <- c(list(attesa()), linee_gruppo("fatto", 1L))
+  senza <- c(linee_gruppo("in_corso", 1L), linee_gruppo("fatto", 1L))
+  expect_identical(
+    mail_round_message(con, at = at)$subject,
+    mail_round_message(senza, at = at)$subject
+  )
+
+  # with action needed too, and with the keys line after it
+  con_chiavi <- forma(
+    c(list(attesa()), linee_gruppo("intervento", 1L)), keys = 2L
+  )
+  expect_length(con_chiavi, 3L)
+  expect_identical(con_chiavi[[2L]], una)
+  expect_match(con_chiavi[[3L]], "^- 2 account creati", perl = TRUE)
+
+  # the mail to IT with no owner: after the round line, which follows the
+  # line on who owns the requests
+  it <- forma(c(list(attesa()), linee_gruppo("fatto", 1L)), owner = FALSE)
+  expect_length(it, 3L)
+  expect_match(it[[1L]], "^- Il canale non ha stabilito il proprietario")
+  expect_match(it[[2L]], "^- Giro del 2026-12-19")
+  expect_identical(it[[3L]], una)
+  # and the owner of the mail reads the line in the Italian and the English
+  # halves of the body
+  corpo <- mail_round_message(con, at = at)$body
+  expect_match(corpo, una, fixed = TRUE)
 })
 
 

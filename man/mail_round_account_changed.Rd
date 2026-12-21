@@ -32,16 +32,16 @@ by itself, and nothing changed on the instance.
 \details{
 The group follows today's text, as the design's rule says. Where it asks
 the referent nothing but to leave the row alone while IT, in copy, checks
-the account, the entry is \code{in_corso} and says that IT is checking and the
-row stays stopped until then: a changed identity on a row never closed,
-and another account under the name of a closed row. The second keeps the
-one prohibition of today's text, not to change the contact, since that
-could revoke a namesake's own access, in its second sentence: a
-prohibition, not an action, so the entry stays in progress. Where it
-asks for something, the entry is \code{intervento} with that action: a
-revocation, and a new request if the access is still needed, for a
-username given again; a revocation and a new request if the new name of a
-renamed account stays; on a closed row set back to active
+the account, the entry is \code{in_corso}, waits on IT (\code{waits_on_it}) and says
+that IT is checking and the row stays stopped until then: a changed
+identity on a row never closed, and another account under the name of a
+closed row. The second keeps the one prohibition of today's text, not to
+change the contact, since that could revoke a namesake's own access, in
+its second sentence: a prohibition, not an action, so the entry stays in
+progress. Where it asks for something, the entry is \code{intervento} with that
+action: a revocation, and a new request if the access is still needed, for
+a username given again; a revocation and a new request if the new name of
+a renamed account stays; on a closed row set back to active
 (\code{closed_reopened}), a revocation and a new request if IT concludes the
 account is not the one of then, and IT takes off the old login; on one
 whose account the round could not judge (\code{reopened_undecided}), a

@@ -19,7 +19,13 @@ in the text.
   holds back all its rows and only those, each counted in `posta_fallite`.
   `mail_round()` takes `at` (`NULL` by default), the time of the round, passed
   by `provisioning_reconcile()`: the TL;DR and the mail of the keys show it
-  also when no row changed.
+  also when no row changed. The TL;DR adds a line when some request waits
+  for a check by IT ("1 richiesta aspetta un controllo di IT."), and the
+  subtitle of "In corso" says that nothing is asked of the reader: "Non
+  serve fare niente da parte tua: ci pensano il canale o IT." The lines that
+  ask for a revocation name the field and its value (set Requested state to
+  revoked), and those whose old row keeps the pair against the new request say
+  that the new request starts once IT has deleted the old one.
 
 * **One mail of the keys per owner** (`mail_keys_message()`), in place of one
   key mail per person. It carries, for every account born in the round from
