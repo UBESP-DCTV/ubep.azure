@@ -725,7 +725,9 @@ rule_message <- function(notice) {
         "no longer works: reply to this e-mail for a new one."
       )
     )
-    subject <- "Primo accesso in scadenza / First sign-in due soon"
+    subject <- paste0(
+      "[REDCap] Primo accesso in scadenza // First sign-in due soon"
+    )
   } else {
     off <- people[["disattivato"]]
     it <- c(
@@ -758,12 +760,17 @@ rule_message <- function(notice) {
         "will send you a new key."
       )
     )
-    subject <- "Chiave d'ingresso non piu' valida / Sign-in key no longer valid"
+    subject <- paste0(
+      "[REDCap] Chiave d'ingresso non pi\u00f9 valida // ",
+      "Sign-in key no longer valid"
+    )
   }
 
   list(
     subject = subject,
-    body = paste(c(it, "", "---", "", en), collapse = "\n")
+    body = mail_bilingual_body(
+      paste(it, collapse = "\n"), paste(en, collapse = "\n")
+    )
   )
 }
 

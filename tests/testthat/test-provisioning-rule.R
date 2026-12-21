@@ -355,7 +355,10 @@ test_that("nessun avviso al reset da piano, intenzione, giro in piano o IT", {
 
   # test
   expect_length(mail_di(posta_vera), 1L)
-  expect_match(mail_di(posta_vera)[[1L]][["subject"]], "^Chiave d'ingresso")
+  expect_match(
+    mail_di(posta_vera)[[1L]][["subject"]],
+    "^\\[REDCap\\] Chiave d'ingresso"
+  )
   expect_equal(mandate, c(piano = 0L, intenzione = 0L, giro_in_piano = 0L))
   expect_length(mail_di(posta_it), 0L)
 })
@@ -405,9 +408,14 @@ test_that("l'avviso al reset va al referente, senza copia, con i testi", {
   expect_null(mail[[1L]][["cc"]])
   expect_equal(
     mail[[1L]][["subject"]],
-    "Chiave d'ingresso non piu' valida / Sign-in key no longer valid"
+    paste0(
+      "[REDCap] Chiave d'ingresso non pi\u00f9 valida // ",
+      "Sign-in key no longer valid"
+    )
   )
   corpo <- mail[[1L]][["body"]]
+  expect_match(corpo, "=== ENGLISH START ===", fixed = TRUE)
+  expect_false(any(strsplit(corpo, "\n", fixed = TRUE)[[1L]] == "---"))
   expect_match(
     corpo,
     paste0(
@@ -762,7 +770,7 @@ test_that("il preavviso parte a 45 giorni, non a 44 ne' a 59", {
   expect_null(a45[[1L]][["cc"]])
   expect_equal(
     a45[[1L]][["subject"]],
-    "Primo accesso in scadenza / First sign-in due soon"
+    "[REDCap] Primo accesso in scadenza // First sign-in due soon"
   )
   # La data della mail della chiave: la nascita a Roma piu' 59 giorni.
   expect_match(
@@ -896,8 +904,11 @@ test_that("preavviso e reset allo stesso referente sono due mail", {
   # test
   mail <- mail_di(posta)
   expect_equal(vapply(mail, `[[`, "", "to"), c(anna, anna))
-  expect_match(mail[[1L]][["subject"]], "^Chiave d'ingresso")
-  expect_match(mail[[2L]][["subject"]], "^Primo accesso in scadenza")
+  expect_match(mail[[1L]][["subject"]], "^\\[REDCap\\] Chiave d'ingresso")
+  expect_match(
+    mail[[2L]][["subject"]],
+    "^\\[REDCap\\] Primo accesso in scadenza"
+  )
   # Un preavviso a Dario, la cui chiave la regola ha appena sostituito,
   # direbbe una data falsa.
   expect_false(grepl(dario, mail[[2L]][["body"]], fixed = TRUE))

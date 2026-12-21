@@ -2140,7 +2140,8 @@ report_read_words <- function(period) {
 #' Compose a referent's monthly report
 #'
 #' Two forms, told apart by the **first word of the subject**, which is what
-#' shows in a list of mail without opening anything: `Tutto in ordine: ...`
+#' shows in a list of mail without opening anything (after the `[REDCap] `
+#' tag every subject of the channel carries): `Tutto in ordine: ...`
 #' when there is nobody to look at, `Da guardare (N): ...` otherwise, with N
 #' in brackets so that the subject does not carry two colons in a row. The
 #' mail is plain text, so the verdict is said again on the first line of the
@@ -2249,10 +2250,13 @@ report_message <- function(report, period) {
 
   list(
     subject = paste0(
-      verdict[["subject_it"]], ": accessi REDCap, ", month[["it"]], " / ",
+      "[REDCap] ", verdict[["subject_it"]], ": accessi REDCap, ",
+      month[["it"]], " // ",
       verdict[["subject_en"]], ": REDCap access, ", month[["en"]]
     ),
-    body = paste(c(it, "", "---", "", en), collapse = "\n"),
+    body = mail_bilingual_body(
+      paste(it, collapse = "\n"), paste(en, collapse = "\n")
+    ),
     forma = if (count == 0L) "in_ordine" else "da_guardare",
     n = count
   )
@@ -2833,10 +2837,13 @@ report_it_message <- function(it, period) {
 
   list(
     subject = paste0(
-      "Da guardare (", count, "): rapporto REDCap per IT, ", month[["it"]],
-      " / To review (", count, "): REDCap report for IT, ", month[["en"]]
+      "[REDCap] Da guardare (", count, "): rapporto REDCap per IT, ",
+      month[["it"]], " // To review (", count, "): REDCap report for IT, ",
+      month[["en"]]
     ),
-    body = paste(c(it_body, "", "---", "", en_body), collapse = "\n"),
+    body = mail_bilingual_body(
+      paste(it_body, collapse = "\n"), paste(en_body, collapse = "\n")
+    ),
     forma = "da_guardare",
     n = count
   )
@@ -2912,10 +2919,12 @@ report_late_message <- function(attivati, period, month) {
 
   list(
     subject = paste0(
-      "In ritardo, ", late[["it"]], ": accessi REDCap / Late, ",
+      "[REDCap] In ritardo, ", late[["it"]], ": accessi REDCap // Late, ",
       late[["en"]], ": REDCap access"
     ),
-    body = paste(c(it, "", "---", "", en), collapse = "\n"),
+    body = mail_bilingual_body(
+      paste(it, collapse = "\n"), paste(en, collapse = "\n")
+    ),
     forma = "in_ritardo",
     n = 0L
   )
