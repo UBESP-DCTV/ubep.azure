@@ -1,6 +1,7 @@
 # The rows of the drafts (bozze.md of the 0.32.0 thread): names and values
 # are the invented ones of the drafts, so each line can be compared with the
 # draft text as it stands.
+# nolint start: object_usage_linter. The helper lives in helper-finti.R.
 riga_giro <- function(...) {
   utils::modifyList(
     riga_di_prova(
@@ -13,6 +14,7 @@ riga_giro <- function(...) {
     list(...)
   )
 }
+# nolint end
 
 
 # The cases of the table of task 2, as rows and arguments.
@@ -514,9 +516,13 @@ test_that("round line: a relay always says it, whatever the row reads", {
 
   # test
   for (riga in list(scaduta, vecchia)) {
-    x <- mail_round_line(riga, url = "https://edc11.ubep.example/", relay = TRUE)
+    x <- mail_round_line(
+      riga, url = "https://edc11.ubep.example/", relay = TRUE
+    )
     expect_identical(x$group, "intervento")
-    expect_match(x$it[[1L]], "accesso concesso, ma il suo account", fixed = TRUE)
+    expect_match(
+      x$it[[1L]], "accesso concesso, ma il suo account", fixed = TRUE
+    )
     expect_match(x$it[[2L]], "^  Avvisa tu la persona: REDCap si apre da ")
     expect_match(x$it[[2L]], "ultimo giorno di accesso ", fixed = TRUE)
     expect_match(x$en[[2L]], "^  Please tell the person yourself: ")
@@ -595,8 +601,9 @@ test_that("round line: held change with no author and no seal", {
     x$it,
     c(
       paste0(
-        "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ferma, ",
-        "perch\u00e9 la richiesta \u00e8 stata modificata (il registro degli ",
+        "- Richiesta 16: Sara Bianchi, edc11 progetto 9043, Data entry: ",
+        "ferma, perch\u00e9 la richiesta \u00e8 stata modificata (il registro ",
+        "degli ",
         "eventi non dice da chi) e la modifica aspetta la tua approvazione."
       ),
       paste0(

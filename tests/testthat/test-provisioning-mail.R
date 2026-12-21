@@ -352,6 +352,7 @@ test_that("il benvenuto promette un'altra mail e manda prima al referente", {
 
 
 # The inputs of the eighth and ninth drafts of the 0.32.0 thread.
+# nolint start: object_usage_linter. The helper lives in helper-finti.R.
 riga_della_bozza <- function(...) {
   utils::modifyList(
     riga_di_prova(
@@ -362,6 +363,7 @@ riga_della_bozza <- function(...) {
     list(...)
   )
 }
+# nolint end
 
 chiusura_della_bozza <- c(
   "",
@@ -939,7 +941,10 @@ test_that("il testo pronto porta nome, chiave, data e i passi del primo accesso"
   expect_match(it, "^Ciao Sara,\n")
   expect_match(en, "^Hi Sara,\n")
   for (frase in c(
-    "Fai il primo accesso entro il 2026-12-21: dopo, la chiave non vale pi\u00f9.",
+    paste0(
+      "Fai il primo accesso entro il 2026-12-21: dopo, la chiave non vale ",
+      "pi\u00f9."
+    ),
     "finestra privata",
     "Microsoft Authenticator",
     "tocca Verified IDs (in basso a destra), poi Scan QR code",
@@ -1005,8 +1010,9 @@ test_that("il testo pronto chiede l'indirizzo per recuperare la password", {
     it = paste0(
       "5. A \"Metodo 2 di 2\" (\"Method 2 of 2\") scrivi un tuo indirizzo di ",
       "posta, che serve a recuperare la password, poi il codice che ti ",
-      "arriva l\u00ec, e premi Avanti (Next). Se il codice non arriva, nemmeno ",
-      "nella posta indesiderata, chiudi la finestra privata, aprine una ",
+      "arriva l\u00ec, e premi Avanti (Next). Se il codice non arriva, ",
+      "nemmeno nella posta indesiderata, chiudi la finestra privata, aprine ",
+      "una ",
       "nuova con l'indirizzo di REDCap, rientra con la password nuova e ",
       "scrivi un altro tuo indirizzo, anche personale."
     ),
