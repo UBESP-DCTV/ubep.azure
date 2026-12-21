@@ -28,8 +28,8 @@ The name taken is the one the round composed (\code{composed}); the proposal
 is the one the code carries, or the row's username when the code carries
 none. A name Entra no longer holds and REDCap remembers (\code{known_to_redcap})
 has nobody to look up in the directory, so the entry asks only for the
-proposal, and keeps the one warning of today's text: the person who had
-that name does not find the old login's projects under the new one. With
+proposal, and keeps one warning: the person who had that name does not
+find the old login's projects under the new one. With
 no proposal at all IT gives the name, rather than an empty value to paste.
 A row the channel has already carried out takes no such answer: a name
 pasted there creates nothing, and the referent is sent to IT.

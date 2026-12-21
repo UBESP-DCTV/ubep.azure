@@ -2,7 +2,7 @@
 % Please edit documentation in R/provisioning_mail.R
 \name{mail_frame}
 \alias{mail_frame}
-\title{The whole body of a channel mail, in the form of the approved drafts}
+\title{The whole body of a channel mail}
 \usage{
 mail_frame(
   it,
@@ -30,7 +30,8 @@ One string: the whole body.
 \description{
 Greeting, an optional TL;DR, the bilingual body
 (\code{mail_bilingual_body()}), an optional line for questions and the closing
-(\code{MAIL_CLOSING}). The greeting reads "\if{html}{\out{<it>}} // \if{html}{\out{<en>}} (English below)". The
+(\code{MAIL_CLOSING}), in this order. The greeting reads
+\verb{<it> // <en> (English below)}, the Italian and the English greeting. The
 TL;DR is a block of one line per entry, each "it // en", closed by a rule
 line; without entries there is no block and no rule, since a rule that
 closes nothing is noise.

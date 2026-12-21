@@ -4,16 +4,15 @@
 #' entry per request, instead of one outcome mail per request. This function
 #' writes the entry of one request, in Italian and in English, and says in
 #' which of the three groups of the mail it goes: what needs the referent's
-#' action, what the channel or IT carries on by itself, what is done. The rule
-#' that assigns a case to a group is the design's: an action asked of the
-#' referent puts the row in `intervento`, an action of the channel or of IT in
-#' `in_corso`, a finished one in `fatto`.
+#' action, what the channel or IT carries on by itself, what is done. An
+#' action asked of the referent puts the row in `intervento`, an action of the
+#' channel or of IT in `in_corso`, a finished one in `fatto`.
 #'
 #' The first line names the request, the person, the instance, the project and
 #' the role, and says what happened. In `intervento` the lines after it say
 #' what to do, indented by two spaces, with the value to paste, if any, on a
-#' line of its own indented by six spaces between two blank lines: the layout
-#' of the approved drafts. No code of the register, no raw outcome word and no
+#' line of its own indented by six spaces between two blank lines. No code of
+#' the register, no raw outcome word and no
 #' `field=value` reaches the text: they stay in the register and in the work
 #' instruction. A part of the first line the row leaves empty is left out,
 #' with its comma, rather than written as a gap.
@@ -237,8 +236,8 @@ mail_round_join <- function(parti, e) {
 #'
 #' A revocation says the access was removed. A row whose last day passed
 #' with the person gone from the project says so, and so does one whose
-#' person is still on the project but whom REDCap no longer lets in: the text
-#' of today asks nothing of the referent in either case, so both are done. A
+#' person is still on the project but whom REDCap no longer lets in: neither
+#' asks anything of the referent, so both are done. A
 #' grant says it was granted; when the round found the account already there
 #' on a row never worked before, it adds that no key comes. Only then: the
 #' round after a creation says `existing` of the account the channel made,
@@ -402,8 +401,8 @@ mail_round_applied_case <- function(row, url, relay) {
 #' A row that shares another row's creation (the same person on more requests
 #' in the same round) names that request, whose owner receives the key. Any
 #' other waiting row, a namesake of somebody created in the round among them,
-#' is taken up again by the next round; the text of today, and the work
-#' instruction, ask the referent to write to IT only if it lasts a day.
+#' is taken up again by the next round; the entry, as the work instruction,
+#' asks the referent to write to IT only if it lasts a day.
 #'
 #' @inheritParams mail_round_case
 #'
@@ -452,7 +451,7 @@ mail_round_pending <- function(id, born_with) {
 #' in the work instruction, not here. `seal_now` is the seal `mail_round()`
 #' computes on the row; without it the referent is sent to IT for one, rather
 #' than given an empty value to paste. A row closed and set back to active is
-#' held the same way: today's text says nothing else for it.
+#' held the same way, with nothing more to say.
 #'
 #' @inheritParams mail_round_line
 #'
@@ -855,8 +854,8 @@ mail_round_data_code <- function(row, id, codice, nome) {
 #' is the one the code carries, or the row's username when the code carries
 #' none. A name Entra no longer holds and REDCap remembers (`known_to_redcap`)
 #' has nobody to look up in the directory, so the entry asks only for the
-#' proposal, and keeps the one warning of today's text: the person who had
-#' that name does not find the old login's projects under the new one. With
+#' proposal, and keeps one warning: the person who had that name does not
+#' find the old login's projects under the new one. With
 #' no proposal at all IT gives the name, rather than an empty value to paste.
 #' A row the channel has already carried out takes no such answer: a name
 #' pasted there creates nothing, and the referent is sent to IT.
@@ -1022,7 +1021,7 @@ mail_round_collision <- function(row, id, codice) {
 #' (the referent sets the fields back to them) and the two ways out. A
 #' revocation with the fields not set back stays stopped when the round says
 #' so (`revocation_stays`); without it, when the instance or the project
-#' moved, as in today's text.
+#' moved.
 #'
 #' @inheritParams mail_round_line
 #'
@@ -1115,15 +1114,18 @@ mail_round_pair <- function(row) {
 
 #' The entry of a row stopped on the channel's side
 #'
-#' A deactivated account is the one transport code the referent clears, with
-#' a reply naming the request, since the mail carries several. An account
-#' changed on Entra under a row carried out does not clear by itself either
-#' (`mail_round_account_changed()`). A data code travelling with a transport
-#' one asks for its correction, as today's text does. An owner the event log
-#' does not name leaves the row untouched until the next round; a round
-#' stopped because the date in Rome turned did nothing, and the next round
-#' judges the row on its own day. Any other transport code is a problem the
-#' channel retries by itself.
+#' The codes are looked at in this order, and the first that applies writes
+#' the entry. A deactivated account asks the referent for a reply naming the
+#' request, since the mail carries several, and IT reactivates the account.
+#' An account changed on Entra under a row carried out does not clear by
+#' itself either: `mail_round_account_changed()` writes the entry, in
+#' `intervento` or in `in_corso` as the case asks. A data code travelling
+#' with a transport one asks for its correction, as `mail_round_data_error()`
+#' writes it. An owner the event log does not name leaves the row untouched
+#' until the next round; a round stopped because the date in Rome turned did
+#' nothing, and the next round judges the row on its own day. Any other
+#' transport code is a problem the channel retries by itself, and the entry
+#' asks the referent to write to IT if it lasts a day.
 #'
 #' @inheritParams mail_round_data_error
 #'
@@ -1222,15 +1224,15 @@ mail_round_transport <- function(row, id, codici, nomi) {
 #' account with the same username (`TRASPORTO_ACCOUNT_DIVERSO`). None clears
 #' by itself, and nothing changed on the instance.
 #'
-#' The group follows today's text, as the design's rule says. Where it asks
-#' the referent nothing but to leave the row alone while IT, in copy, checks
-#' the account, the entry is `in_corso`, waits on IT (`waits_on_it`) and says
-#' that IT is checking and the row stays stopped until then: a changed
-#' identity on a row never closed, and another account under the name of a
-#' closed row. The second keeps the one prohibition of today's text, not to
+#' Where the referent has nothing to do but leave the row alone while IT, in
+#' copy, checks the account, the entry is `in_corso`, waits on IT
+#' (`waits_on_it`) and says that IT is checking and the row stays stopped
+#' until then: a changed identity on a row never closed, and another account
+#' under the name of a closed row. The second carries a prohibition, not to
 #' change the contact, since that could revoke a namesake's own access, in
 #' its second sentence: a prohibition, not an action, so the entry stays in
-#' progress. Where it asks for something, the entry is `intervento` with that
+#' progress. Where the referent has something to do, the entry is
+#' `intervento` with that
 #' action: a revocation, and a new request if the access is still needed, for
 #' a username given again; a revocation and a new request if the new name of
 #' a renamed account stays; on a closed row set back to active
@@ -1243,12 +1245,15 @@ mail_round_transport <- function(row, id, codici, nomi) {
 #' it is to be done now the line says to change no other field and to set
 #' Requested state to revoked; when it comes only after IT's check, the line
 #' opens with "for now, don't change the request" and the later instruction
-#' sets Requested state to revoked. Where today's text says the revoked row
-#' keeps the pair against the new request until IT deletes it (a closed row
-#' set back to active with the account found, whether the round could judge it
-#' or not, and a renamed account on a closed row), the line adds that the new
-#' request starts once IT has deleted the old one and stays stopped until
-#' then.
+#' sets Requested state to revoked. Where the revoked row keeps the pair
+#' against the new request until IT deletes it (a closed row set back to
+#' active with the account found, whether the round could judge it or not,
+#' and a renamed account on a closed row), the line adds that the new request
+#' starts once IT has deleted the old one and stays stopped until then. Not
+#' on a username given again: there the old row keeps the pair only when the
+#' new holder of the name is the person of then, with the account made again
+#' by hand, and the round cannot tell that case from a name given to somebody
+#' else, whose new request no pair stops.
 #'
 #' @inheritParams mail_round_data_error
 #'
@@ -1267,8 +1272,8 @@ mail_round_account_changed <- function(row, nomi) {
   in_corso <- function(it, en) {
     list(group = "in_corso", it = it, en = en, waits_on_it = TRUE)
   }
-  # Where today's text says the revoked row keeps the pair against the new
-  # request until IT deletes it, the referent is told that the new request
+  # Where the revoked row keeps the pair against the new request until IT
+  # deletes it, the referent is told that the new request
   # waits, and that this is how it should be.
   nuova_it <- paste0(
     "La richiesta nuova parte quando IT ha cancellato quella vecchia; fino ",
@@ -1326,9 +1331,9 @@ mail_round_account_changed <- function(row, nomi) {
       "on Entra the account no longer matches the one the channel had given ",
       "the access to (renamed, deleted, or with another first or last name)"
     )
-    # Only on a closed row set back to active, with an account found, does
-    # today's text ask the referent something: a revocation if IT concludes
-    # the account is not the one of then.
+    # Only on a closed row set back to active, with an account found, is the
+    # referent asked something: a revocation if IT concludes the account is
+    # not the one of then.
     if (!(chiusa && trovato)) {
       return(in_corso(
         paste0(

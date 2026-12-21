@@ -11,6 +11,6 @@ MAIL_CLOSING
 }
 \description{
 The sign-off and the line that says the message is automatic, each in
-Italian and in English on the same line, as the approved drafts have them.
+Italian and in English on the same line.
 }
 \keyword{internal}

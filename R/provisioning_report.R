@@ -2065,8 +2065,8 @@ report_idle_lines <- function(report) {
 #'
 #' Information only: it is not an item to look at, and it does not count in
 #' the number of the subject. Each expiration is one line with the person,
-#' the server, the project and the day, as in the approved draft (`Name:
-#' server, progetto N, scade il AAAA-MM-GG.`). Without any, no lines at all,
+#' the server, the project and the day (`Name: server, progetto N, scade il
+#' AAAA-MM-GG.`). Without any, no lines at all,
 #' since "none" would be a claim and the item is only a reminder.
 #'
 #' @param rows The `scadenze` of a referent's report.
@@ -2152,7 +2152,7 @@ report_read_words <- function(period) {
 #' items (the user name compared without case), and not the accesses
 #' activated or the expirations, which are information.
 #'
-#' The items come in the order of the draft: 1. no first sign-in on the
+#' The items come in this order: 1. no first sign-in on the
 #' server, 2. no access in more than a year, 3. the expirations of the month
 #' (only if there are any), then the accesses activated. In the all-clear
 #' form items 1 and 2 say "none" with their number. The people of the

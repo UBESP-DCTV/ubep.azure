@@ -134,9 +134,9 @@ mail_clean_first_name <- function(first_name) {
 
 #' The greeting of a mail to a person, for `mail_frame()`
 #'
-#' "Ciao Anna" and "Hi Anna", the form of the approved drafts: no comma, since
-#' `mail_frame()` joins the two with " // " and writes "(English below)". A
-#' missing name leaves the bare "Ciao" and "Hi".
+#' "Ciao Anna" and "Hi Anna", with no comma, since `mail_frame()` joins the
+#' two with " // " and writes "(English below)". A missing name leaves the
+#' bare "Ciao" and "Hi".
 #'
 #' @param first_name The person's first name, from the row.
 #'
@@ -155,7 +155,7 @@ mail_person_greeting <- function(first_name) {
 #' The two closing lines of every channel mail
 #'
 #' The sign-off and the line that says the message is automatic, each in
-#' Italian and in English on the same line, as the approved drafts have them.
+#' Italian and in English on the same line.
 #'
 #' @format A character vector of length 2.
 #'
@@ -192,11 +192,12 @@ mail_bilingual_body <- function(it, en) {
 }
 
 
-#' The whole body of a channel mail, in the form of the approved drafts
+#' The whole body of a channel mail
 #'
 #' Greeting, an optional TL;DR, the bilingual body
 #' (`mail_bilingual_body()`), an optional line for questions and the closing
-#' (`MAIL_CLOSING`). The greeting reads "<it> // <en> (English below)". The
+#' (`MAIL_CLOSING`), in this order. The greeting reads
+#' `<it> // <en> (English below)`, the Italian and the English greeting. The
 #' TL;DR is a block of one line per entry, each "it // en", closed by a rule
 #' line; without entries there is no block and no rule, since a rule that
 #' closes nothing is noise.
@@ -1381,7 +1382,10 @@ mail_redirect_note <- function(body, to, cc) {
 #'    (`mail_welcome_message()`), nobody in copy.
 #' 3. **One mail of the keys per owner** (`mail_keys_message()`), with the
 #'    keys of all the accounts born in the round from the owner's rows,
-#'    nobody in copy, not even IT. A key whose row has no owner goes nowhere.
+#'    nobody in copy, not even IT. The owner is grouped as for the mail of
+#'    the round, and the mail goes to the spelling of the owner's first birth
+#'    in `born`, which may differ from the one the mail of the round went to.
+#'    A key whose row has no owner goes nowhere.
 #' 4. **The access message**, one per right granted, to the person
 #'    (`mail_access_message()`), nobody in copy.
 #'
