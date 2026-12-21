@@ -2067,7 +2067,7 @@ test_that("la stessa persona nuova su due progetti nasce una volta sola", {
   expect_length(creazioni(), 1L)
   expect_equal(esito[["posta"]][["benvenuti_recapitati"]], 1L)
   expect_equal(esito[["posta"]][["credenziali_recapitate"]], 1L)
-  expect_equal(sum(startsWith(oggetti, "Il tuo account UBEP")), 1L)
+  expect_equal(sum(startsWith(oggetti, "[REDCap] Il tuo account UBEP")), 1L)
   expect_equal(esiti[["outcome"]], c("pending", "pending"))
   expect_equal(esiti[["outcome_detail"]], c("", ""))
   expect_equal(identita_scritte()[["identity"]], c("absent", "absent"))
@@ -2131,7 +2131,7 @@ test_that("due persone nuove con lo stesso nome non fanno due POST dello stesso 
   )
   esiti <- esito[["esiti"]]
   benvenuti <- Filter(
-    function(m) startsWith(m[["subject"]], "Il tuo account UBEP"),
+    function(m) startsWith(m[["subject"]], "[REDCap] Il tuo account UBEP"),
     posta[["mandate"]]()
   )
 
@@ -2379,7 +2379,7 @@ test_that("una mail partita apre la strada alla scrittura della sua riga", {
     dry_run = FALSE,
     mailer = function(to, cc, subject, body, attachments = NULL) {
       # The grant also sends the access message, which has no row to open.
-      if (!startsWith(subject, "Accesso a REDCap")) {
+      if (!e_di_accesso(subject)) {
         mandate <<- mandate + 1L # nolint: assignment_linter.
       }
       list(ok = TRUE, errors = character())
@@ -2402,7 +2402,7 @@ test_that("il messaggio nomina l'identita' che questo giro ha stabilito", {
     dry_run = FALSE,
     mailer = function(to, cc, subject, body, attachments = NULL) {
       # The outcome message, not the access message the grant also sends.
-      if (!startsWith(subject, "Accesso a REDCap")) {
+      if (!e_di_accesso(subject)) {
         corpo <<- body # nolint: assignment_linter.
       }
       list(ok = TRUE, errors = character())
@@ -4376,7 +4376,7 @@ test_that("il valore di owned_by nel registro non si crede", {
   # sends goes to the person the row names, and Bruno gets nothing at all.
   mandate <- posta[["mandate"]]()
   di_accesso <- vapply(
-    mandate, function(m) startsWith(m[["subject"]], "Accesso a REDCap"), NA
+    mandate, function(m) e_di_accesso(m[["subject"]]), NA
   )
   expect_length(scritture(), 1L)
   expect_equal(vapply(mandate[!di_accesso], `[[`, "", "to"), anna)
@@ -4587,7 +4587,7 @@ test_that("chi importa owned_by su una riga nuova non la prende", {
   expect_equal(proprietari_scritti()[["owned_by"]], anna)
   mandate <- posta[["mandate"]]()
   di_accesso <- vapply(
-    mandate, function(m) startsWith(m[["subject"]], "Accesso a REDCap"), NA
+    mandate, function(m) e_di_accesso(m[["subject"]]), NA
   )
   expect_equal(unique(vapply(mandate[!di_accesso], `[[`, "", "to")), anna)
   expect_false(bruno %in% vapply(mandate, `[[`, "", "to"))
@@ -5038,7 +5038,7 @@ test_that("una porta del proprietario rifiutata arriva al record del giro, e il 
 
 accessi <- function(posta) {
   Filter(
-    function(m) grepl("Accesso a REDCap", m[["subject"]], fixed = TRUE),
+    function(m) e_di_accesso(m[["subject"]]),
     posta[["mandate"]]()
   )
 }
@@ -5690,9 +5690,9 @@ test_that("la chiave va al proprietario e il benvenuto al recapito", {
   posta <- posta_raccolta()
   esito <- giro_collisione(dry_run = FALSE, mailer = posta[["mailer"]])
   mandate <- posta[["mandate"]]()
-  benvenuto <- Filter(
-    function(m) startsWith(m[["subject"]], "Il tuo account UBEP"), mandate
-  )
+  benvenuto <- Filter(function(m) {
+    startsWith(m[["subject"]], "[REDCap] Il tuo account UBEP")
+  }, mandate)
 
   # test
   # As for a person `absent`: the outcome and the key to whoever owns the
@@ -8213,7 +8213,7 @@ istanza_che_concede_esatta <- function(tenuto = mario,
 
 accessi_mandati <- function(posta) {
   Filter(function(m) {
-    startsWith(m[["subject"]], "Accesso a REDCap")
+    e_di_accesso(m[["subject"]])
   }, posta[["mandate"]]())
 }
 
@@ -8418,7 +8418,7 @@ accesso_di_un_interno <- function(...) {
   )
   mandate <- posta[["mandate"]]()
   di_accesso <- vapply(
-    mandate, function(m) startsWith(m[["subject"]], "Accesso a REDCap"), NA
+    mandate, function(m) e_di_accesso(m[["subject"]]), NA
   )
   list(esito = esito, accesso = mandate[di_accesso])
 }
@@ -8513,7 +8513,7 @@ test_that("nel giro un rifiuto dei due destinatari ritenta la casella", {
     }
   )
   accesso <- Filter(
-    function(m) startsWith(m[["subject"]], "Accesso a REDCap"), mandate
+    function(m) e_di_accesso(m[["subject"]]), mandate
   )
 
   # test
@@ -13851,7 +13851,7 @@ attesa_concessione <- function(giri, fermo, nome) {
   secondo <- giri[["secondo"]]
   terzo <- giri[["terzo"]]
   accessi <- function(posta) {
-    Filter(function(m) grepl("^Accesso a REDCap", m[["subject"]]), posta)
+    Filter(function(m) e_di_accesso(m[["subject"]]), posta)
   }
   testthat::expect_equal(
     dettaglio_uno(primo[["esito"]]), codice_fermo[[fermo]]

@@ -37,15 +37,21 @@ The project is named by its number and not by its title. The title is
 written by whoever builds the project, the register does not hold it, and
 fetching it would add a call to REDCap to a message whose job is to leave.
 
-The owner, when there is one, is named as the project's contact; without
-one the line is left out and the closing sentence describes the referent
-instead (\code{mail_first_contact()}), so a missing owner costs no message.
+The message to the person (\code{relay = NULL}) is the ninth approved draft of
+the 0.32.0 thread, in the bilingual form of \code{mail_frame()}: the subject is
+\verb{[REDCap] Hai accesso al progetto <project> su <server> // You have access to project <project> on <server>}, which already says all that a TL;DR
+would, so it has none. It names the owner as who requested the access and
+answers for the project; without one it describes them ("il referente che
+ha chiesto il tuo accesso"), so a missing owner costs no message. A
+\verb{Gruppo:} line goes under the role when the request has a group.
 
 A person whose account has neither a mailbox nor an external address
 (\code{mail_access_recipients()}) cannot be written to, and the message goes to
 somebody who can tell them: the referent, or IT when the row has no owner.
 \code{relay} says which, and puts on top of each language a line naming the
 person and asking the reader to tell them; the message below it is the one
-the person would have received.
+the person would have received, in the form it had before the bilingual
+one, with its old subject. The relay goes away in the same release (the
+per-round mail to the owner takes it over), and so does that form.
 }
 \keyword{internal}

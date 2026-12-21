@@ -33,3 +33,12 @@ riga_di_prova <- function(...) {
     list(...)
   )
 }
+
+
+# Whether an e-mail subject is that of an access message. The one to the
+# person is "[REDCap] Hai accesso al progetto ..."; the one that goes to
+# whoever has to tell the person (the relay) keeps the old "Accesso a REDCap
+# ..." until that variant is removed.
+e_di_accesso <- function(subject) {
+  grepl("^(\\[REDCap\\] Hai accesso al progetto|Accesso a REDCap)", subject)
+}

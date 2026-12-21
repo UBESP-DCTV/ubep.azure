@@ -15,8 +15,8 @@ mail_welcome_message(row, upn, url = NULL, deadline = NULL)
 \code{mail_instance_url()}; \code{NULL}, \code{NA} or empty leaves it out.}
 
 \item{deadline}{The date of the first sign-in, from
-\code{mail_first_signin_deadline()}; \code{NULL}, \code{NA} or empty leaves the lines
-out.}
+\code{mail_first_signin_deadline()}; \code{NULL}, \code{NA} or empty leaves the date
+and the sentence on it out.}
 }
 \value{
 A list with \code{subject}, \code{body} and \code{attachments}: the two files of
@@ -24,15 +24,22 @@ the work instruction on the first sign-in, as
 \code{mail_welcome_attachments()} fixes them (\code{path}, \code{name}, \code{type}).
 }
 \description{
+The eighth approved draft of the 0.32.0 thread, in the bilingual form of
+\code{mail_frame()}: the subject is \verb{[REDCap] Il tuo account UBEP // Your UBEP account: <upn>}, a TL;DR says who sends the key and by when to sign in, and
+the body is Italian first and English after.
+}
+\details{
 It carries no way in, and that is the decision rather than an omission:
 \code{contact_email} is chosen by whoever fills the form and verified by nobody,
 so a secret sent there would let anyone who can file a request have an
 account born in the tenant and its key delivered to an address of their own
-choosing. The referent who asked for the account hands it over instead; this
+choosing. The owner who asked for the account sends it instead; this
 message says so, and names them as \code{mail_referent()} does: the owner the
-log settled, who receives the key, and not \code{requested_by}.
-}
-\details{
+log settled, who receives the key, and not \code{requested_by}. Without an owner
+it describes them ("il referente che ha chiesto l'account"), in the TL;DR,
+in the sentence on the key, in the one on the deadline and in the closing,
+so that no sentence is left without its subject.
+
 It does name the instance, as the address REDCap opens at, and that is the
 same decision read from the other side. A message without a secret can carry
 the context, and of the two messages a creation sends this is the one that
@@ -40,17 +47,18 @@ can: the message with the key carries none of it, because context is what
 makes a key spendable. It also says that another message will come when
 access to the project is ready, normally within four hours, which is the
 cadence of the round. Without an address the message still leaves, without
-that line and the address: a missing address is no reason to lose it. It
-closes by sending the person to the referent first and to IT second, with
-\code{mail_first_contact()}.
+that line, the address and the promise: the four hours are about the
+instance the address names, and a missing address is no reason to lose the
+message.
 
-Between the key and the steps of the first sign-in it gives the date the
-first sign-in has to happen by: the key is valid for at least 60 days from
-the creation of the account, and the date is
-\code{mail_first_signin_deadline()}. Two lines say what happens after it, and
-to whom to write, in the order the closing sentence already gives: the key
-stops working, and an account nobody signed in to is deactivated, never
-deleted. No other date and no other way: one date, one thing to do.
+After the sentence on the key it gives the date the first sign-in has to
+happen by: the key is valid for at least 60 days from the creation of the
+account, and the date is \code{mail_first_signin_deadline()}. The same sentence
+says what happens after it: the key stops working, and an account nobody
+signed in to is deactivated, never deleted, and then the person writes to
+the owner. No other date and no other way: one date, one thing to do.
+Without a date there is no such sentence, and the TL;DR says only who sends
+the key.
 
 It lists the three things the first sign-in asks. The e-mail address of
 the person's own that Entra asks for after Authenticator, to recover the
@@ -64,5 +72,7 @@ in Italian and in English (0.31.0): the files are \code{attachments} of the
 result, and the sentence is not one of the steps. An attachment does not
 expire and asks for no sign-in, which a link to the shared drive does not
 offer a person who has no account yet.
+
+It closes by sending the person to the owner first and to IT second.
 }
 \keyword{internal}

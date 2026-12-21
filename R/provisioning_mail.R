@@ -151,8 +151,44 @@ mail_said_or <- function(value, absent) {
 #'
 #' @keywords internal
 mail_greeting <- function(word, first_name) {
-  nome <- trimws(gsub("[[:space:]]+", " ", mail_said_or(first_name, "")))
+  nome <- mail_clean_first_name(first_name)
   if (nzchar(nome)) paste0(word, " ", nome, ",") else paste0(word, ",")
+}
+
+
+#' The first name of a person as a greeting can print it
+#'
+#' The cleaning `mail_greeting()` does, on its own: white space inside the
+#' name, a line break included, becomes one space, and a name that is missing
+#' or only white space is empty.
+#'
+#' @param first_name The person's first name, from the row.
+#'
+#' @return One string, possibly empty.
+#'
+#' @keywords internal
+mail_clean_first_name <- function(first_name) {
+  trimws(gsub("[[:space:]]+", " ", mail_said_or(first_name, "")))
+}
+
+
+#' The greeting of a mail to a person, for `mail_frame()`
+#'
+#' "Ciao Anna" and "Hi Anna", the form of the approved drafts: no comma, since
+#' `mail_frame()` joins the two with " // " and writes "(English below)". A
+#' missing name leaves the bare "Ciao" and "Hi".
+#'
+#' @param first_name The person's first name, from the row.
+#'
+#' @return A character vector named `it` and `en`.
+#'
+#' @keywords internal
+mail_person_greeting <- function(first_name) {
+  nome <- mail_clean_first_name(first_name)
+  c(
+    it = trimws(paste("Ciao", nome)),
+    en = trimws(paste("Hi", nome))
+  )
 }
 
 
@@ -1939,13 +1975,21 @@ mail_welcome_attachments_check <- function(
 
 #' Tell a person an account now exists for them, and what stands in the way
 #'
+#' The eighth approved draft of the 0.32.0 thread, in the bilingual form of
+#' `mail_frame()`: the subject is `[REDCap] Il tuo account UBEP // Your UBEP
+#' account: <upn>`, a TL;DR says who sends the key and by when to sign in, and
+#' the body is Italian first and English after.
+#'
 #' It carries no way in, and that is the decision rather than an omission:
 #' `contact_email` is chosen by whoever fills the form and verified by nobody,
 #' so a secret sent there would let anyone who can file a request have an
 #' account born in the tenant and its key delivered to an address of their own
-#' choosing. The referent who asked for the account hands it over instead; this
+#' choosing. The owner who asked for the account sends it instead; this
 #' message says so, and names them as `mail_referent()` does: the owner the
-#' log settled, who receives the key, and not `requested_by`.
+#' log settled, who receives the key, and not `requested_by`. Without an owner
+#' it describes them ("il referente che ha chiesto l'account"), in the TL;DR,
+#' in the sentence on the key, in the one on the deadline and in the closing,
+#' so that no sentence is left without its subject.
 #'
 #' It does name the instance, as the address REDCap opens at, and that is the
 #' same decision read from the other side. A message without a secret can carry
@@ -1954,17 +1998,18 @@ mail_welcome_attachments_check <- function(
 #' makes a key spendable. It also says that another message will come when
 #' access to the project is ready, normally within four hours, which is the
 #' cadence of the round. Without an address the message still leaves, without
-#' that line and the address: a missing address is no reason to lose it. It
-#' closes by sending the person to the referent first and to IT second, with
-#' `mail_first_contact()`.
+#' that line, the address and the promise: the four hours are about the
+#' instance the address names, and a missing address is no reason to lose the
+#' message.
 #'
-#' Between the key and the steps of the first sign-in it gives the date the
-#' first sign-in has to happen by: the key is valid for at least 60 days from
-#' the creation of the account, and the date is
-#' `mail_first_signin_deadline()`. Two lines say what happens after it, and
-#' to whom to write, in the order the closing sentence already gives: the key
-#' stops working, and an account nobody signed in to is deactivated, never
-#' deleted. No other date and no other way: one date, one thing to do.
+#' After the sentence on the key it gives the date the first sign-in has to
+#' happen by: the key is valid for at least 60 days from the creation of the
+#' account, and the date is `mail_first_signin_deadline()`. The same sentence
+#' says what happens after it: the key stops working, and an account nobody
+#' signed in to is deactivated, never deleted, and then the person writes to
+#' the owner. No other date and no other way: one date, one thing to do.
+#' Without a date there is no such sentence, and the TL;DR says only who sends
+#' the key.
 #'
 #' It lists the three things the first sign-in asks. The e-mail address of
 #' the person's own that Entra asks for after Authenticator, to recover the
@@ -1979,13 +2024,15 @@ mail_welcome_attachments_check <- function(
 #' expire and asks for no sign-in, which a link to the shared drive does not
 #' offer a person who has no account yet.
 #'
+#' It closes by sending the person to the owner first and to IT second.
+#'
 #' @param row One register row as a list.
 #' @param upn The account's user principal name, as created.
 #' @param url The address the row's instance opens at, from
 #'   `mail_instance_url()`; `NULL`, `NA` or empty leaves it out.
 #' @param deadline The date of the first sign-in, from
-#'   `mail_first_signin_deadline()`; `NULL`, `NA` or empty leaves the lines
-#'   out.
+#'   `mail_first_signin_deadline()`; `NULL`, `NA` or empty leaves the date
+#'   and the sentence on it out.
 #'
 #' @return A list with `subject`, `body` and `attachments`: the two files of
 #'   the work instruction on the first sign-in, as
@@ -1999,149 +2046,159 @@ mail_welcome_message <- function(row, upn, url = NULL, deadline = NULL) {
     is.null(deadline) || length(deadline) == 1L
   )
 
-  # The person the key goes to, so the owner and not the field an import
-  # writes as it likes: naming another would send the person to wait for
-  # somebody who never receives it. Without an owner, a description that
-  # names nobody, in each language and in a form that says "requested" once.
   referente <- mail_said_or(mail_referent(row), "")
-  consegna <- if (nzchar(referente)) {
+  con_data <- mail_has_deadline(deadline)
+  con_indirizzo <- !(is.null(url) || is.na(url) || !nzchar(url))
+
+  # Who sends the key and whom to write to, worded to stand with or without
+  # an owner: a missing one is described, never left as an empty slot.
+  chi <- if (nzchar(referente)) {
     list(
-      it = paste0(
-        "te la consegna ", referente,
-        ", che e' la persona che ha chiesto l'account per te."
+      invia_it = paste0(
+        "te la manda ", referente, ", che ha chiesto l'account per te"
       ),
-      en = paste0(
-        referente, " will hand it to you, as the person who requested the ",
-        "account."
-      )
+      invia_en = paste0(
+        referente, ", who requested the account for you, will send it to you"
+      ),
+      tldr_it = paste0("te la manda ", referente),
+      tldr_en = paste0(referente, " will send you the key"),
+      scrivi_it = paste0("a ", referente),
+      scrivi_en = referente
     )
   } else {
     list(
-      it = "te la consegna il referente che ha chiesto l'account per te.",
-      en = paste0(
-        "the referent who requested the account for you will hand it to you."
-      )
-    )
-  }
-
-  contatto <- mail_first_contact(referente, "account")
-
-  # The address and the promise of another message, or neither: the four hours
-  # are about the instance the address names, and without the address they
-  # would be a promise about a place the message does not say.
-  istanza <- if (is.null(url) || is.na(url) || !nzchar(url)) {
-    list(it = NULL, en = NULL)
-  } else {
-    list(
-      it = c(
-        "",
-        paste0("REDCap si apre da: ", url),
-        paste0(
-          "Quando l'accesso al progetto sara' pronto riceverai un'altra mail, ",
-          "di norma entro quattro ore."
-        )
+      invia_it = "te la manda il referente che ha chiesto l'account per te",
+      invia_en = paste0(
+        "the referent who requested the account for you will send it to you"
       ),
-      en = c(
-        "",
-        paste0("REDCap opens at: ", url),
-        paste0(
-          "When access to the project is ready you will receive another ",
-          "e-mail, normally within four hours."
-        )
-      )
+      tldr_it = "te la manda il referente che ha chiesto l'account",
+      tldr_en = "The referent who requested the account will send you the key",
+      scrivi_it = "al referente che ha chiesto l'account per te",
+      scrivi_en = "the referent who requested the account for you"
     )
   }
 
-  limite <- if (mail_has_deadline(deadline)) {
-    list(
-      it = c(
-        "",
-        paste0("Primo accesso entro il ", deadline, "."),
-        "",
-        "- Dopo quella data la chiave d'ingresso non vale piu': chiedine una",
-        "  nuova al tuo referente.",
-        "- Senza primo accesso l'account viene disattivato, non cancellato.",
-        "  Per riattivarlo scrivi al tuo referente; se non lo raggiungi,",
-        "  rispondi a questo messaggio (arriva a IT)."
-      ),
-      en = c(
-        "",
-        paste0("First sign-in by ", deadline, "."),
-        "",
-        "- After that date your sign-in key no longer works: ask your referent",
-        "  for a new one.",
-        "- If you never sign in, your account is deactivated, not deleted. To",
-        "  reactivate it, write to your referent; if you cannot reach them,",
-        "  reply to this message (it goes to IT)."
-      )
+  tldr <- list(c(
+    it = paste0(
+      "La chiave per entrare ", chi[["tldr_it"]],
+      if (con_data) paste0(": primo accesso entro il ", deadline), "."
+    ),
+    en = paste0(
+      chi[["tldr_en"]],
+      if (con_data) paste0(": first sign-in by ", deadline), "."
     )
-  } else {
-    list(it = NULL, en = NULL)
-  }
+  ))
 
   it <- c(
-    mail_greeting("Ciao", row[["first_name"]]),
+    "\u00c8 stato creato per te un account UBEP, per entrare in REDCap.",
+    "",
+    paste0("Nome utente: ", upn),
+    if (con_indirizzo) paste0("REDCap si apre da: ", url),
     "",
     paste0(
-      "e' stato creato per te un account UBEP. Il nome con cui ti autentichi ",
-      "e': ", upn
+      "La chiave d'ingresso, cio\u00e8 la password per il primo accesso, non ",
+      "\u00e8 in questa mail: ",
+      chi[["invia_it"]], "."
     ),
-    istanza[["it"]],
+    "",
+    if (con_data) {
+      c(
+        paste0(
+          "Fai il primo accesso entro il ", deadline, ". Dopo quella data la ",
+          "chiave non vale pi\u00f9, e senza primo accesso l'account viene ",
+          "disattivato (non cancellato): scrivi allora ", chi[["scrivi_it"]],
+          "."
+        ),
+        ""
+      )
+    },
+    "Al primo accesso ti verranno chiesti, in quest'ordine:",
     "",
     paste0(
-      "La chiave d'ingresso non e' in questo messaggio: ", consegna[["it"]]
+      "- un secondo fattore di autenticazione, con un tuo dispositivo, e un ",
+      "tuo indirizzo di posta per recuperare la password;"
     ),
-    limite[["it"]],
-    "",
-    "Al primo accesso ti verranno chieste tre cose, in quest'ordine:",
-    "",
-    "- registrare un secondo fattore di autenticazione, con un tuo",
-    "  dispositivo, e un tuo indirizzo di posta per recuperare la",
-    "  password. Si fa una volta sola.",
-    "- compilare il modulo con i tuoi dati di base.",
-    "- confermare in REDCap il tuo indirizzo di posta seguendo un link.",
+    "- i tuoi dati di base, in un modulo;",
+    "- la conferma del tuo indirizzo di posta, con un link di REDCap.",
     "",
     paste0(
-      "In allegato trovi le istruzioni del primo accesso (UBEP-WI_004b), in ",
-      "italiano e in inglese."
+      "I passi sono nelle istruzioni allegate (UBEP-WI_004b), in italiano e ",
+      "in inglese."
     ),
     "",
-    contatto[["it"]]
+    if (con_indirizzo) {
+      c(
+        paste0(
+          "Quando l'accesso al progetto sar\u00e0 pronto ti arriver\u00e0 ",
+          "un'altra mail, di norma entro quattro ore."
+        ),
+        ""
+      )
+    },
+    paste0(
+      "Per qualunque problema scrivi prima ", chi[["scrivi_it"]], ". Se non ",
+      "ricevi risposta, rispondi a questa mail: arriva a IT."
+    )
   )
 
   en <- c(
-    mail_greeting("Hello", row[["first_name"]]),
+    "A UBEP account has been created for you, to use REDCap.",
+    "",
+    paste0("Username: ", upn),
+    if (con_indirizzo) paste0("REDCap opens at: ", url),
     "",
     paste0(
-      "a UBEP account has been created for you. The name you sign in with ",
-      "is: ", upn
+      "The sign-in key, the password for your first sign-in, is not in this ",
+      "e-mail: ", chi[["invia_en"]], "."
     ),
-    istanza[["en"]],
+    "",
+    if (con_data) {
+      c(
+        paste0(
+          "Sign in for the first time by ", deadline, ". After that date the ",
+          "key no longer works, and if you never sign in the account is ",
+          "deactivated (not deleted): then write to ", chi[["scrivi_en"]], "."
+        ),
+        ""
+      )
+    },
+    "At your first sign-in you'll be asked for these, in this order:",
     "",
     paste0(
-      "The way in is not in this message: ", consegna[["en"]]
+      "- a second authentication factor, with a device of your own, and an ",
+      "e-mail address of yours to recover your password;"
     ),
-    limite[["en"]],
-    "",
-    "At first sign-in you will be asked three things, in this order:",
-    "",
-    "- register a second factor of authentication, with a device of your",
-    "  own, and an e-mail address of your own to recover your password.",
-    "  This is done once.",
-    "- fill in the basic user information form.",
-    "- confirm your e-mail address in REDCap by following a link.",
+    "- your basic details, in a form;",
+    "- confirmation of your e-mail address, through a link from REDCap.",
     "",
     paste0(
-      "Attached you'll find the first access instructions (UBEP-WI_004b), ",
-      "in Italian and English."
+      "The steps are in the attached instructions (UBEP-WI_004b), in Italian ",
+      "and English."
     ),
     "",
-    contatto[["en"]]
+    if (con_indirizzo) {
+      c(
+        paste0(
+          "When your access to the project is ready, you'll get another ",
+          "e-mail, normally within four hours."
+        ),
+        ""
+      )
+    },
+    paste0(
+      "For any problem, write first to ", chi[["scrivi_en"]], ". If you get ",
+      "no answer, reply to this e-mail: it reaches IT."
+    )
   )
 
   list(
-    subject = paste0("Il tuo account UBEP / Your UBEP account: ", upn),
-    body = paste(c(it, "", "---", "", en), collapse = "\n"),
+    subject = paste0(
+      "[REDCap] Il tuo account UBEP // Your UBEP account: ", upn
+    ),
+    body = mail_frame(
+      paste(it, collapse = "\n"), paste(en, collapse = "\n"),
+      greeting = mail_person_greeting(row[["first_name"]]), tldr = tldr
+    ),
     attachments = lapply(
       mail_welcome_attachments(),
       function(allegato) allegato[c("path", "name", "type")]
@@ -2169,16 +2226,23 @@ mail_welcome_message <- function(row, upn, url = NULL, deadline = NULL) {
 #' written by whoever builds the project, the register does not hold it, and
 #' fetching it would add a call to REDCap to a message whose job is to leave.
 #'
-#' The owner, when there is one, is named as the project's contact; without
-#' one the line is left out and the closing sentence describes the referent
-#' instead (`mail_first_contact()`), so a missing owner costs no message.
+#' The message to the person (`relay = NULL`) is the ninth approved draft of
+#' the 0.32.0 thread, in the bilingual form of `mail_frame()`: the subject is
+#' `[REDCap] Hai accesso al progetto <project> su <server> // You have access
+#' to project <project> on <server>`, which already says all that a TL;DR
+#' would, so it has none. It names the owner as who requested the access and
+#' answers for the project; without one it describes them ("il referente che
+#' ha chiesto il tuo accesso"), so a missing owner costs no message. A
+#' `Gruppo:` line goes under the role when the request has a group.
 #'
 #' A person whose account has neither a mailbox nor an external address
 #' (`mail_access_recipients()`) cannot be written to, and the message goes to
 #' somebody who can tell them: the referent, or IT when the row has no owner.
 #' `relay` says which, and puts on top of each language a line naming the
 #' person and asking the reader to tell them; the message below it is the one
-#' the person would have received.
+#' the person would have received, in the form it had before the bilingual
+#' one, with its old subject. The relay goes away in the same release (the
+#' per-round mail to the owner takes it over), and so does that form.
 #'
 #' @param row One register row as a list.
 #' @param url The address the row's instance opens at, from
@@ -2194,6 +2258,10 @@ mail_access_message <- function(row, url = NULL, relay = NULL) {
     is.list(row), is.null(url) || length(url) == 1L,
     is.null(relay) || (length(relay) == 1L && relay %in% c("referent", "it"))
   )
+
+  if (is.null(relay)) {
+    return(mail_access_to_person(row, url))
+  }
 
   # Who the message is for, by name and by the address the request gave,
   # which is the UPN: the reader has to know whom to tell.
@@ -2318,6 +2386,104 @@ mail_access_message <- function(row, url = NULL, relay = NULL) {
       "Accesso a REDCap / REDCap access: ", server, ", progetto ", pid
     ),
     body = paste(c(it, "", "---", "", en), collapse = "\n")
+  )
+}
+
+
+#' The access message in the form that goes to the person
+#'
+#' See `mail_access_message()`. The last day is the register's `expiration`;
+#' when the request has none the line says that the access does not expire,
+#' as it always did. The address line and the group line are left out when
+#' there is nothing to say.
+#'
+#' @param row One register row as a list.
+#' @param url The address the row's instance opens at; `NULL`, `NA` or empty
+#'   leaves the line out.
+#'
+#' @return A list with `subject` and `body`.
+#'
+#' @keywords internal
+mail_access_to_person <- function(row, url = NULL) {
+  referente <- mail_said_or(mail_referent(row), "")
+  server <- row[["server"]]
+  pid <- row[["project_id"]]
+  gruppo <- mail_said_or(row[["dag_name"]], "")
+  scadenza <- mail_said_or(row[["expiration"]], "")
+  indirizzo <- !(is.null(url) || is.na(url) || !nzchar(url))
+
+  # Without an owner a description in their place, so the sentence keeps its
+  # subject.
+  chi <- if (nzchar(referente)) {
+    list(
+      it = paste0(
+        "a ", referente, ", che ha chiesto il tuo accesso e risponde del ",
+        "progetto"
+      ),
+      en = paste0(
+        referente, ", who requested your access and is responsible for the ",
+        "project"
+      )
+    )
+  } else {
+    list(
+      it = paste0(
+        "al referente che ha chiesto il tuo accesso e risponde del progetto"
+      ),
+      en = paste0(
+        "the referent who requested your access and is responsible for the ",
+        "project"
+      )
+    )
+  }
+
+  it <- c(
+    paste0("Ora hai accesso in REDCap al progetto ", pid, " su ", server, "."),
+    "",
+    if (indirizzo) paste0("REDCap si apre da: ", url),
+    paste0("Ruolo: ", row[["role_name"]]),
+    if (nzchar(gruppo)) paste0("Gruppo: ", gruppo),
+    if (nzchar(scadenza)) {
+      paste0("Ultimo giorno di accesso: ", scadenza)
+    } else {
+      "Ultimo giorno di accesso: nessuno, l'accesso non scade."
+    },
+    "",
+    paste0(
+      "Per qualunque problema scrivi prima ", chi[["it"]], ". Se non ricevi ",
+      "risposta, rispondi a questa mail: arriva a IT."
+    )
+  )
+
+  en <- c(
+    paste0(
+      "You now have access in REDCap to project ", pid, " on ", server, "."
+    ),
+    "",
+    if (indirizzo) paste0("REDCap opens at: ", url),
+    paste0("Role: ", row[["role_name"]]),
+    if (nzchar(gruppo)) paste0("Group: ", gruppo),
+    if (nzchar(scadenza)) {
+      paste0("Last day of access: ", scadenza)
+    } else {
+      "Last day of access: none, the access does not expire."
+    },
+    "",
+    paste0(
+      "For any problem, write first to ", chi[["en"]], ". If you get no ",
+      "answer, reply to this e-mail: it reaches IT."
+    )
+  )
+
+  list(
+    subject = paste0(
+      "[REDCap] Hai accesso al progetto ", pid, " su ", server,
+      " // You have access to project ", pid, " on ", server
+    ),
+    body = mail_frame(
+      paste(it, collapse = "\n"), paste(en, collapse = "\n"),
+      greeting = mail_person_greeting(row[["first_name"]])
+    )
   )
 }
 

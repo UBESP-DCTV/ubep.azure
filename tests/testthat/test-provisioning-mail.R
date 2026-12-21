@@ -786,7 +786,7 @@ test_that("le istruzioni di primo accesso non portano nessun segreto", {
   # test
   expect_match(detto, "sara.collaudozeta@ubep.unipd.it", fixed = TRUE)
   expect_match(detto, "cinzia@ubep.unipd.it", fixed = TRUE)
-  expect_match(detto, "second factor", fixed = TRUE)
+  expect_match(detto, "authentication factor", fixed = TRUE)
   expect_false(grepl(finti[["parola"]], detto, fixed = TRUE))
 })
 
@@ -796,9 +796,9 @@ test_that("la prima voce del benvenuto dice anche l'indirizzo di recupero, e le 
   detto <- mail_welcome_message(
     riga_di_prova(), upn = "sara.collaudozeta@ubep.unipd.it"
   )[["body"]]
-  # The wrapped lines of an item read as one.
-  unito <- gsub("\n  ", " ", detto, fixed = TRUE)
-  voci <- grep("^- ", strsplit(unito, "\n", fixed = TRUE)[[1L]], value = TRUE)
+  # The first "- " line is the one of the TL;DR, which is not a step.
+  righe <- strsplit(detto, "\n", fixed = TRUE)[[1L]]
+  voci <- grep("^- ", righe, value = TRUE)[-1L]
 
   # test
   # Decided on 2026-11-25: the recovery address Entra asks for after
@@ -808,31 +808,29 @@ test_that("la prima voce del benvenuto dice anche l'indirizzo di recupero, e le 
   expect_identical(
     voci[[1L]],
     paste0(
-      "- registrare un secondo fattore di autenticazione, con un tuo ",
-      "dispositivo, e un tuo indirizzo di posta per recuperare la password. ",
-      "Si fa una volta sola."
+      "- un secondo fattore di autenticazione, con un tuo dispositivo, e un ",
+      "tuo indirizzo di posta per recuperare la password;"
     )
   )
   expect_identical(
     voci[[4L]],
     paste0(
-      "- register a second factor of authentication, with a device of your ",
-      "own, and an e-mail address of your own to recover your password. This ",
-      "is done once."
+      "- a second authentication factor, with a device of your own, and an ",
+      "e-mail address of yours to recover your password;"
     )
   )
   # With two addresses in the list, the one confirmed by a link is said to
   # be REDCap's, not the recovery address, which Entra confirms with a code.
   expect_identical(
     voci[[3L]],
-    "- confermare in REDCap il tuo indirizzo di posta seguendo un link."
+    "- la conferma del tuo indirizzo di posta, con un link di REDCap."
   )
   expect_identical(
     voci[[6L]],
-    "- confirm your e-mail address in REDCap by following a link."
+    "- confirmation of your e-mail address, through a link from REDCap."
   )
-  expect_match(detto, "ti verranno chieste tre cose", fixed = TRUE)
-  expect_match(detto, "you will be asked three things", fixed = TRUE)
+  expect_match(detto, "Al primo accesso ti verranno chiesti", fixed = TRUE)
+  expect_match(detto, "At your first sign-in you'll be asked", fixed = TRUE)
 })
 
 
@@ -854,24 +852,29 @@ test_that("il benvenuto nomina il proprietario, non chi la riga nomina", {
   # to the row's owner: naming the address the CSV carried would send the
   # person to wait for somebody who never receives it.
   expect_match(
-    importata, "te la consegna proprietaria.riga@example.org", fixed = TRUE
+    importata,
+    "te la manda proprietaria.riga@example.org, che ha chiesto l'account",
+    fixed = TRUE
   )
   expect_match(
-    importata, "proprietaria.riga@example.org will hand it to you",
+    importata,
+    paste0(
+      "proprietaria.riga@example.org, who requested the account for you, ",
+      "will send it to you"
+    ),
     fixed = TRUE
   )
   expect_no_match(importata, "nominato.da.import@example.org", fixed = TRUE)
   expect_match(
     senza_proprietario,
-    "te la consegna il referente che ha chiesto l'account per te.",
+    "te la manda il referente che ha chiesto l'account per te.",
     fixed = TRUE
   )
   expect_match(
     senza_proprietario,
-    "the referent who requested the account for you will hand it to you.",
+    "the referent who requested the account for you will send it to you.",
     fixed = TRUE
   )
-  expect_false(grepl("[^\\x01-\\x7F]", senza_proprietario, perl = TRUE))
   expect_no_match(senza_proprietario, "cinzia@ubep.unipd.it", fixed = TRUE)
 })
 
@@ -905,14 +908,14 @@ test_that("l'indirizzo dell'istanza segue il nome utente, non la chiave", {
   dove <- function(testo) grep(testo, righe, fixed = TRUE)
 
   # test
-  # In each language: the user name, then the address and the four hours, then
-  # who hands over the key. The rest of the message is where it was.
-  expect_true(dove("ti autentichi")[[1]] < dove("REDCap si apre da")[[1]])
-  expect_true(dove("REDCap si apre da")[[1]] < dove("quattro ore")[[1]])
-  expect_true(dove("quattro ore")[[1]] < dove("non e' in questo")[[1]])
-  expect_true(dove("sign in with")[[1]] < dove("REDCap opens at")[[1]])
-  expect_true(dove("REDCap opens at")[[1]] < dove("four hours")[[1]])
-  expect_true(dove("four hours")[[1]] < dove("The way in is not")[[1]])
+  # In each language: the user name, the address, who sends the key, and the
+  # four hours after the steps.
+  expect_true(dove("Nome utente:")[[1]] < dove("REDCap si apre da")[[1]])
+  expect_true(dove("REDCap si apre da")[[1]] < dove("in questa mail")[[1]])
+  expect_true(dove("in questa mail")[[1]] < dove("quattro ore")[[1]])
+  expect_true(dove("Username:")[[1]] < dove("REDCap opens at")[[1]])
+  expect_true(dove("REDCap opens at")[[1]] < dove("not in this e-mail")[[1]])
+  expect_true(dove("not in this e-mail")[[1]] < dove("four hours")[[1]])
 })
 
 
@@ -949,38 +952,338 @@ test_that("il benvenuto promette un'altra mail e manda prima al referente", {
   )[["body"]]
 
   expect_match(con, paste0(
-    "Quando l'accesso al progetto sara' pronto riceverai un'altra mail, ",
-    "di norma entro quattro ore."
+    "Quando l'accesso al progetto sar\u00e0 pronto ti arriver\u00e0 ",
+    "un'altra mail, di norma entro quattro ore."
   ), fixed = TRUE)
   expect_match(con, paste0(
-    "When access to the project is ready you will receive another ",
+    "When your access to the project is ready, you'll get another ",
     "e-mail, normally within four hours."
   ), fixed = TRUE)
   expect_no_match(senza_url, "quattro ore", fixed = TRUE)
+  expect_no_match(senza_url, "four hours", fixed = TRUE)
   expect_match(senza_url, paste0(
-    "Per qualunque problema scrivi prima a cinzia@ubep.unipd.it, che ha ",
-    "chiesto il tuo account e risponde del tuo primo accesso. Se non ",
-    "riesci a raggiungerlo, rispondi a questo messaggio: arriva a IT."
+    "Per qualunque problema scrivi prima a cinzia@ubep.unipd.it. Se non ",
+    "ricevi risposta, rispondi a questa mail: arriva a IT."
   ), fixed = TRUE)
   expect_match(senza_url, paste0(
-    "For any problem write first to cinzia@ubep.unipd.it, who requested ",
-    "your account and is responsible for your first sign-in. If you ",
-    "cannot reach them, reply to this message: it goes to IT."
+    "For any problem, write first to cinzia@ubep.unipd.it. If you get no ",
+    "answer, reply to this e-mail: it reaches IT."
   ), fixed = TRUE)
   expect_match(senza_referente, paste0(
-    "Per qualunque problema scrivi prima al referente che ha chiesto il ",
-    "tuo account, che risponde del tuo primo accesso."
+    "Per qualunque problema scrivi prima al referente che ha chiesto ",
+    "l'account per te. Se non ricevi risposta, rispondi a questa mail: ",
+    "arriva a IT."
   ), fixed = TRUE)
   expect_match(senza_referente, paste0(
-    "For any problem write first to the referent who requested your ",
-    "account, who is responsible for your first sign-in."
+    "For any problem, write first to the referent who requested the ",
+    "account for you. If you get no answer, reply to this e-mail: it ",
+    "reaches IT."
   ), fixed = TRUE)
   for (corpo in c(con, senza_url, senza_referente)) {
     expect_no_match(corpo, "Se qualcosa non torna", fixed = TRUE)
     expect_no_match(corpo, "If anything looks wrong", fixed = TRUE)
     expect_no_match(corpo, "da questo messaggio.", fixed = TRUE)
-    expect_false(grepl("[^\\x01-\\x7F]", corpo, perl = TRUE))
   }
+})
+
+
+# The inputs of the eighth and ninth drafts of the 0.32.0 thread.
+riga_della_bozza <- function(...) {
+  utils::modifyList(
+    riga_di_prova(
+      first_name = "Anna", last_name = "Marini", server = "edc11",
+      project_id = "43", role_name = "Data entry", expiration = "2027-06-30",
+      owner = "giorgio.lunardi@ubep.example"
+    ),
+    list(...)
+  )
+}
+
+chiusura_della_bozza <- c(
+  "",
+  "",
+  "Ciao, cheers,",
+  "REDCap di UBEP, messaggio automatico // UBEP REDCap, automatic message"
+)
+
+
+test_that("welcome is the eighth draft", {
+  # eval
+  detto <- mail_welcome_message(
+    riga_della_bozza(), upn = "anna.marini@ubep.example",
+    url = "https://mst01.ubep.example/", deadline = "2027-02-15"
+  )
+
+  # test
+  expect_identical(
+    detto[["subject"]],
+    paste0(
+      "[REDCap] Il tuo account UBEP // Your UBEP account: ",
+      "anna.marini@ubep.example"
+    )
+  )
+  expect_identical(
+    detto[["body"]],
+    paste(c(
+      "Ciao Anna // Hi Anna (English below)",
+      "",
+      "-- TL;DR --",
+      "",
+      paste0(
+        "- La chiave per entrare te la manda giorgio.lunardi@ubep.example: ",
+        "primo accesso entro il 2027-02-15. // giorgio.lunardi@ubep.example ",
+        "will send you the key: first sign-in by 2027-02-15."
+      ),
+      "",
+      "------------",
+      "",
+      "\u00c8 stato creato per te un account UBEP, per entrare in REDCap.",
+      "",
+      "Nome utente: anna.marini@ubep.example",
+      "REDCap si apre da: https://mst01.ubep.example/",
+      "",
+      paste0(
+        "La chiave d'ingresso, cio\u00e8 la password per il primo accesso, ",
+        "non \u00e8 in questa mail: te la manda ",
+        "giorgio.lunardi@ubep.example, che ha chiesto l'account per te."
+      ),
+      "",
+      paste0(
+        "Fai il primo accesso entro il 2027-02-15. Dopo quella data la ",
+        "chiave non vale pi\u00f9, e senza primo accesso l'account viene ",
+        "disattivato (non cancellato): scrivi allora a ",
+        "giorgio.lunardi@ubep.example."
+      ),
+      "",
+      "Al primo accesso ti verranno chiesti, in quest'ordine:",
+      "",
+      paste0(
+        "- un secondo fattore di autenticazione, con un tuo dispositivo, e ",
+        "un tuo indirizzo di posta per recuperare la password;"
+      ),
+      "- i tuoi dati di base, in un modulo;",
+      "- la conferma del tuo indirizzo di posta, con un link di REDCap.",
+      "",
+      paste0(
+        "I passi sono nelle istruzioni allegate (UBEP-WI_004b), in italiano ",
+        "e in inglese."
+      ),
+      "",
+      paste0(
+        "Quando l'accesso al progetto sar\u00e0 pronto ti arriver\u00e0 ",
+        "un'altra mail, di norma entro quattro ore."
+      ),
+      "",
+      paste0(
+        "Per qualunque problema scrivi prima a giorgio.lunardi@ubep.example. ",
+        "Se non ricevi risposta, rispondi a questa mail: arriva a IT."
+      ),
+      "",
+      "",
+      "=== ENGLISH START ===",
+      "",
+      "",
+      "A UBEP account has been created for you, to use REDCap.",
+      "",
+      "Username: anna.marini@ubep.example",
+      "REDCap opens at: https://mst01.ubep.example/",
+      "",
+      paste0(
+        "The sign-in key, the password for your first sign-in, is not in ",
+        "this e-mail: giorgio.lunardi@ubep.example, who requested the ",
+        "account for you, will send it to you."
+      ),
+      "",
+      paste0(
+        "Sign in for the first time by 2027-02-15. After that date the key ",
+        "no longer works, and if you never sign in the account is ",
+        "deactivated (not deleted): then write to ",
+        "giorgio.lunardi@ubep.example."
+      ),
+      "",
+      "At your first sign-in you'll be asked for these, in this order:",
+      "",
+      paste0(
+        "- a second authentication factor, with a device of your own, and ",
+        "an e-mail address of yours to recover your password;"
+      ),
+      "- your basic details, in a form;",
+      "- confirmation of your e-mail address, through a link from REDCap.",
+      "",
+      paste0(
+        "The steps are in the attached instructions (UBEP-WI_004b), in ",
+        "Italian and English."
+      ),
+      "",
+      paste0(
+        "When your access to the project is ready, you'll get another ",
+        "e-mail, normally within four hours."
+      ),
+      "",
+      paste0(
+        "For any problem, write first to giorgio.lunardi@ubep.example. If ",
+        "you get no answer, reply to this e-mail: it reaches IT."
+      ),
+      "",
+      "",
+      "=== ENGLISH END ===",
+      chiusura_della_bozza
+    ), collapse = "\n")
+  )
+})
+
+
+test_that("welcome without a date or an address", {
+  # eval
+  riga <- riga_della_bozza()
+  upn <- "anna.marini@ubep.example"
+  sparite <- list(NULL, NA_character_, "")
+
+  # test
+  # No date: no sentence on the deadline, and the TL;DR says who sends the key
+  # and nothing else; no address: no line with it and no promise of four hours.
+  for (scadenza in sparite) {
+    corpo <- mail_welcome_message(
+      riga, upn = upn, url = "https://mst01.ubep.example/",
+      deadline = scadenza
+    )[["body"]]
+    expect_no_match(corpo, "NA", fixed = TRUE)
+    expect_no_match(corpo, "Fai il primo accesso", fixed = TRUE)
+    expect_no_match(corpo, "Sign in for the first time", fixed = TRUE)
+    expect_no_match(corpo, "[0-9]{4}-[0-9]{2}")
+    expect_match(
+      corpo,
+      paste0(
+        "- La chiave per entrare te la manda giorgio.lunardi@ubep.example. ",
+        "// giorgio.lunardi@ubep.example will send you the key.\n"
+      ),
+      fixed = TRUE
+    )
+    expect_match(corpo, "REDCap si apre da: https://mst01", fixed = TRUE)
+  }
+  for (url in sparite) {
+    corpo <- mail_welcome_message(
+      riga, upn = upn, url = url, deadline = "2027-02-15"
+    )[["body"]]
+    expect_no_match(corpo, "NA", fixed = TRUE)
+    expect_no_match(corpo, "REDCap si apre da", fixed = TRUE)
+    expect_no_match(corpo, "REDCap opens at", fixed = TRUE)
+    expect_no_match(corpo, "quattro ore", fixed = TRUE)
+    expect_match(
+      corpo, "Fai il primo accesso entro il 2027-02-15.", fixed = TRUE
+    )
+  }
+  # Neither: still a whole message, with the address of the person's account.
+  neanche <- mail_welcome_message(riga, upn = upn)[["body"]]
+  expect_match(neanche, "Nome utente: anna.marini@ubep.example", fixed = TRUE)
+  expect_no_match(neanche, "NA", fixed = TRUE)
+})
+
+
+test_that("welcome without an owner leaves no sentence without a subject", {
+  # eval
+  corpo <- mail_welcome_message(
+    riga_della_bozza(owner = ""), upn = "anna.marini@ubep.example",
+    deadline = "2027-02-15"
+  )[["body"]]
+
+  # test
+  expect_match(
+    corpo,
+    paste0(
+      "- La chiave per entrare te la manda il referente che ha chiesto ",
+      "l'account: primo accesso entro il 2027-02-15. // The referent who ",
+      "requested the account will send you the key: first sign-in by ",
+      "2027-02-15.\n"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    corpo,
+    paste0(
+      "scrivi allora al referente che ha chiesto l'account per te.\n"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    corpo,
+    "then write to the referent who requested the account for you.\n",
+    fixed = TRUE
+  )
+  expect_no_match(corpo, "te la manda \\.", perl = TRUE)
+  expect_no_match(corpo, "te la manda :", fixed = TRUE)
+})
+
+
+test_that("access is the ninth draft", {
+  # eval
+  detto <- mail_access_message(
+    riga_della_bozza(), url = "https://edc11.ubep.example/"
+  )
+
+  # test
+  expect_identical(
+    detto[["subject"]],
+    paste0(
+      "[REDCap] Hai accesso al progetto 43 su edc11 // You have access to ",
+      "project 43 on edc11"
+    )
+  )
+  expect_identical(
+    detto[["body"]],
+    paste(c(
+      "Ciao Anna // Hi Anna (English below)",
+      "",
+      "Ora hai accesso in REDCap al progetto 43 su edc11.",
+      "",
+      "REDCap si apre da: https://edc11.ubep.example/",
+      "Ruolo: Data entry",
+      "Ultimo giorno di accesso: 2027-06-30",
+      "",
+      paste0(
+        "Per qualunque problema scrivi prima a giorgio.lunardi@ubep.example, ",
+        "che ha chiesto il tuo accesso e risponde del progetto. Se non ",
+        "ricevi risposta, rispondi a questa mail: arriva a IT."
+      ),
+      "",
+      "",
+      "=== ENGLISH START ===",
+      "",
+      "",
+      "You now have access in REDCap to project 43 on edc11.",
+      "",
+      "REDCap opens at: https://edc11.ubep.example/",
+      "Role: Data entry",
+      "Last day of access: 2027-06-30",
+      "",
+      paste0(
+        "For any problem, write first to giorgio.lunardi@ubep.example, who ",
+        "requested your access and is responsible for the project. If you ",
+        "get no answer, reply to this e-mail: it reaches IT."
+      ),
+      "",
+      "",
+      "=== ENGLISH END ===",
+      chiusura_della_bozza
+    ), collapse = "\n")
+  )
+})
+
+
+test_that("access carries the group under the role, when there is one", {
+  # eval
+  corpo <- mail_access_message(
+    riga_della_bozza(dag_name = "centro-01"),
+    url = "https://edc11.ubep.example/"
+  )[["body"]]
+
+  # test
+  expect_match(
+    corpo, "Ruolo: Data entry\nGruppo: centro-01\nUltimo giorno", fixed = TRUE
+  )
+  expect_match(
+    corpo, "Role: Data entry\nGroup: centro-01\nLast day", fixed = TRUE
+  )
 })
 
 
@@ -992,35 +1295,36 @@ test_that("la mail di accesso dice dove, come e fino a quando", {
   )
   corpo <- msg[["body"]]
   expect_equal(
-    msg[["subject"]], "Accesso a REDCap / REDCap access: edc10, progetto 29"
+    msg[["subject"]],
+    paste0(
+      "[REDCap] Hai accesso al progetto 29 su edc10 // You have access to ",
+      "project 29 on edc10"
+    )
   )
-  expect_match(corpo, "ora hai accesso in REDCap al progetto 29 su edc10.",
+  expect_match(corpo, "Ora hai accesso in REDCap al progetto 29 su edc10.",
                fixed = TRUE)
-  expect_match(corpo, "you now have access in REDCap to project 29 on edc10.",
+  expect_match(corpo, "You now have access in REDCap to project 29 on edc10.",
                fixed = TRUE)
   expect_match(corpo, "REDCap si apre da: https://edc10.example.org/",
                fixed = TRUE)
   expect_match(corpo, "Ruolo: collaudo-canale", fixed = TRUE)
   expect_match(corpo, "Gruppo: centro-01", fixed = TRUE)
+  expect_match(corpo, "Group: centro-01", fixed = TRUE)
   expect_match(corpo, "Ultimo giorno di accesso: 2027-01-31", fixed = TRUE)
   expect_match(corpo, "Last day of access: 2027-01-31", fixed = TRUE)
   expect_no_match(corpo, "2027-02-01", fixed = TRUE)
   expect_match(corpo, paste0(
-    "Del progetto risponde cinzia@ubep.unipd.it, il referente della ",
-    "richiesta."
-  ), fixed = TRUE)
-  expect_match(corpo, paste0(
     "Per qualunque problema scrivi prima a cinzia@ubep.unipd.it, che ha ",
-    "chiesto il tuo accesso e risponde del tuo primo accesso. Se non ",
-    "riesci a raggiungerlo, rispondi a questo messaggio: arriva a IT."
+    "chiesto il tuo accesso e risponde del progetto. Se non ricevi ",
+    "risposta, rispondi a questa mail: arriva a IT."
   ), fixed = TRUE)
   expect_match(corpo, paste0(
-    "For any problem write first to cinzia@ubep.unipd.it, who requested ",
-    "your access and is responsible for your first sign-in. If you ",
-    "cannot reach them, reply to this message: it goes to IT."
+    "For any problem, write first to cinzia@ubep.unipd.it, who requested ",
+    "your access and is responsible for the project. If you get no ",
+    "answer, reply to this e-mail: it reaches IT."
   ), fixed = TRUE)
-  expect_match(corpo, "\n---\n", fixed = TRUE)
-  expect_false(grepl("[^\\x01-\\x7F]", corpo, perl = TRUE))
+  expect_match(corpo, "=== ENGLISH START ===", fixed = TRUE)
+  expect_no_match(corpo, "-- TL;DR --", fixed = TRUE)
 })
 
 
@@ -1058,19 +1362,17 @@ test_that("la mail di accesso non porta segreti", {
 
 test_that("senza proprietario la mail di accesso non nomina nessuno", {
   corpo <- mail_access_message(riga_di_prova(owner = ""))[["body"]]
-  expect_no_match(corpo, "Del progetto risponde", fixed = TRUE)
-  expect_no_match(corpo, "answers for the project", fixed = TRUE)
+  expect_no_match(corpo, "cinzia@ubep.unipd.it", fixed = TRUE)
   expect_match(corpo, paste0(
     "Per qualunque problema scrivi prima al referente che ha chiesto il ",
-    "tuo accesso, che risponde del tuo primo accesso. Se non riesci a ",
-    "raggiungerlo, rispondi a questo messaggio: arriva a IT."
+    "tuo accesso e risponde del progetto. Se non ricevi risposta, ",
+    "rispondi a questa mail: arriva a IT."
   ), fixed = TRUE)
   expect_match(corpo, paste0(
-    "For any problem write first to the referent who requested your ",
-    "access, who is responsible for your first sign-in. If you cannot ",
-    "reach them, reply to this message: it goes to IT."
+    "For any problem, write first to the referent who requested your ",
+    "access and is responsible for the project. If you get no answer, ",
+    "reply to this e-mail: it reaches IT."
   ), fixed = TRUE)
-  expect_false(grepl("[^\\x01-\\x7F]", corpo, perl = TRUE))
 })
 
 
@@ -1227,35 +1529,29 @@ test_that("il benvenuto dice entro quando entrare, nelle due lingue", {
 
   # test
   for (frase in c(
-    "Primo accesso entro il 2026-12-21.",
     paste0(
-      "- Dopo quella data la chiave d'ingresso non vale piu': chiedine una ",
-      "nuova al tuo referente."
+      "- La chiave per entrare te la manda cinzia@ubep.unipd.it: primo ",
+      "accesso entro il 2026-12-21. // cinzia@ubep.unipd.it will send you ",
+      "the key: first sign-in by 2026-12-21."
     ),
     paste0(
-      "- Senza primo accesso l'account viene disattivato, non cancellato. ",
-      "Per riattivarlo scrivi al tuo referente; se non lo raggiungi, ",
-      "rispondi a questo messaggio (arriva a IT)."
-    ),
-    "First sign-in by 2026-12-21.",
-    paste0(
-      "- After that date your sign-in key no longer works: ask your ",
-      "referent for a new one."
+      "Fai il primo accesso entro il 2026-12-21. Dopo quella data la chiave ",
+      "non vale pi\u00f9, e senza primo accesso l'account viene disattivato ",
+      "(non cancellato): scrivi allora a cinzia@ubep.unipd.it."
     ),
     paste0(
-      "- If you never sign in, your account is deactivated, not deleted. ",
-      "To reactivate it, write to your referent; if you cannot reach them, ",
-      "reply to this message (it goes to IT)."
+      "Sign in for the first time by 2026-12-21. After that date the key ",
+      "no longer works, and if you never sign in the account is ",
+      "deactivated (not deleted): then write to cinzia@ubep.unipd.it."
     )
   )) {
     expect_match(detto, frase, fixed = TRUE, info = frase)
   }
-  expect_false(grepl("[^\\x01-\\x7F]", detto, perl = TRUE))
-  # One date and one thing to do: the deadline, once in each language, and no
-  # other date beside it.
+  # One date and one thing to do: the deadline in the TL;DR line and once in
+  # each language, and no other date beside it.
   expect_equal(
     regmatches(detto, gregexpr("[0-9]{4}-[0-9]{2}-[0-9]{2}", detto))[[1]],
-    rep("2026-12-21", 2L)
+    rep("2026-12-21", 4L)
   )
 })
 
@@ -1269,15 +1565,17 @@ test_that("la data limite sta fra la chiave e i passi del primo accesso", {
   dove <- function(testo) grep(testo, righe, fixed = TRUE)[[1]]
 
   # test
-  # After the user name and the word that the key comes from the referent,
+  # After the user name and the word that the key comes from the owner,
   # before the steps: the date is about the key, and the steps are what to do
   # with it.
-  expect_true(dove("ti autentichi") < dove("Primo accesso entro"))
-  expect_true(dove("non e' in questo") < dove("Primo accesso entro"))
-  expect_true(dove("Primo accesso entro") < dove("Al primo accesso ti"))
-  expect_true(dove("sign in with") < dove("First sign-in by"))
-  expect_true(dove("The way in is not") < dove("First sign-in by"))
-  expect_true(dove("First sign-in by") < dove("At first sign-in you"))
+  expect_true(dove("Nome utente:") < dove("Fai il primo accesso entro"))
+  expect_true(dove("in questa mail") < dove("Fai il primo accesso entro"))
+  expect_true(dove("Fai il primo accesso entro") < dove("Al primo accesso ti"))
+  expect_true(dove("Username:") < dove("Sign in for the first time by"))
+  expect_true(dove("not in this e-mail") < dove("Sign in for the first time"))
+  expect_true(
+    dove("Sign in for the first time by") < dove("At your first sign-in")
+  )
 })
 
 
@@ -1291,7 +1589,10 @@ test_that("senza data limite il benvenuto parte com'era", {
   for (scadenza in list(NULL, NA_character_, "")) {
     detto <- mail_welcome_message(riga, upn = upn, deadline = scadenza)
     expect_identical(detto, com_era)
-    expect_no_match(detto[["body"]], "Primo accesso entro", fixed = TRUE)
+    expect_no_match(detto[["body"]], "primo accesso entro", fixed = TRUE)
+    expect_no_match(detto[["body"]], "first sign-in by", fixed = TRUE)
+    expect_no_match(detto[["body"]], "Sign in for the first time", fixed = TRUE)
+    expect_no_match(detto[["body"]], "[0-9]{4}-[0-9]{2}")
   }
 })
 
@@ -1874,17 +2175,14 @@ test_that("un rifiuto senza corpo resta un esito, non un errore", {
 test_that("i due messaggi nuovi portano le due lingue", {
   # eval
   riga <- riga_di_prova()
-  corpi <- c(
-    mail_welcome_message(riga, upn = "sara@ubep.unipd.it")[["body"]],
-    mail_credential_message(
-      riga, upn = "sara@ubep.unipd.it", credential = finti[["parola"]]
-    )[["body"]]
-  )
+  benvenuto <- mail_welcome_message(riga, upn = "sara@ubep.unipd.it")[["body"]]
+  chiave <- mail_credential_message(
+    riga, upn = "sara@ubep.unipd.it", credential = finti[["parola"]]
+  )[["body"]]
 
   # test
-  for (corpo in corpi) {
-    expect_match(corpo, "\n---\n", fixed = TRUE)
-  }
+  expect_match(benvenuto, "\n=== ENGLISH START ===\n", fixed = TRUE)
+  expect_match(chiave, "\n---\n", fixed = TRUE)
 })
 
 
@@ -2077,7 +2375,8 @@ test_that("benvenuto e chiave portano la data limite contata dalla nascita", {
 
   # test
   expect_match(
-    corpo_a("sara.esterna@example.org"), "Primo accesso entro il 2026-12-22.",
+    corpo_a("sara.esterna@example.org"),
+    "Fai il primo accesso entro il 2026-12-22.",
     fixed = TRUE
   )
   expect_match(
@@ -2807,7 +3106,9 @@ test_that("la mail di accesso va alla persona e a nessun altro", {
   expect_length(mandate, 1L)
   expect_equal(mandate[[1L]][["to"]], "sara.esterna@example.org")
   expect_null(mandate[[1L]][["cc"]])
-  expect_match(mandate[[1L]][["subject"]], "^Accesso a REDCap")
+  expect_true(startsWith(
+    mandate[[1L]][["subject"]], "[REDCap] Hai accesso al progetto"
+  ))
   expect_identical(detto[["contatori"]][["accessi_recapitati"]], 1L)
   expect_identical(detto[["contatori"]][["accessi_persi"]], 0L)
 })
@@ -2857,7 +3158,8 @@ test_that("benvenuto e accesso nello stesso giro: prima il benvenuto", {
   )
   oggetti <- vapply(posta[["mandate"]](), `[[`, "", "subject")
   expect_lt(
-    grep("Il tuo account UBEP", oggetti), grep("Accesso a REDCap", oggetti)
+    grep("Il tuo account UBEP", oggetti),
+    grep("Hai accesso al progetto", oggetti)
   )
 })
 
@@ -3535,7 +3837,9 @@ test_that("un recapito interno manda l'accesso alla casella e all'esterno insiem
     c("sara.collaudozeta@ubep.unipd.it", "sara.privata@example.org")
   )
   expect_null(esito[["mandate"]][[1L]][["cc"]])
-  expect_match(esito[["mandate"]][[1L]][["body"]], "^Ciao Sara,")
+  expect_match(
+    esito[["mandate"]][[1L]][["body"]], "^Ciao Sara // Hi Sara", perl = TRUE
+  )
   expect_identical(esito[["detto"]][["contatori"]][["accessi_recapitati"]], 1L)
 })
 
@@ -3625,7 +3929,9 @@ test_that("un recapito esterno riceve l'accesso come prima, qualunque casella ab
   # test
   expect_length(esito[["mandate"]], 1L)
   expect_equal(esito[["mandate"]][[1L]][["to"]], "sara.esterna@example.org")
-  expect_match(esito[["mandate"]][[1L]][["body"]], "^Ciao Sara,")
+  expect_match(
+    esito[["mandate"]][[1L]][["body"]], "^Ciao Sara // Hi Sara", perl = TRUE
+  )
 })
 
 
@@ -4153,8 +4459,7 @@ test_that("il benvenuto e la mail di accesso salutano anche senza nome", {
     lapply(corpi, function(corpo) {
       righe <- strsplit(corpo, "\n", fixed = TRUE)[[1L]]
       c(
-        it = grep("^Ciao", righe, value = TRUE)[[1L]],
-        en = grep("^Hello", righe, value = TRUE)[[1L]]
+        saluto = righe[[1L]]
       )
     })
   }
@@ -4163,7 +4468,8 @@ test_that("il benvenuto e la mail di accesso salutano anche senza nome", {
   for (nome in list(NA_character_, "", "  ", "\n ")) {
     for (messaggio in saluti(nome)) {
       expect_identical(
-        messaggio, c(it = "Ciao,", en = "Hello,"), info = format(nome)
+        messaggio, c(saluto = "Ciao // Hi (English below)"),
+        info = format(nome)
       )
     }
   }
@@ -4183,8 +4489,7 @@ test_that("il benvenuto e la mail di accesso non spezzano il saluto", {
     lapply(corpi, function(corpo) {
       righe <- strsplit(corpo, "\n", fixed = TRUE)[[1L]]
       c(
-        it = grep("^Ciao", righe, value = TRUE)[[1L]],
-        en = grep("^Hello", righe, value = TRUE)[[1L]]
+        saluto = righe[[1L]]
       )
     })
   }
@@ -4193,7 +4498,8 @@ test_that("il benvenuto e la mail di accesso non spezzano il saluto", {
   for (nome in c("Anna\nMaria", "Anna   Maria", " Anna\t\r\nMaria ")) {
     for (messaggio in saluti(nome)) {
       expect_identical(
-        messaggio, c(it = "Ciao Anna Maria,", en = "Hello Anna Maria,"),
+        messaggio,
+        c(saluto = "Ciao Anna Maria // Hi Anna Maria (English below)"),
         info = format(nome)
       )
     }
@@ -4360,16 +4666,16 @@ test_that("il benvenuto nomina gli allegati, in ogni lingua, fuori dai passi", {
   expect_match(
     detto,
     paste0(
-      "In allegato trovi le istruzioni del primo accesso (UBEP-WI_004b), in ",
-      "italiano e in inglese."
+      "I passi sono nelle istruzioni allegate (UBEP-WI_004b), in italiano e ",
+      "in inglese."
     ),
     fixed = TRUE
   )
   expect_match(
     detto,
     paste0(
-      "Attached you'll find the first access instructions (UBEP-WI_004b), ",
-      "in Italian and English."
+      "The steps are in the attached instructions (UBEP-WI_004b), in Italian ",
+      "and English."
     ),
     fixed = TRUE
   )
