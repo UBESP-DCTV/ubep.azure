@@ -13783,8 +13783,10 @@ test_that("il giro con la directory piegata una volta fa quel che faceva main pi
   # attributes included. First made on `main` at `3ec6ae5`; made again when
   # the folds joined the 0.29.0, on the 0.29.0 without them, because the
   # 0.28.0 and the 0.29.0 had changed the messages (the outcome, the
-  # requests and the creations were the same). To be made again only by a
-  # change that means to change what the round does.
+  # requests and the creations were the same). Made again for the 0.32.0,
+  # whose mails are one per owner and round (the return of the round, the
+  # requests and the creations the same). To be made again only by a change
+  # that means to change what the round does.
   local_mocked_bindings(
     directory_credential = function(length = 24L) "Fissa-0000-aA1!"
   )
